@@ -1,0 +1,26 @@
+# Edge Trainer
+
+**Play it:** https://kayesixx.github.io/edge-trainer/ (it works on a phone and can be installed as an app)
+
+A training game that takes you from zero to the level of quant trading online assessments (SIG, Optiver, Jane Street style). It covers mental maths, probability, expected value and trading logic. I built it because I'm a PPE student going for trading roles, and I was starting from scratch.
+
+## What's in it
+
+- **12 units, in order.** Mental maths → fractions and odds → first probability → counting → and/or → conditional probability and Bayes → expected value → sequences → distributions and variance → trading and betting → logic → advanced probability (races, gambler's ruin, waiting times).
+- Each unit has a **lesson in plain English**, unlimited **practice** with hints and worked solutions, and a **boss test** (8/10 in 10 minutes) that unlocks the next unit.
+- **61 question generators**, so you never run out of questions or memorise answers.
+- **Daily mix:** brings back the skills you get wrong most.
+- **80 in 8:** a mental maths sprint, 80 questions in 8 minutes, with −1 for a wrong answer.
+- **Mock OA:** 30 multiple-choice questions in 10 sections in 23 minutes, with a score for each section.
+
+Answers can be typed as fractions (`3/8`), decimals (`0.375`) or percentages (`37.5%`).
+
+## Is it right?
+
+`tests/test.html` generates 300 questions of every type, checks the marking and the multiple-choice options, and for every probability or expected-value question **simulates the situation up to 40,000 times** to confirm the stated answer independently of the formula. `tests/ui.html` clicks through every mode. Run both with `tests/run.sh` (headless Chrome) or open them in a browser.
+
+## Tech
+
+Plain HTML, CSS and JavaScript with no build step. Progress is stored in `localStorage`. It works offline as a PWA.
+
+MIT licence.

@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>running</title>
+<pre id="out"></pre>
+<script src="../js/util.js"></script>
+<script src="../js/curriculum.js"></script>
+<script>
+// For every skill: generate many questions, check structure, marking and multiple-choice options,
+// then compare the stated answer with the average of a random simulation of the same situation.
+const out = [], fails = [];
+const { SK, make, SECTIONS, SPEED, UNITS } = CUR;
+const KINDS = ['int', 'frac', 'prob', 'num', 'money', 'choice'];
+function fail(id, msg, q) { fails.push(`${id}: ${msg}` + (q ? `\n   Q: ${q.text}\n   A: ${q.ans}` : '')); }
+for (const id in SK) {
+  let simChecked = 0;
+  for (let i = 0; i < 300; i++) {
+    let q;
+    try { q = make(id); } catch (e) { fail(id, 'threw ' + e.message); break; }
+    if (!q.text || !KINDS.includes(q.kind) || !Array.isArray(q.steps) || !q.steps.length) { fail(id, 'bad shape', q); break; }
+    if (q.steps.some(s => /undefined|NaN/.test(s)) || /undefined|NaN/.test(q.text)) { fail(id, 'undefined/NaN in text', q); break; }
+    const o = U.options(q);
+    if (o.list.length < 2 || new Set(o.list).size !== o.list.length) { fail(id, 'options ' + JSON.stringify(o.list), q); break; }
+    if (q.kind !== 'choice') {
+      if (o.list.length !== 4) { fail(id, 'only ' + o.list.length + ' options ' + JSON.stringify(o.list), q); break; }
+      if (!Number.isFinite(U.val(q.ans))) { fail(id, 'answer not finite', q); break; }
+      if (!U.check(q, U.fmt(q.ans, q.kind))) { fail(id, 'own answer "' + U.fmt(q.ans, q.kind) + '" marked wrong', q); break; }
+      if (!U.check(q, o.list[o.correct])) { fail(id, 'correct option marked wrong', q); break; }
+      const bad = o.list.filter((s, j) => j !== o.correct && U.check(q, s));
+      if (bad.length) { fail(id, 'wrong option marked right: ' + bad, q); break; }
+      if (q.kind === 'prob' && (U.val(q.ans) < 0 || U.val(q.ans) > 1)) { fail(id, 'prob out of range', q); break; }
+    } else if (!(q.ans >= 0 && q.ans < q.options.length)) { fail(id, 'choice index', q); break; }
+    if (q.sim && simChecked < 12) {
+      simChecked++;
+      let n = 0, s = 0, s2 = 0;
+      for (let k = 0; k < 400000 && n < 40000; k++) { const v = q.sim(); if (v === null) continue; n++; s += v; s2 += v * v; }
+      const m = s / n, sd = Math.sqrt(Math.max(0, s2 / n - m * m)), se = sd / Math.sqrt(n), a = U.val(q.ans);
+      if (Math.abs(m - a) > 5 * se + 1e-3 + (q.tol && q.tol > 0.002 ? q.tol : 0)) fail(id, `simulation ${m.toFixed(4)} vs answer ${a.toFixed(4)} (se ${se.toFixed(4)})`, q);
+    }
+  }
+  out.push(`${id.padEnd(12)} ok${SK[id].gen ? '' : ''}${simChecked ? '  (simulated ' + simChecked + ')' : ''}`);
+}
+// every section/speed skill exists, every unit has skills
+SECTIONS.forEach(([n, ids]) => ids.forEach(id => SK[id] || fails.push('section ' + n + ' missing ' + id)));
+SPEED.forEach(id => SK[id] || fails.push('speed missing ' + id));
+UNITS.forEach(u => CUR.skillsOf(u.id).length || fails.push('unit ' + u.id + ' has no skills'));
+// parser
+[['3/8', .375], ['37.5%', .375], ['£12', 12], ['-4', -4], ['1,200', 1200], ['.5', .5], ['−3', -3]].forEach(([s, v]) => Math.abs(U.parse(s) - v) < 1e-9 || fails.push('parse ' + s));
+document.getElementById('out').textContent = (fails.length ? 'FAILURES\n' + fails.join('\n') + '\n\n' : '') + out.join('\n') + `\n\n${Object.keys(SK).length} skills`;
+document.title = fails.length ? 'FAIL ' + fails.length : 'PASS';
+</script>

@@ -1,0 +1,51 @@
+<!doctype html><meta charset="utf-8"><title>running</title><pre id="out"></pre>
+<iframe id="f" src="../index.html" style="width:400px;height:800px"></iframe>
+<script>
+// Clicks through every mode in the real app and reports JavaScript errors or missing screens.
+const log = [], errs = [];
+const f = document.getElementById('f');
+f.onload = async () => {
+  const w = f.contentWindow, d = w.document;
+  w.addEventListener('error', e => errs.push(e.message));
+  w.localStorage.clear();
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const click = sel => { const el = d.querySelector(sel); if (!el) throw new Error('missing ' + sel); el.click(); };
+  const has = (txt, what) => { if (!d.body.innerText.includes(txt)) throw new Error(what + ': no "' + txt + '"'); log.push('ok ' + what); };
+  async function answerOne(feedback) {
+    const opt = d.querySelector('[data-pick]');
+    if (opt) opt.click(); else { d.getElementById('ans').value = '1/2'; d.getElementById('af').requestSubmit(); }
+    await sleep(5);
+    if (feedback) click('[data-act=next]');
+  }
+  try {
+    has('Edge Trainer', 'home'); has('Mental Maths', 'path');
+    click('[data-go="unit:0"]'); has('Five tricks', 'lesson');
+    click('[data-go="practice:0"]'); has('practice', 'practice');
+    click('[data-act=hint]'); if (!d.querySelector('#hint li')) throw new Error('hint');
+    for (let i = 0; i < 10; i++) await answerOne(true);
+    has('correct', 'practice result');
+    click('[data-act=again]'); has('1/10', 'again');
+    click('[data-act=quit]'); has('The path', 'quit');
+    click('[data-go="unit:0"]'); click('[data-go="boss:0"]'); has('boss', 'boss');
+    for (let i = 0; i < 10; i++) await answerOne(false);
+    has('you need 8', 'boss fail');
+    click('[data-go=home]');
+    click('[data-act=unlock]'); click('[data-go="unit:11"]'); has('Advanced Probability', 'last unit');
+    click('[data-go^="drill:"]'); for (let i = 0; i < 10; i++) await answerOne(true); has('correct', 'drill');
+    click('[data-go=home]'); click('[data-go=daily]'); for (let i = 0; i < 12; i++) await answerOne(true); has('correct', 'daily');
+    click('[data-go=home]'); click('[data-go=speed]'); has('80 in 8', 'speed');
+    for (let i = 0; i < 5; i++) await answerOne(false);
+    click('[data-act=skip]'); has('score', 'speed score');
+    click('[data-act=quit]');
+    click('[data-go=sim]'); click('[data-act=simgo]'); has('Section 1', 'sim');
+    for (let i = 0; i < 30; i++) { try { click('[data-sim="0"]'); } catch (e) { throw new Error("q" + i + " " + d.querySelector(".card").innerText.slice(0, 300)); } click('[data-act=simnext]'); }
+    has('/30', 'sim result'); has('Counting', 'sim sections');
+    click('[data-go=home]'); has('last mock OA', 'home after');
+    const st = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
+    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10)) throw new Error('state not saved');
+    log.push('ok state ' + Object.keys(st.sk).length + ' skills, xp ' + st.xp);
+  } catch (e) { errs.push(e.message); }
+  document.getElementById('out').textContent = (errs.length ? 'ERRORS\n' + errs.join('\n') + '\n' : '') + log.join('\n');
+  document.title = errs.length ? 'FAIL' : 'PASS';
+};
+</script>
