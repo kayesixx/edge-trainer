@@ -61,4 +61,7 @@ input:focus{outline:none;border-color:var(--acc)}
 .sec{width:100%;border-collapse:collapse;font-size:.9rem}.sec td{padding:4px 6px}.sec td:last-child{width:40%}
 .miss{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
 .miss summary{cursor:pointer}
+.lesbtn{display:block;margin:10px 0}.lesbtn .bar{margin-top:8px}
+.cheat summary{cursor:pointer;padding:12px 0}.cheat[open] summary{border-bottom:1px solid var(--line)}
+.page{padding-top:2px}.page h2{margin-top:14px}.check .q{margin-top:4px}.fb p{margin:6px 0}
 @media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}.modes{grid-template-columns:1fr}.grid{grid-template-columns:repeat(10,1fr)}}

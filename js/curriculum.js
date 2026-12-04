@@ -1,5 +1,5 @@
 'use strict';
-// The curriculum: 12 units, each with a lesson and question generators.
+// The curriculum: 15 units, each with a lesson and question generators.
 // Every generator returns { text, ans, kind, steps[], wrong?[], tol?, options? , sim? }.
 // sim() plays the situation once at random (returns a number, or null to skip); the
 // tests average it to check the answer independently of the formula.
@@ -185,6 +185,38 @@ mean = np        variance = np(1−p)</pre>
 <li><b>Waiting for patterns.</b> The expected flips to see HH is 6, to see HT is 4, and to see HHH is 14. The expected rolls to see every face of a die is 6(1 + 1/2 + … + 1/6) = 14.7.</li>
 </ul>
 <p><b>The big idea:</b> "condition on the first step". Write what happens after one move and solve the equation, as with 6/11 above.</p>` },
+    { id: 'markov', name: 'Markov Chains & Recursion', tag: 'States, equations, long-run behaviour',
+      lesson: `
+<ul>
+<li><b>Method:</b> name the states, write "E = 1 + (chance × E of where you go next)" for each, and solve.</li>
+<li><b>n heads in a row:</b> 2ⁿ⁺¹ − 2 flips on average (2, 6, 14, 30).</li>
+<li><b>Two in a row with chance p:</b> (1 + p)/p². Two sixes in a row: 42 rolls.</li>
+<li><b>Biased gambler's ruin:</b> with r = (1 − p)/p, P(reach N from k) = (1 − rᵏ)/(1 − rᴺ).</li>
+<li><b>Two-state long run:</b> flow out of a state = flow in. With a = P(stay sunny) and b = P(rain → sun), the sunny fraction is b/(1 − a + b).</li>
+<li><b>Walk with a wall:</b> from 0, reflected at 0, expected time to reach N is N².</li>
+</ul>` },
+
+    { id: 'cont', name: 'Continuous Probability', tag: 'Lengths and areas',
+      lesson: `
+<ul>
+<li><b>Uniform on [0, L]:</b> probability = length / L. Mean (a + b)/2, variance (b − a)²/12.</li>
+<li><b>Two uniforms on [0,1]:</b> draw the unit square; probability = area.</li>
+<li>P(X + Y < t) = t²/2 for t ≤ 1, and 1 − (2 − t)²/2 for 1 ≤ t ≤ 2.</li>
+<li><b>Meeting problem:</b> each waits a fraction w of the window: P(meet) = 1 − (1 − w)².</li>
+<li><b>n uniforms:</b> E(min) = 1/(n + 1), E(max) = n/(n + 1).</li>
+<li><b>Broken stick:</b> P(the three pieces make a triangle) = 1/4.</li>
+</ul>` },
+
+    { id: 'classic', name: 'Interview Classics', tag: 'The questions traders actually get',
+      lesson: `
+<ul>
+<li><b>Stopping games:</b> work backwards. Keep a roll if it beats the value of continuing. Up to 1, 2, 3, 4 rolls: 3.5, 4.25, 4.67, 4.94.</li>
+<li><b>Roll again on the top face:</b> E = mean + (1/n) E, so E = mean × n/(n − 1). A die: 4.2.</li>
+<li><b>First special card:</b> N cards with k special, expected position (N + 1)/(k + 1). First ace: 10.6.</li>
+<li><b>Conditional expectation:</b> average only over the outcomes you're told happened.</li>
+<li><b>Risk of two positions:</b> Var(X ± Y) = Var X + Var Y ± 2ρ σx σy.</li>
+<li><b>Out loud:</b> restate, small case, name the method, estimate, then exact, then sanity check.</li>
+</ul>` },
   ];
 
   // ---------------------------------------------------------------- 1 mental
@@ -684,6 +716,117 @@ mean = np        variance = np(1−p)</pre>
       steps: t === 'HT' ? ['Wait for an H (2 flips), then wait for a T (2 more): 4'] : t === 'HH' ? ['Let E be the expected wait. Condition on the first flips:', 'E = ½(E + 1) + ¼(E + 2) + ¼ × 2', 'Solve: E = 6'] : ['The same method as for HH, one more step', 'E(HHH) = 2 + 4 + 8 = 14'],
       sim: () => { let s = '', n = 0; while (!s.endsWith(t)) { s += Math.random() < .5 ? 'H' : 'T'; n++; } return n; } };
   });
+
+  // ---------------------------------------------------------------- 13 markov
+  skill('markov', 'mk_run', 'Runs of heads', () => {
+    const n = ri(2, 5), ans = 2 ** (n + 1) - 2;
+    return { text: `On average, how many fair coin flips until you first get ${n} heads in a row?`, ans, kind: 'int', wrong: [2 ** n, 2 * n],
+      steps: ['States: how many heads in a row you currently have', `E(n) = 2 × E(n − 1) + 2, starting from E(1) = 2`, `So 2, 6, 14, 30…: 2^${n + 1} − 2 = ${ans}`],
+      sim: () => { let r = 0, t = 0; while (r < n) { t++; r = Math.random() < .5 ? r + 1 : 0; } return t; } };
+  });
+  skill('markov', 'mk_bruin', 'Biased ruin', () => {
+    const p = pick([F(2, 3), F(3, 4), F(1, 3), F(2, 5), F(3, 5)]), N = ri(3, 6), k = ri(1, N - 1);
+    const r = F(1).sub(p).div(p), ans = F(1).sub(r.pow(k)).div(F(1).sub(r.pow(N)));
+    return { text: `You win each £1 bet with probability ${p}. You start with £${k} and stop at £0 or £${N}. What is the probability you reach £${N}?`, ans, kind: 'prob', wrong: [F(k, N), p],
+      steps: [`r = (1 − p)/p = ${r}`, `P = (1 − r^${k}) / (1 − r^${N})`, `= ${F(1).sub(r.pow(k))} / ${F(1).sub(r.pow(N))} = ${ans}`],
+      sim: () => { let x = k; while (x > 0 && x < N) x += Math.random() < p.v ? 1 : -1; return +(x === N); } };
+  });
+  skill('markov', 'mk_weather', 'Long-run share', () => {
+    const a = ri(5, 9), b = ri(1, Math.min(5, a - 1)), A = F(a, 10), B = F(b, 10), ans = B.div(F(1).sub(A).add(B));
+    return { text: `If today is sunny, tomorrow is sunny with probability ${dec(A.v)}. If today is rainy, tomorrow is sunny with probability ${dec(B.v)}. In the long run, what fraction of days are sunny?`, ans, kind: 'prob', wrong: [A, F(1, 2)],
+      steps: ['In the long run, flow out of sunny = flow into sunny', `s × ${dec(1 - A.v)} = (1 − s) × ${dec(B.v)}`, `s = ${dec(B.v)} / (${dec(1 - A.v)} + ${dec(B.v)}) = ${ans}`],
+      sim: () => { let sun = Math.random() < .5; for (let t = 0; t < 80; t++) sun = Math.random() < (sun ? A.v : B.v); return +sun; } };
+  });
+  skill('markov', 'mk_frog', 'Walk with a wall', () => {
+    const N = ri(3, 8);
+    return { text: `A frog starts on step 0 of a ladder. Each second it moves up or down one step with equal probability, except on step 0, where it always moves up. What is the expected number of seconds to reach step ${N}?`, ans: N * N, kind: 'int', wrong: [2 * N, N * (N + 1) / 2],
+      steps: ['From step k it takes 2k + 1 seconds on average to reach k + 1', `1 + 3 + 5 + … + ${2 * N - 1} = ${N}²`, `= ${N * N}`],
+      sim: () => { let x = 0, t = 0; while (x < N) { x += x === 0 || Math.random() < .5 ? 1 : -1; t++; } return t; } };
+  });
+  skill('markov', 'mk_double', 'Two in a row', () => {
+    const n = pick([4, 6, 8]), same = Math.random() < 0.4, ans = same ? 1 + n : n + n * n;
+    return same
+      ? { text: `You roll a fair ${n}-sided die repeatedly. On average, how many rolls until two consecutive rolls show the same face?`, ans, kind: 'int', wrong: [n, n * n],
+          steps: ['The first roll sets a face', `Each later roll matches the one before with probability 1/${n}, so you wait ${n} more`, `1 + ${n} = ${ans}`],
+          sim: () => { let p = die(n), t = 1; for (;;) { const c = die(n); t++; if (c === p) return t; p = c; } } }
+      : { text: `You roll a fair ${n}-sided die repeatedly. On average, how many rolls until you get two ${n}s in a row?`, ans, kind: 'int', wrong: [n * n, 2 * n],
+          steps: [`p = 1/${n}. E = (1 + p)/p²`, `= ${n} + ${n}² = ${ans}`],
+          sim: () => { let p = 0, t = 0; for (;;) { const c = die(n); t++; if (c === n && p === n) return t; p = c; } } };
+  });
+
+  // ---------------------------------------------------------------- 14 continuous
+  const uni = () => Math.random();
+  skill('cont', 'u_range', 'Uniform ranges', () => {
+    const L = pick([10, 20, 60, 100]), a = ri(0, L - 2), b = ri(a + 1, a ? L : L - 1), ans = F(b - a, L);
+    return { text: `X is a uniformly random number between 0 and ${L}. What is P(${a} < X < ${b})?`, ans, kind: 'prob', wrong: [F(b, L)],
+      steps: [`Probability = length / ${L}`, `(${b} − ${a}) / ${L} = ${ans}`], sim: () => { const x = L * uni(); return +(x > a && x < b); } };
+  });
+  skill('cont', 'u_meanvar', 'Uniform mean & variance', () => {
+    const a = ri(0, 6), b = a + pick([2, 3, 4, 6, 12]), v = Math.random() < 0.6;
+    const ans = v ? F((b - a) ** 2, 12) : F(a + b, 2);
+    return { text: `X is uniform on [${a}, ${b}]. What is ${v ? 'its variance' : 'its mean'}?`, ans, kind: 'num', wrong: v ? [F(b - a, 12), F((b - a) ** 2, 4)] : [F(b - a, 2)],
+      steps: v ? [`Variance = (b − a)²/12`, `${b - a}²/12 = ${ans}`] : ['Mean = (a + b)/2', `= ${ans}`],
+      sim: () => { const x = a + (b - a) * uni(); return v ? (x - (a + b) / 2) ** 2 : x; } };
+  });
+  skill('cont', 'u_sum', 'Sum of two uniforms', () => {
+    const k = pick([2, 3, 4, 5, 6, 8, 12, 14, 15, 16, 18]), t = F(k, 10);
+    const ans = k <= 10 ? t.mul(t).div(2) : F(1).sub(F(2).sub(t).pow(2).div(2));
+    return { text: `X and Y are independent uniform numbers on [0, 1]. What is P(X + Y < ${dec(t.v)})?`, ans, kind: 'prob', wrong: [t.div(2), t.mul(t)],
+      steps: k <= 10 ? ['Draw the unit square: the region below the line X + Y = t is a triangle', `Area = t²/2 = ${dec(t.v)}²/2 = ${ans}`]
+        : ['The region above the line is a corner triangle with legs 2 − t', `P = 1 − (2 − t)²/2 = 1 − ${dec(2 - t.v)}²/2 = ${ans}`],
+      sim: () => +(uni() + uni() < t.v) };
+  });
+  skill('cont', 'u_meet', 'Meeting problem', () => {
+    const w = pick([10, 12, 15, 20, 30]), f = F(w, 60), ans = F(1).sub(F(1).sub(f).pow(2));
+    return { text: `Two friends each arrive at a uniformly random time between 12:00 and 13:00, and each waits ${w} minutes for the other. What is the probability they meet?`, ans, kind: 'prob', wrong: [f, f.mul(2)],
+      steps: [`They meet if their times differ by less than ${f} of an hour`, `The two "miss" corners of the square together have area (1 − ${f})² = ${F(1).sub(f).pow(2)}`, `P(meet) = ${ans}`],
+      sim: () => +(Math.abs(uni() - uni()) < f.v) };
+  });
+  skill('cont', 'u_maxmin', 'Max & min of uniforms', () => {
+    const n = ri(2, 6), L = pick([1, 1, 10, 100]), mx = Math.random() < 0.5, ans = mx ? F(n * L, n + 1) : F(L, n + 1);
+    return { text: `You draw ${n} independent uniform numbers between 0 and ${L}. What is the expected ${mx ? 'largest' : 'smallest'}?`, ans, kind: 'num', wrong: [F(L, 2), mx ? F((n - 1) * L, n) : F(L, n)],
+      steps: [`${n} points split [0, ${L}] into ${n + 1} gaps, equal on average`, mx ? `E(max) = ${n}/${n + 1} × ${L} = ${ans}` : `E(min) = ${L}/${n + 1} = ${ans}`],
+      sim: () => { const xs = range(1, n).map(() => L * uni()); return (mx ? Math.max : Math.min)(...xs); } };
+  });
+
+  // ---------------------------------------------------------------- 15 interview classics
+  const STOP = [F(0), F(7, 2)]; for (let k = 2; k <= 5; k++) { const v = STOP[k - 1]; STOP.push(range(1, 6).reduce((s, r) => s.add(r > v.v ? F(r) : v), F(0)).div(6)); }
+  skill('classic', 'i_stop', 'Stopping game', () => {
+    const n = ri(2, 4), ans = STOP[n];
+    return { text: `You may roll a fair die up to ${n} times. After each roll you can stop and be paid that roll in £, or roll again (the last roll must be kept). What is the game worth with the best strategy?`, ans, kind: 'num', wrong: [F(7, 2), F(6)],
+      steps: range(2, n).map(k => `With ${k} rolls left, keep anything above ${dec(STOP[k - 1].v, 2)}: worth ${STOP[k]} ≈ ${dec(STOP[k].v, 3)}`).concat([`Answer: ${ans} ≈ ${dec(ans.v, 3)}`]),
+      sim: () => { for (let k = n; ; k--) { const r = die(); if (k === 1 || r > STOP[k - 1].v) return r; } } };
+  });
+  skill('classic', 'i_again', 'Roll again on the top face', () => {
+    const n = pick([4, 6, 8, 10, 12]), ans = F(n * (n + 1), 2 * (n - 1));
+    return { text: `You roll a fair ${n}-sided die and are paid the face in £. Whenever you roll a ${n}, you roll again and add. What is the game worth?`, ans, kind: 'num', wrong: [F(n + 1, 2), F(n + 1, 2).add(F(n, n))],
+      steps: [`E = ${F(n + 1, 2)} + (1/${n}) E`, `E × ${F(n - 1, n)} = ${F(n + 1, 2)}`, `E = ${ans} ≈ ${dec(ans.v, 3)}`],
+      sim: () => { let s = 0; for (;;) { const r = die(n); s += r; if (r !== n) return s; } } };
+  });
+  skill('classic', 'i_first', 'First special card', () => {
+    const t = pick(['ace', 'heart', 'gen', 'gen']);
+    const [N, k, what] = t === 'ace' ? [52, 4, 'ace in a shuffled 52-card deck'] : t === 'heart' ? [52, 13, 'heart in a shuffled 52-card deck'] : (() => { const N = ri(6, 20), k = ri(1, 4); return [N, k, `red card in a shuffled pile of ${N} cards containing ${k} red`]; })();
+    const ans = F(N + 1, k + 1);
+    return { text: `You turn cards over one at a time. What is the expected position of the first ${what}?`, ans, kind: 'num', wrong: [F(N, k), F(N, k + 1)],
+      steps: [`The ${k} special cards split the other ${N - k} into ${k + 1} gaps, equal on average`, `Expected cards before the first: ${N - k}/${k + 1}`, `Position = (N + 1)/(k + 1) = ${ans} ≈ ${dec(ans.v, 2)}`],
+      sim: () => { const d = shuffle(range(1, N)); return d.findIndex(x => x <= k) + 1; } };
+  });
+  skill('classic', 'i_cond', 'Conditional expectation', () => {
+    if (Math.random() < 0.5) { const k = ri(2, 5), ans = F(k + 6, 2);
+      return { text: `You roll a fair die and are told the result is at least ${k}. What is its expected value?`, ans, kind: 'num', wrong: [F(7, 2)],
+        steps: [`Equally likely: ${range(k, 6).join(', ')}`, `Average = ${ans}`], sim: () => { const r = die(); return r >= k ? r : null; } }; }
+    const t = ri(8, 11), ts = range(t, 12), w = ts.map(s => 6 - Math.abs(s - 7)), W = w.reduce((a, b) => a + b, 0), ans = F(ts.reduce((a, s, i) => a + s * w[i], 0), W);
+    return { text: `You roll two dice and are told the total is at least ${t}. What is the expected total?`, ans, kind: 'num', wrong: [F(t + 12, 2)],
+      steps: [`Ways: ${ts.map((s, i) => `${s} → ${w[i]}`).join(', ')}`, `Weighted average = ${ts.reduce((a, s, i) => a + s * w[i], 0)}/${W} = ${ans} ≈ ${dec(ans.v, 2)}`],
+      sim: () => { const s = die() + die(); return s >= t ? s : null; } };
+  });
+  skill('classic', 'i_cov', 'Risk of two positions', () => {
+    const a = ri(1, 5), b = ri(1, 5), rho = pick([F(-1, 2), F(-1, 4), F(0), F(1, 4), F(1, 2), F(3, 4)]), minus = Math.random() < 0.3;
+    const cov = rho.mul(a * b), ans = F(a * a + b * b).add(minus ? cov.mul(-2) : cov.mul(2));
+    return { text: `X has standard deviation ${a}, Y has standard deviation ${b}, and their correlation is ${dec(rho.v)}. What is Var(X ${minus ? '−' : '+'} Y)?`, ans, kind: 'num', wrong: [F(a * a + b * b), F((a + b) ** 2)],
+      steps: [`Cov = ρ σx σy = ${dec(rho.v)} × ${a} × ${b} = ${dec(cov.v)}`, `Var = ${a * a} + ${b * b} ${minus ? '−' : '+'} 2 × ${dec(cov.v)}`, `= ${dec(ans.v)}`] };
+  });
+
 
   // OA-style sections for the mock test (10 sections, like the SIG format).
   const SECTIONS = [

@@ -1,7 +1,8 @@
 'use strict';
-// Edge Trainer UI: home/path, unit lessons, practice, boss tests, daily mix, 80-in-8 speed run, mock OA.
+// Edge Trainer UI: home/path, step-by-step lessons, practice, boss tests, daily mix, 80-in-8 speed run, mock OA.
 (function () {
   const { UNITS, SK, SECTIONS, SPEED, make, skillsOf } = CUR;
+  const LES = window.LESSONS || {};
   const $ = s => document.querySelector(s);
   const app = $('#app');
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -12,8 +13,8 @@
   // ------------------------------------------------------------ state
   let S = load();
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return s; } catch (e) { /* fresh start */ }
-    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false };
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.les = s.les || {}; return s; } } catch (e) { /* fresh start */ }
+    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false, les: {} };
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
   function touchStreak() {
@@ -34,6 +35,10 @@
   const unlocked = i => i === 0 || S.unlockAll || !!S.passed[UNITS[i - 1].id];
   const rank = () => { let r = RANKS[0]; for (const x of RANKS) if (S.xp >= x[0]) r = x; const nx = RANKS.find(x => x[0] > S.xp); return { name: r[1], next: nx }; };
   const daysLeft = () => U.daysBetween(U.today(), TARGET.date);
+  // Lesson progress: S.les[unit] = pages finished (a page is finished once its check is answered).
+  const pagesOf = id => (LES[id] || []).length;
+  const lesDone = id => (S.les[id] || 0) >= pagesOf(id);
+  const lesMins = id => Math.max(5, Math.round(pagesOf(id) * 1.5));
 
   // ------------------------------------------------------------ timer
   let tick = null;
@@ -62,7 +67,7 @@
  <div><b>${lastSim ? Math.round(100 * lastSim.score / lastSim.of) + '%' : '—'}</b><span>last mock OA</span></div>
 </div>
 <div class="modes">
- ${next >= 0 ? `<button class="mode main" data-go="unit:${next}"><b>Continue: ${esc(UNITS[next].name)}</b><span>Unit ${next + 1} of ${UNITS.length} · ${esc(UNITS[next].tag)}</span></button>` : `<button class="mode main" data-go="sim"><b>All units passed</b><span>Keep sharp with mock OAs</span></button>`}
+ ${next >= 0 ? `<button class="mode main" data-go="${lesDone(UNITS[next].id) ? 'unit' : 'lesson'}:${next}"><b>Continue: ${esc(UNITS[next].name)}${lesDone(UNITS[next].id) ? '' : ` lesson, page ${Math.min(pagesOf(UNITS[next].id), (S.les[UNITS[next].id] || 0) + 1)} of ${pagesOf(UNITS[next].id)}`}</b><span>Unit ${next + 1} of ${UNITS.length} · ${esc(UNITS[next].tag)}</span></button>` : `<button class="mode main" data-go="sim"><b>All units passed</b><span>Keep sharp with mock OAs</span></button>`}
  <button class="mode" data-go="daily"><b>Daily mix</b><span>12 questions, weighted to your weak spots</span></button>
  <button class="mode" data-go="speed"><b>80 in 8</b><span>Mental maths sprint, 8 minutes, −1 for a wrong answer</span></button>
  <button class="mode" data-go="sim"><b>Mock OA</b><span>23 minutes · 10 sections · multiple choice</span></button>
@@ -72,7 +77,7 @@
       const m = mastery(u.id), lock = !unlocked(i), pass = S.passed[u.id];
       return `<button class="unit ${lock ? 'locked' : ''} ${pass ? 'passed' : ''}" data-go="${lock ? '' : 'unit:' + i}">
   <span class="num">${pass ? '✓' : lock ? '🔒' : i + 1}</span>
-  <span class="ut"><b>${esc(u.name)}</b><small>${esc(u.tag)}${pass ? ` · boss ${pass}/10` : ''}</small><i class="bar"><i style="width:${Math.round(m * 100)}%"></i></i></span></button>`;
+  <span class="ut"><b>${esc(u.name)}</b><small>${esc(u.tag)}${pagesOf(u.id) ? ` · lesson ${Math.min(S.les[u.id] || 0, pagesOf(u.id))}/${pagesOf(u.id)}` : ''}${pass ? ` · boss ${pass}/10` : ''}</small><i class="bar"><i style="width:${Math.round(m * 100)}%"></i></i></span></button>`;
     }).join('')}</div>
 <footer>${S.unlockAll ? '' : '<button class="link" data-act="unlock">Already know some of this? Unlock every unit</button> · '}<button class="link" data-act="howto">How to use this</button>
  · <a class="link" href="https://github.com/kayesixx/edge-trainer" target="_blank" rel="noopener">Source</a></footer>`;
@@ -83,7 +88,7 @@
     app.innerHTML = `${back()}<article class="lesson"><h2>How to use this</h2>
 <p><b>Every day, about 30–45 minutes:</b></p>
 <ol><li>One <b>80 in 8</b> sprint (8 minutes). Speed is half of every OA.</li>
-<li>Work through the <b>path</b>: read the lesson, practise until it feels easy, then beat the boss test (8/10) to unlock the next unit.</li>
+<li>Work through the <b>path</b>: do the step-by-step lesson (it starts from zero and checks you on every page), practise until it feels easy, then beat the boss test (8/10) to unlock the next unit.</li>
 <li>Finish with a <b>Daily mix</b>, which brings back what you got wrong before.</li></ol>
 <p><b>From about day 15:</b> one <b>Mock OA</b> every two or three days. Review every miss.</p>
 <p><b>Answers:</b> type fractions (3/8), decimals (0.375) or percentages (37.5%). Probabilities are accepted to about 2–3 decimal places.</p>
@@ -97,7 +102,9 @@
     stopTimer();
     const u = UNITS[i], pass = S.passed[u.id];
     app.innerHTML = `${back()}
-<article class="lesson"><div class="kicker">Unit ${i + 1} · ${esc(u.tag)}</div><h2>${esc(u.name)}</h2>${u.lesson}</article>
+<div class="kicker">Unit ${i + 1} · ${esc(u.tag)}</div><h2>${esc(u.name)}</h2>
+${pagesOf(u.id) ? `<button class="mode main lesbtn" data-go="lesson:${i}"><b>${lesDone(u.id) ? 'Lesson done ✓ · read it again' : (S.les[u.id] ? `Continue the lesson: page ${S.les[u.id] + 1} of ${pagesOf(u.id)}` : 'Start the lesson')}</b><span>${pagesOf(u.id)} short pages, each with a question · about ${lesMins(u.id)} minutes</span><i class="bar"><i style="width:${Math.round(100 * Math.min(1, (S.les[u.id] || 0) / pagesOf(u.id)))}%"></i></i></button>` : ''}
+<details class="lesson cheat" ${pagesOf(u.id) ? '' : 'open'}><summary><b>Cheat sheet</b> <small>the whole unit on one page</small></summary>${u.lesson}</details>
 <div class="skills">${skillsOf(u.id).map(id => { const a = acc(id); return `<button class="chip" data-go="drill:${id}">${esc(SK[id].name)}<small>${a === null ? 'new' : Math.round(a * 100) + '%'}</small></button>`; }).join('')}</div>
 <div class="actions">
  <button class="btn" data-go="practice:${i}">Practice (10, with hints)</button>
@@ -106,6 +113,50 @@
     window.scrollTo(0, 0);
   }
   const back = () => `<button class="back" data-go="home">← Home</button>`;
+
+  // ------------------------------------------------------------ step-by-step lesson
+  let LZ = null;
+  function lesson(i, p) {
+    stopTimer(); Z = null;
+    const u = UNITS[i], pages = LES[u.id] || [];
+    if (!pages.length) return unit(i);
+    if (p === undefined) p = lesDone(u.id) ? 0 : Math.min(S.les[u.id] || 0, pages.length - 1);
+    const pg = pages[p], q = pg.q, seen = (S.les[u.id] || 0) > p;
+    LZ = { i, p, q, done: false };
+    app.innerHTML = `<div class="qbar"><button class="back" data-go="unit:${i}">✕ ${esc(u.name)}</button><span>Page ${p + 1} of ${pages.length}</span></div>
+<div class="prog"><i style="width:${100 * (p + 1) / pages.length}%"></i></div>
+<article class="lesson page"><h2>${esc(pg.t)}</h2>${pg.h}</article>
+${q ? `<div class="card check"><div class="kicker">Your turn</div><div class="q">${esc(q.text)}</div>
+${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button class="opt" data-lpick="${j}"><kbd>${j + 1}</kbd>${esc(o)}</button>`).join('')}</div>`
+      : `<form id="lf" autocomplete="off"><input id="lans" inputmode="text" placeholder="${q.kind === 'prob' || q.kind === 'frac' ? 'e.g. 3/8 or 0.375' : 'answer'}"><button class="btn">Check</button></form>`}
+<div class="row"><button class="link" data-act="lshow">Show me the answer</button>${seen ? '<button class="link" data-act="lnext">Skip →</button>' : ''}</div><div id="lfb"></div></div>`
+      : `<div class="actions"><button class="btn hot" data-act="lnext">Next →</button></div>`}
+<div class="row">${p ? '<button class="btn" data-act="lprev">← Back</button>' : '<span></span>'}</div>`;
+    window.scrollTo(0, 0);
+  }
+  function lessonAnswer(input, shown) {
+    if (!LZ || LZ.done) return;
+    const q = LZ.q, ok = !shown && U.check(q, input), u = UNITS[LZ.i];
+    LZ.done = true;
+    if (ok && (S.les[u.id] || 0) <= LZ.p) S.xp += 5;
+    S.les[u.id] = Math.max(S.les[u.id] || 0, LZ.p + 1);
+    touchStreak(); save();
+    const right = q.kind === 'choice' ? q.options[q.ans] : U.fmt(q.ans, q.kind, true), last = LZ.p + 1 >= pagesOf(u.id);
+    $('#lfb').innerHTML = `<div class="fb ${ok ? 'good' : 'bad'}"><b>${ok ? 'Correct' : shown ? 'Answer' : 'Not quite'}</b>${ok ? '' : `: <b>${esc(right)}</b>`}<p>${esc(q.why)}</p>
+<button class="btn hot" data-act="lnext">${last ? 'Finish the lesson ✓' : 'Next page →'}</button></div>`;
+    document.querySelectorAll('[data-lpick]').forEach((b, j) => { b.disabled = true; if (j === q.ans) b.classList.add('right'); else if (String(j) === String(input)) b.classList.add('wrong'); });
+    const inp = $('#lans'); if (inp) inp.disabled = true;
+    const sh = $('[data-act=lshow]'); if (sh) sh.remove();
+    $('#lfb [data-act=lnext]').focus();
+  }
+  function lessonNext() {
+    const u = UNITS[LZ.i];
+    if (!LZ.q) { S.les[u.id] = Math.max(S.les[u.id] || 0, LZ.p + 1); save(); }
+    if (LZ.p + 1 < pagesOf(u.id)) return lesson(LZ.i, LZ.p + 1);
+    const i = LZ.i; LZ = null; unit(i);
+    const top = document.querySelector('.lesbtn');
+    if (top) top.insertAdjacentHTML('beforebegin', '<div class="fb good"><b>Lesson complete.</b> Now practise until it feels easy, then take the boss test.</div>');
+  }
 
   // ------------------------------------------------------------ linear quiz (practice, drill, daily, boss, speed)
   let Z = null;
@@ -256,16 +307,20 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
   function go(where) {
     if (!where) return;
     const [v, a] = where.split(':');
-    ({ home, unit: () => unit(+a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim }[v] || home)();
+    ({ home, unit: () => unit(+a), lesson: () => lesson(+a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim }[v] || home)();
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-go]'); if (!t) return;
     if (t.dataset.go !== undefined) return go(t.dataset.go);
     if (t.dataset.pick !== undefined) return answer(t.dataset.pick);
+    if (t.dataset.lpick !== undefined) return lessonAnswer(t.dataset.lpick);
     if (t.dataset.sim !== undefined) { M.pick[M.i] = +t.dataset.sim; return simShow(); }
     if (t.dataset.q !== undefined) { M.i = +t.dataset.q; return simShow(); }
     const act = t.dataset.act;
     if (act === 'next') advance();
+    else if (act === 'lshow') lessonAnswer('', true);
+    else if (act === 'lnext') lessonNext();
+    else if (act === 'lprev') lesson(LZ.i, LZ.p - 1);
     else if (act === 'skip') { if (!Z.done) { Z.done = true; Z.res.push({ q: nextQ(), ok: false, skip: true, given: '' }); advance(); } }
     else if (act === 'hint') { const q = nextQ(); if (Z.hints < q.steps.length - 1) { Z.hints++; $('#hint').innerHTML = `<ol class="steps hint">${q.steps.slice(0, Z.hints).map(s => `<li>${esc(s)}</li>`).join('')}</ol>`; } }
     else if (act === 'quit') { stopTimer(); Z && Z.mode === 'boss' && Z.res.length ? finish() : home(); }
@@ -278,11 +333,15 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
     else if (act === 'simend') simEnd();
     else if (act === 'simagain') startSim();
   });
-  document.addEventListener('submit', e => { e.preventDefault(); const v = $('#ans').value; if (v.trim() === '') return; answer(v); });
+  document.addEventListener('submit', e => {
+    e.preventDefault();
+    if (e.target.id === 'lf') { const v = $('#lans').value; if (v.trim() !== '') lessonAnswer(v); return; }
+    const v = $('#ans').value; if (v.trim() === '') return; answer(v);
+  });
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && Z && Z.done && !Z.finished && $('[data-act=next]') && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); advance(); return; }
     if (/^[1-4]$/.test(e.key) && document.activeElement.tagName !== 'INPUT') {
-      const b = document.querySelector(`[data-pick="${+e.key - 1}"],[data-sim="${+e.key - 1}"]`); if (b && !b.disabled) b.click();
+      const b = document.querySelector(`[data-pick="${+e.key - 1}"],[data-sim="${+e.key - 1}"],[data-lpick="${+e.key - 1}"]`); if (b && !b.disabled) b.click();
     }
   });
   home();

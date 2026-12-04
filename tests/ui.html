@@ -19,7 +19,18 @@ f.onload = async () => {
   }
   try {
     has('Edge Trainer', 'home'); has('Mental Maths', 'path');
-    click('[data-go="unit:0"]'); has('Five tricks', 'lesson');
+    click('[data-go="unit:0"]'); has('Cheat sheet', 'unit page'); has('Start the lesson', 'lesson button');
+    click('[data-go="lesson:0"]'); has('Start here', 'lesson page 1');
+    d.getElementById('lans').value = '93'; d.getElementById('lf').requestSubmit(); await sleep(5); has('Correct', 'lesson check right');
+    click('#lfb [data-act=lnext]'); has('Page 2 of', 'lesson page 2');
+    d.getElementById('lans').value = '1'; d.getElementById('lf').requestSubmit(); await sleep(5); has('Not quite', 'lesson check wrong');
+    click('#lfb [data-act=lnext]'); click('[data-act=lprev]'); has('Skip', 'back to a seen page');
+    for (let k = 0; k < 30 && !d.body.innerText.includes('Lesson complete'); k++) {
+      if (d.querySelector('#lfb [data-act=lnext]')) click('#lfb [data-act=lnext]');
+      else if (d.querySelector('[data-act=lshow]')) click('[data-act=lshow]');
+      else click('[data-act=lnext]');
+    }
+    has('Lesson complete', 'lesson finished'); has('Lesson done', 'lesson marked done');
     click('[data-go="practice:0"]'); has('practice', 'practice');
     click('[data-act=hint]'); if (!d.querySelector('#hint li')) throw new Error('hint');
     for (let i = 0; i < 10; i++) await answerOne(true);
@@ -30,7 +41,9 @@ f.onload = async () => {
     for (let i = 0; i < 10; i++) await answerOne(false);
     has('you need 8', 'boss fail');
     click('[data-go=home]');
-    click('[data-act=unlock]'); click('[data-go="unit:11"]'); has('Advanced Probability', 'last unit');
+    click('[data-act=unlock]'); click('[data-go="unit:14"]'); has('Interview Classics', 'last unit');
+    click('[data-go=home]'); click('[data-go="unit:9"]'); click('[data-go="lesson:9"]'); click('[data-lpick="2"]'); has('Correct', 'choice check');
+    click('[data-go="unit:9"]'); click('[data-go=home]'); click('[data-go="unit:14"]');
     click('[data-go^="drill:"]'); for (let i = 0; i < 10; i++) await answerOne(true); has('correct', 'drill');
     click('[data-go=home]'); click('[data-go=daily]'); for (let i = 0; i < 12; i++) await answerOne(true); has('correct', 'daily');
     click('[data-go=home]'); click('[data-go=speed]'); has('80 in 8', 'speed');
@@ -42,7 +55,7 @@ f.onload = async () => {
     has('/30', 'sim result'); has('Counting', 'sim sections');
     click('[data-go=home]'); has('last mock OA', 'home after');
     const st = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
-    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10)) throw new Error('state not saved');
+    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9)) throw new Error('state not saved');
     log.push('ok state ' + Object.keys(st.sk).length + ' skills, xp ' + st.xp);
   } catch (e) { errs.push(e.message); }
   document.getElementById('out').textContent = (errs.length ? 'ERRORS\n' + errs.join('\n') + '\n' : '') + log.join('\n');

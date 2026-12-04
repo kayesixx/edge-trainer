@@ -6,8 +6,8 @@ A training game that takes you from zero to the level of quant trading online as
 
 ## What's in it
 
-- **12 units, in order.** Mental maths → fractions and odds → first probability → counting → and/or → conditional probability and Bayes → expected value → sequences → distributions and variance → trading and betting → logic → advanced probability (races, gambler's ruin, waiting times).
-- Each unit has a **lesson in plain English**, unlimited **practice** with hints and worked solutions, and a **boss test** (8/10 in 10 minutes) that unlocks the next unit.
+- **15 units, in order.** Mental maths → fractions and odds → first probability → counting → and/or → conditional probability and Bayes → expected value → sequences → distributions and variance → trading and betting → logic → advanced probability (races, gambler's ruin, waiting times) → Markov chains and recursion → continuous probability → interview classics (stopping games, first-ace problems, conditional expectation, portfolio risk).
+- Each unit has a **step-by-step lesson that starts from zero**: 6–10 short pages, each with a worked example and a question you answer before moving on (124 in all). There is also a one-page cheat sheet, unlimited **practice** with hints and worked solutions, and a **boss test** (8/10 in 10 minutes) that unlocks the next unit.
 - **61 question generators**, so you never run out of questions or memorise answers.
 - **Daily mix:** brings back the skills you get wrong most.
 - **80 in 8:** a mental maths sprint, 80 questions in 8 minutes, with −1 for a wrong answer.

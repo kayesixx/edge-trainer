@@ -1,6 +1,6 @@
 // Offline support: app files are cached; pages and scripts are fetched fresh when online.
-const CACHE = 'edge-v1';
-const SHELL = ['./', 'index.html', 'css/style.css', 'js/util.js', 'js/curriculum.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'edge-v2';
+const SHELL = ['./', 'index.html', 'css/style.css', 'js/util.js', 'js/curriculum.js', 'js/lessons.js', 'js/app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
