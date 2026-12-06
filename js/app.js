@@ -1,5 +1,6 @@
 'use strict';
-// Edge Trainer UI: home/path, step-by-step lessons, practice, boss tests, daily mix, 80-in-8 speed run, mock OA.
+// Edge Trainer UI: home/path, step-by-step lessons, practice, boss tests, daily mix, 80-in-8 speed run, mock OA,
+// market-making game, stats page with backup/restore, and the day-by-day plan to the SIG deadline.
 (function () {
   const { UNITS, SK, SECTIONS, SPEED, make, skillsOf } = CUR;
   const LES = window.LESSONS || {};
@@ -13,8 +14,8 @@
   // ------------------------------------------------------------ state
   let S = load();
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.les = s.les || {}; return s; } } catch (e) { /* fresh start */ }
-    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false, les: {} };
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.les = s.les || {}; s.mm = s.mm || []; s.plan = s.plan || {}; return s; } } catch (e) { /* fresh start */ }
+    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false, les: {}, mm: [], plan: {} };
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
   function touchStreak() {
@@ -71,6 +72,9 @@
  <button class="mode" data-go="daily"><b>Daily mix</b><span>12 questions, weighted to your weak spots</span></button>
  <button class="mode" data-go="speed"><b>80 in 8</b><span>Mental maths sprint, 8 minutes, −1 for a wrong answer</span></button>
  <button class="mode" data-go="sim"><b>Mock OA</b><span>23 minutes · 10 sections · multiple choice</span></button>
+ <button class="mode" data-go="market"><b>Market game</b><span>Quote a bid and ask on three dice. Don't get picked off</span></button>
+ <button class="mode" data-go="plan"><b>Plan to the OA</b><span>${esc(planToday().label)}</span></button>
+ <button class="mode" data-go="stats"><b>Stats</b><span>Accuracy by skill, history, backup</span></button>
 </div>
 <h2>The path</h2>
 <div class="path">${UNITS.map((u, i) => {
@@ -303,11 +307,136 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
 <p class="muted">Your weakest sections are where your next Daily mix and practice should go.</p><div class="actions"><button class="btn hot" data-act="simagain">Another mock</button></div></div>${review(miss)}`;
   }
 
+  // ------------------------------------------------------------ market-making game
+  const MM = window.MM;
+  let G = null;
+  const ROUNDS = 5;
+  const face = n => ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][n];
+  function marketIntro() {
+    stopTimer(); G = null;
+    const best = S.mm.length ? Math.max(...S.mm.map(m => m.pnl)) : null;
+    app.innerHTML = `${back()}<div class="card"><h2>Market game</h2>
+<p>The hidden number is the <b>sum of three dice</b> (3 to 18). Each turn you quote a <b>bid</b> (the price you buy at) and an <b>ask</b> (the price you sell at), at most ${MM.MAX_WIDTH} apart. One trader then deals with you, and one die is revealed. After three turns your position settles at the true sum.</p>
+<ul><li>${Math.round(MM.P_INFORMED * 100)}% of traders are <b>informed</b>: they know the sum and only trade when your price is wrong.</li>
+<li>The rest are <b>noise</b> traders: they buy or sell at random, and trade more often when your market is tight.</li></ul>
+<p><b>The skill:</b> centre your market on fair value (shown dice + 3.5 for each hidden die) and pick a width that earns from noise without giving too much away to informed traders. This is the core of Optiver and SIG market-making rounds.</p>
+<p class="muted">${ROUNDS} rounds a game.${best !== null ? ` Your best: ${best >= 0 ? '+' : ''}${best}.` : ''}</p>
+<button class="btn hot" data-act="mmgo">Start</button></div>`;
+  }
+  function marketStart() { G = { r: 0, total: 0, errs: [], R: MM.newRound(), last: '' }; marketShow(); }
+  function marketShow(err) {
+    const R = G.R;
+    app.innerHTML = `<div class="qbar"><button class="back" data-act="mmquit">✕</button><span>Round ${G.r + 1}/${ROUNDS} · turn ${R.turn + 1}/${MM.TURNS}</span><span>Game P&amp;L ${G.total >= 0 ? '+' : ''}${G.total}</span></div>
+<div class="card"><div class="dice">${R.dice.map((d, j) => `<span class="die ${j < R.turn ? '' : 'hid'}">${j < R.turn ? face(d) : '?'}</span>`).join('')}</div>
+<p class="center muted">Position ${R.pos > 0 ? '+' : ''}${R.pos} · cash ${R.cash >= 0 ? '+' : ''}${R.cash}</p>
+${G.last ? `<div class="fb">${esc(G.last)}</div>` : ''}
+<form id="mmf" autocomplete="off" class="quote"><label>Bid<input id="mmb" inputmode="decimal"></label><label>Ask<input id="mma" inputmode="decimal"></label><button class="btn hot">Quote</button></form>
+<div id="mmerr" class="bad">${esc(err || '')}</div>
+<div class="row"><button class="link" data-act="mmfair">What's fair value?</button></div><div id="mmhint"></div></div>`;
+    $('#mmb').focus();
+  }
+  function marketQuote() {
+    const bid = parseFloat($('#mmb').value), ask = parseFloat($('#mma').value);
+    const res = MM.quote(G.R, bid, ask);
+    if (res.err) { $('#mmerr').textContent = res.err; return; }
+    const e = res.entry, t = e.trade;
+    G.last = t.side === 'none' ? `Turn ${e.turn + 1}: no trade.` : `Turn ${e.turn + 1}: the trader ${t.side === 'buy' ? 'bought from you at ' + e.ask : 'sold to you at ' + e.bid}.` + (e.turn + 1 < MM.TURNS ? ` Die ${e.turn + 1} shows ${e.revealed}.` : '');
+    if (!res.done) return marketShow();
+    const R = G.R, p = MM.pnl(R), qe = MM.quoteError(R);
+    G.total += p; G.errs.push(qe); G.r++;
+    const last = G.r >= ROUNDS;
+    if (last) {
+      const err = Math.round(10 * G.errs.reduce((a, b) => a + b, 0) / G.errs.length) / 10;
+      S.mm.push({ d: U.today(), pnl: G.total, err });
+      S.xp += Math.max(0, G.total) * 2 + (err <= 0.5 ? 30 : err <= 1 ? 15 : 0);
+      touchStreak();
+    }
+    save();
+    app.innerHTML = `<div class="qbar"><button class="back" data-act="mmquit">✕</button><span>Round ${G.r}/${ROUNDS} done</span><span>Game P&amp;L ${G.total >= 0 ? '+' : ''}${G.total}</span></div>
+<div class="card result"><div class="dice">${R.dice.map(d => `<span class="die">${face(d)}</span>`).join('')}</div>
+<h2 class="${p >= 0 ? 'good' : 'bad'}">Sum ${R.total}: round P&amp;L ${p >= 0 ? '+' : ''}${p}</h2>
+<p>Position ${R.pos > 0 ? '+' : ''}${R.pos} settled at ${R.total}, cash ${R.cash >= 0 ? '+' : ''}${R.cash}. Average distance of your mid from fair value: <b>${Math.round(qe * 10) / 10}</b> (aim for 0.5 or less).</p>
+<ol class="steps">${R.log.map(e => `<li>Bid ${e.bid} / ask ${e.ask}: ${esc(MM.note(e))}</li>`).join('')}</ol>
+${last ? `<h3>Game over: ${G.total >= 0 ? '+' : ''}${G.total}</h3><p class="muted">Average quote error ${S.mm[S.mm.length - 1].err}. P&amp;L swings with luck; the quote error is the part you control.</p>
+<div class="actions"><button class="btn hot" data-act="mmgo">Play again</button><button class="btn" data-go="home">Home</button></div>`
+        : `<div class="actions"><button class="btn hot" data-act="mmnext">Next round →</button></div>`}</div>`;
+  }
+
+  // ------------------------------------------------------------ plan
+  const PLAN = window.PLAN || [];
+  const niceDate = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  function planToday() {
+    const t = U.today();
+    if (!PLAN.length) return { i: -1, label: '' };
+    if (t < PLAN[0].date) return { i: 0, label: `Starts ${niceDate(PLAN[0].date)}: ${PLAN[0].title}` };
+    if (t > PLAN[PLAN.length - 1].date) return { i: -1, label: 'Plan finished. Units 13–15 for interviews' };
+    const i = PLAN.findIndex(p => p.date === t);
+    return { i, label: `Today: ${PLAN[i].title}` };
+  }
+  function plan() {
+    stopTimer();
+    const pt = planToday(), t = U.today();
+    const missedBoss = PLAN.filter(p => p.date < t).flatMap(p => p.tasks).filter(x => x[1].startsWith('boss:') && !S.passed[UNITS[+x[1].split(':')[1]].id]);
+    app.innerHTML = `${back()}<h2>Plan to the SIG OA</h2>
+<p class="muted">${daysLeft() >= 0 ? `${daysLeft()} days to the deadline (${niceDate(TARGET.date)}).` : 'Deadline passed.'} About 30–45 minutes a day. Tap a task to start it; tick the day when you've done it.</p>
+${missedBoss.length ? `<div class="fb bad"><b>Behind:</b> ${missedBoss.map(x => esc(x[0].replace(/^Unit \d+ boss: /, ''))).join(', ')} boss not passed yet. Do it before today's work.</div>` : ''}
+<div class="plan">${PLAN.map((p, i) => {
+      const done = !!S.plan[p.date], today = i === pt.i && t >= PLAN[0].date, past = p.date < t;
+      return `<div class="day ${today ? 'today' : ''} ${done ? 'done' : ''} ${past && !done ? 'past' : ''}">
+<div class="dh"><span><b>${niceDate(p.date)}</b> · ${esc(p.title)}${today ? ' <em>today</em>' : ''}</span><button class="tick" data-act="ptick" data-d="${p.date}" aria-label="mark done">${done ? '✓' : ''}</button></div>
+${p.tasks.length ? `<div class="tasks">${p.tasks.map(x => `<button class="chip" data-go="${x[1]}">${esc(x[0])}</button>`).join('')}</div>` : ''}
+${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
+    }).join('')}</div>`;
+    const el = document.querySelector('.day.today'); if (el) el.scrollIntoView({ block: 'center' });
+  }
+
+  // ------------------------------------------------------------ stats + backup
+  function spark(vals, w = 300, h = 60) {
+    if (vals.length < 2) return '';
+    const lo = Math.min(...vals), hi = Math.max(...vals), sp = hi - lo || 1;
+    const pts = vals.map((v, i) => `${(i * w / (vals.length - 1)).toFixed(1)},${(h - 4 - (v - lo) * (h - 8) / sp).toFixed(1)}`).join(' ');
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2"/></svg>`;
+  }
+  const pct = x => x === null ? '—' : Math.round(100 * x) + '%';
+  function stats() {
+    stopTimer();
+    const all = Object.values(S.sk), att = all.reduce((a, k) => a + k.a, 0), cor = all.reduce((a, k) => a + k.c, 0);
+    const weak = Object.keys(S.sk).filter(id => SK[id] && S.sk[id].r.length >= 3).sort((a, b) => acc(a) - acc(b)).slice(0, 5);
+    const sp = S.speed.map(s => s.score), r = rank();
+    app.innerHTML = `${back()}<h2>Stats</h2>
+<div class="stats"><div><b>${att}</b><span>questions answered</span></div><div><b>${att ? pct(cor / att) : '—'}</b><span>overall accuracy</span></div>
+<div><b>${Object.keys(S.passed).length}/${UNITS.length}</b><span>bosses beaten</span></div><div><b>${S.xp}</b><span>XP · ${esc(r.name)}</span></div></div>
+<h3>Weakest skills</h3>${weak.length ? `<div class="skills">${weak.map(id => `<button class="chip" data-go="drill:${id}">${esc(SK[id].name)}<small>${pct(acc(id))}</small></button>`).join('')}</div><p class="muted">Last 10 attempts. Tap one to drill it.</p>` : '<p class="muted">Answer at least 3 questions of a skill to see it here.</p>'}
+<h3>80 in 8</h3>${sp.length ? `${spark(sp)}<p class="muted">Best ${Math.max(...sp)} · last ${sp[sp.length - 1]} · ${sp.length} runs. Aim for 40+, then 60+.</p>` : '<p class="muted">No runs yet.</p>'}
+<h3>Mock OAs</h3>${S.sims.length ? `<table class="sec">${S.sims.slice(-8).reverse().map(m => { const lo = m.per ? m.per.indexOf(Math.min(...m.per)) : -1; return `<tr><td>${niceDate(m.d)}</td><td><b>${m.score}/${m.of}</b></td><td class="muted">${lo >= 0 ? 'weakest: ' + esc(SECTIONS[lo][0]) : ''}</td></tr>`; }).join('')}</table>` : '<p class="muted">No mock OAs yet.</p>'}
+<h3>Market game</h3>${S.mm.length ? `<table class="sec">${S.mm.slice(-8).reverse().map(m => `<tr><td>${niceDate(m.d)}</td><td><b>${m.pnl >= 0 ? '+' : ''}${m.pnl}</b></td><td class="muted">quote error ${m.err}</td></tr>`).join('')}</table>` : '<p class="muted">No games yet.</p>'}
+<h3>By unit</h3>${UNITS.map(u => `<details class="miss"><summary><b>${esc(u.name)}</b> <small>${S.passed[u.id] ? `boss ${S.passed[u.id]}/10 · ` : ''}mastery ${Math.round(mastery(u.id) * 100)}%</small></summary>
+<table class="sec">${skillsOf(u.id).map(id => { const k = S.sk[id]; return `<tr><td>${esc(SK[id].name)}</td><td>${k ? k.a : 0} done</td><td>${k ? pct(k.c / k.a) : '—'} all · ${pct(acc(id))} last 10</td></tr>`; }).join('')}</table></details>`).join('')}
+<h3>Backup</h3><p class="muted">Progress lives in this browser only. Download a backup to move it to another device or keep it safe.</p>
+<div class="actions"><button class="btn" data-act="backup">Download backup</button><label class="btn">Restore from backup<input type="file" id="restore" accept=".json,application/json" hidden></label></div><div id="rmsg"></div>`;
+  }
+  function backup() {
+    const blob = new Blob([JSON.stringify(S)], { type: 'application/json' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `edge-trainer-backup-${U.today()}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  let PENDING = null;
+  function restoreRead(file) {
+    const fr = new FileReader();
+    fr.onload = () => {
+      let d = null; try { d = JSON.parse(fr.result); } catch (e) { /* handled below */ }
+      if (!d || d.v !== 1 || typeof d.xp !== 'number' || !d.sk) { $('#rmsg').innerHTML = '<div class="fb bad">That file isn\'t an Edge Trainer backup.</div>'; return; }
+      PENDING = d;
+      $('#rmsg').innerHTML = `<div class="fb"><b>Replace your current progress</b> (${S.xp} XP) with this backup (${d.xp} XP)? This can't be undone.<div class="actions"><button class="btn hot" data-act="rconfirm">Replace</button><button class="btn" data-act="rcancel">Cancel</button></div></div>`;
+    };
+    fr.readAsText(file);
+  }
+
   // ------------------------------------------------------------ events
   function go(where) {
     if (!where) return;
     const [v, a] = where.split(':');
-    ({ home, unit: () => unit(+a), lesson: () => lesson(+a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim }[v] || home)();
+    ({ home, unit: () => unit(+a), lesson: () => lesson(+a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, market: marketIntro, plan, stats }[v] || home)();
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-go]'); if (!t) return;
@@ -332,12 +461,22 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
     else if (act === 'simprev') { M.i--; simShow(); }
     else if (act === 'simend') simEnd();
     else if (act === 'simagain') startSim();
+    else if (act === 'mmgo') marketStart();
+    else if (act === 'mmnext') { G.R = MM.newRound(); G.last = ''; marketShow(); }
+    else if (act === 'mmquit') { G = null; home(); }
+    else if (act === 'mmfair') $('#mmhint').innerHTML = '<p class="steps hint">Add up the dice you can see, then add 3.5 for each die still hidden. With nothing shown that is 10.5. A market of fair − 1 / fair + 1 is a sensible start.</p>';
+    else if (act === 'ptick') { const d = t.dataset.d; if (S.plan[d]) delete S.plan[d]; else { S.plan[d] = true; S.xp += 10; touchStreak(); } save(); plan(); }
+    else if (act === 'backup') backup();
+    else if (act === 'rconfirm') { S = PENDING; PENDING = null; save(); stats(); $('#rmsg') && ($('#rmsg').innerHTML = '<div class="fb good">Backup restored.</div>'); }
+    else if (act === 'rcancel') { PENDING = null; $('#rmsg').innerHTML = ''; }
   });
   document.addEventListener('submit', e => {
     e.preventDefault();
+    if (e.target.id === 'mmf') return marketQuote();
     if (e.target.id === 'lf') { const v = $('#lans').value; if (v.trim() !== '') lessonAnswer(v); return; }
     const v = $('#ans').value; if (v.trim() === '') return; answer(v);
   });
+  document.addEventListener('change', e => { if (e.target.id === 'restore' && e.target.files[0]) restoreRead(e.target.files[0]); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && Z && Z.done && !Z.finished && $('[data-act=next]') && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); advance(); return; }
     if (/^[1-4]$/.test(e.key) && document.activeElement.tagName !== 'INPUT') {

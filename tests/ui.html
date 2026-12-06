@@ -54,8 +54,20 @@ f.onload = async () => {
     for (let i = 0; i < 30; i++) { try { click('[data-sim="0"]'); } catch (e) { throw new Error("q" + i + " " + d.querySelector(".card").innerText.slice(0, 300)); } click('[data-act=simnext]'); }
     has('/30', 'sim result'); has('Counting', 'sim sections');
     click('[data-go=home]'); has('last mock OA', 'home after');
+    click('[data-go=market]'); has('sum of three dice', 'market intro'); click('[data-act=mmgo]'); has('Round 1/5', 'market round');
+    d.getElementById('mmb').value = '12'; d.getElementById('mma').value = '10'; d.getElementById('mmf').requestSubmit(); await sleep(5); has('ask has to be above', 'market rejects crossed');
+    for (let r = 0; r < 5; r++) {
+      for (let k = 0; k < 3; k++) { d.getElementById('mmb').value = '9.5'; d.getElementById('mma').value = '11.5'; d.getElementById('mmf').requestSubmit(); await sleep(5); }
+      has('round P&L', 'market round ' + (r + 1) + ' result');
+      if (r < 4) click('[data-act=mmnext]');
+    }
+    has('Game over', 'market game over'); click('[data-go=home]');
+    click('[data-go=plan]'); has('Plan to the SIG OA', 'plan'); click('[data-act=ptick]'); if (!d.querySelector('.day.done')) throw new Error('plan tick');
+    click('[data-go="lesson:0"]'); has('Page', 'plan task opens lesson');
+    click('[data-go="unit:0"]'); click('[data-go=home]'); click('[data-go=stats]'); has('Weakest skills', 'stats'); has('Mock OAs', 'stats sims'); has('quote error', 'stats market');
+    click('[data-go=home]');
     const st = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
-    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9)) throw new Error('state not saved');
+    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1)) throw new Error('state not saved');
     log.push('ok state ' + Object.keys(st.sk).length + ' skills, xp ' + st.xp);
   } catch (e) { errs.push(e.message); }
   document.getElementById('out').textContent = (errs.length ? 'ERRORS\n' + errs.join('\n') + '\n' : '') + log.join('\n');

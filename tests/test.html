@@ -3,6 +3,8 @@
 <script src="../js/util.js"></script>
 <script src="../js/curriculum.js"></script>
 <script src="../js/lessons.js"></script>
+<script src="../js/market.js"></script>
+<script src="../js/plan.js"></script>
 <script>
 // For every skill: generate many questions, check structure, marking and multiple-choice options,
 // then compare the stated answer with the average of a random simulation of the same situation.
@@ -67,6 +69,45 @@ UNITS.forEach(u => {
   });
   out.push(`lesson ${u.id.padEnd(10)} ${pages.length} pages`);
 });
+// market game engine
+{
+  const f = MM.fair;
+  [[[1, 2, 3], 0, 10.5], [[1, 2, 3], 1, 8], [[6, 6, 1], 2, 15.5], [[4, 4, 4], 3, 12]].forEach(([d, k, v]) => f(d, k) === v || fails.push(`mm fair ${d} k=${k} gave ${f(d, k)}`));
+  MM.validQuote(10, 9) || fails.push('mm accepts crossed market');
+  MM.validQuote(8, 13) || fails.push('mm accepts too wide');
+  MM.validQuote(9.5, 11.5) && fails.push('mm rejects valid quote');
+  const seq = a => { let i = 0; return () => a[i++]; };
+  let t = MM.counterparty(12, 9, 11, 10, seq([0]));            // informed, ask below sum: buys at ask
+  (t.who === 'informed' && t.side === 'buy' && t.price === 11) || fails.push('mm informed buy ' + JSON.stringify(t));
+  t = MM.counterparty(8, 9, 11, 10, seq([0]));                 // informed, bid above sum: sells at bid
+  (t.side === 'sell' && t.price === 9) || fails.push('mm informed sell');
+  t = MM.counterparty(10, 9, 11, 10, seq([0]));                // informed, sum inside market: no trade
+  t.side === 'none' || fails.push('mm informed inside');
+  t = MM.counterparty(10, 9, 11, 10, seq([0.9, 0.1, 0.2]));    // noise, trades, buys
+  (t.who === 'noise' && t.side === 'buy') || fails.push('mm noise buy');
+  // settlement: sold one at 11, bought one at 9, sum 14 -> flat, cash +2
+  const R = MM.newRound([4, 5, 5]);
+  MM.quote(R, 9, 11, seq([0.9, 0.1, 0.2])); MM.quote(R, 9, 11, seq([0.9, 0.1, 0.9]));
+  (R.pos === 0 && R.cash === 2 && MM.pnl(R) === 2) || fails.push(`mm settle pos ${R.pos} cash ${R.cash}`);
+  // strategy check by simulation: quoting fair +-1 must beat quoting 3 too high, and be profitable
+  const play = (shift, half) => { let s = 0; for (let i = 0; i < 20000; i++) { const r = MM.newRound(); for (let k = 0; k < 3; k++) { const fv = MM.fair(r.dice, k) + shift; MM.quote(r, fv - half, fv + half); } s += MM.pnl(r); } return s / 20000; };
+  const good = play(0, 1), bad = play(3, 1), tight = play(0, 0.25);
+  good > 0.3 || fails.push('mm fair-centred quote not profitable: ' + good.toFixed(3));
+  good > bad + 1 || fails.push(`mm off-centre should lose more: good ${good.toFixed(2)} bad ${bad.toFixed(2)}`);
+  good > tight || fails.push(`mm width 2 should beat width 0.5: ${good.toFixed(2)} vs ${tight.toFixed(2)}`);
+  out.push(`market game   ok  (fair+-1 ${good.toFixed(2)}/round, off by 3 ${bad.toFixed(2)}, width 0.5 ${tight.toFixed(2)})`);
+}
+// plan: consecutive days to the deadline, every task routes somewhere real
+{
+  const ROUTES = /^(lesson|boss|unit):(\d+)$|^(speed|daily|sim|market)$/;
+  PLAN.forEach((p, i) => {
+    if (i && U.daysBetween(PLAN[i - 1].date, p.date) !== 1) fails.push('plan gap before ' + p.date);
+    p.tasks.forEach(([label, go]) => { const m = go.match(ROUTES); if (!m || (m[2] && +m[2] >= UNITS.length)) fails.push(`plan ${p.date} bad route ${go}`); });
+  });
+  PLAN[PLAN.length - 1].date === '2027-01-03' || fails.push('plan does not end on the deadline');
+  for (let n = 0; n < 12; n++) PLAN.some(p => p.tasks.some(x => x[1] === 'boss:' + n)) || fails.push('plan has no boss for unit ' + (n + 1));
+  out.push(`plan          ok  (${PLAN.length} days, ${PLAN[0].date} to ${PLAN[PLAN.length - 1].date})`);
+}
 // parser
 [['3/8', .375], ['37.5%', .375], ['£12', 12], ['-4', -4], ['1,200', 1200], ['.5', .5], ['−3', -3]].forEach(([s, v]) => Math.abs(U.parse(s) - v) < 1e-9 || fails.push('parse ' + s));
 document.getElementById('out').textContent = (fails.length ? 'FAILURES\n' + fails.join('\n') + '\n\n' : '') + out.join('\n') + `\n\n${Object.keys(SK).length} skills, ${checks} lesson checks`;
