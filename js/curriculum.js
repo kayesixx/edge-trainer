@@ -36,9 +36,26 @@
 <li><b>Divide by multiplying backwards.</b> 252 ÷ 7: "7 × ? = 252" → 36.</li>
 <li><b>Skip rule.</b> Stuck for 8 seconds? Skip.</li>
 </ul>
-<h3>Squares 21 to 30</h3>
-<pre>21² = 441  22² = 484  23² = 529  24² = 576  25² = 625
-26² = 676  27² = 729  28² = 784  29² = 841  30² = 900</pre>
+<h3>Memorise</h3>
+<pre>Squares
+11² = 121  12² = 144  13² = 169  14² = 196  15² = 225
+16² = 256  17² = 289  18² = 324  19² = 361  20² = 400
+21² = 441  22² = 484  23² = 529  24² = 576  25² = 625
+26² = 676  27² = 729  28² = 784  29² = 841  30² = 900
+35² = 1225  45² = 2025  55² = 3025  65² = 4225  75² = 5625
+
+Cubes        2³ = 8  3³ = 27  4³ = 64  5³ = 125  6³ = 216
+             7³ = 343  8³ = 512  9³ = 729
+Powers of 2  2⁵ = 32  2⁶ = 64  2⁷ = 128  2⁸ = 256  2⁹ = 512  2¹⁰ = 1024
+Factorials   4! = 24  5! = 120  6! = 720  7! = 5040  8! = 40320
+
+Two dice     total  2  3  4  5  6  7  8  9  10 11 12
+             ways   1  2  3  4  5  6  5  4  3  2  1   (out of 36)
+
+1/8 = 12.5%  3/8 = 37.5%  1/6 = 16.7%  1/12 = 8.3%  1/16 = 6.25%
+√2 ≈ 1.414   √3 ≈ 1.732   √5 ≈ 2.236   √10 ≈ 3.162
+Primes < 50  2 3 5 7 11 13 17 19 23 29 31 37 41 43 47</pre>
+<p>Forgot a square? Next square = this one + n + (n + 1).</p>
 <h3>Learn these by heart</h3>
 <pre>1/2 = 0.5    1/3 = 0.333   1/4 = 0.25    1/5 = 0.2
 1/6 = 0.167  1/7 = 0.143   1/8 = 0.125   1/9 = 0.111
@@ -287,6 +304,19 @@ mean = np        variance = np(1−p)</pre>
     const s = d < 0 ? '−' : '+';
     return { text: `${n}²`, ans: n * n, kind: 'int',
       steps: [`${n} = ${base} ${s} ${Math.abs(d)}`, `(${base} ${s} ${Math.abs(d)})² = ${base * base} ${s} ${2 * base * Math.abs(d)} + ${d * d}`, `= ${n * n}`] };
+  });
+
+  // Instant-recall facts from the "things to memorise" page.
+  const FACTS = [];
+  for (let n = 11; n <= 30; n++) FACTS.push([`${n}²`, n * n, `${n}² = ${n * n}`]);
+  for (const n of [35, 45, 55, 65, 75, 85, 95]) FACTS.push([`${n}²`, n * n, `${Math.floor(n / 10)} × ${Math.floor(n / 10) + 1} = ${Math.floor(n / 10) * (Math.floor(n / 10) + 1)}, then 25`]);
+  for (let n = 2; n <= 9; n++) FACTS.push([`${n}³`, n ** 3, `${n}³ = ${n ** 3}`]);
+  for (let n = 5; n <= 10; n++) FACTS.push([`2^${n}`, 2 ** n, `2^${n} = ${2 ** n}`]);
+  [[4, 24], [5, 120], [6, 720], [7, 5040], [8, 40320]].forEach(([n, v]) => FACTS.push([`${n}!`, v, `${n}! = ${v}`]));
+  [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].forEach(t => FACTS.push([`Two dice: how many of the 36 outcomes total ${t}?`, 6 - Math.abs(t - 7), 'Ways go 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1 for totals 2 to 12']));
+  skill('mental', 'm_recall', 'Memory drill', () => {
+    const [q, a, why] = pick(FACTS);
+    return { text: q, ans: a, kind: 'int', steps: [why] };
   });
 
   // ---------------------------------------------------------------- 2 fractions

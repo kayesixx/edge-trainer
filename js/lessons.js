@@ -120,6 +120,32 @@
 <p><b>Dividing by 5, 25, 125:</b> × 2 ÷ 10, × 4 ÷ 100, × 8 ÷ 1000. 340 ÷ 25 = 1360 ÷ 100 = 13.6.</p>
 <p><b>Skip rule.</b> In 80 in 8 you have 6 seconds a question. If one isn't moving after about 8 seconds, skip it: one stuck question costs you two easy ones.</p>`,
       q: Q('96 × 93', 8928, 'int', 'Gaps 4 and 7. 96 − 7 = 89, 4 × 7 = 28 → 8928.') },
+    { t: 'Bonus: things to memorise', h: `
+<p>Facts you should know instantly, not work out. The <b>Memory drill</b> in this unit's practice quizzes you on all of them. Cover the answers and test yourself in a random order for 2 minutes a day.</p>
+<p><b>Squares 11 to 30</b></p>
+<pre>11² = 121  12² = 144  13² = 169  14² = 196  15² = 225
+16² = 256  17² = 289  18² = 324  19² = 361  20² = 400
+21² = 441  22² = 484  23² = 529  24² = 576  25² = 625
+26² = 676  27² = 729  28² = 784  29² = 841  30² = 900</pre>
+<p>Hooks: 11, 12, 13 end in 1, 4, 9 with the middle going 2, 4, 6. 14² is just under 200. 16² = 256 = 2⁸. 19² = 361, one more than a circle. Forgot one? The next square is this one plus n + (n + 1): 16² + 16 + 17 = 289 = 17².</p>
+<p><b>Ending in 5</b>: 35² = 1225, 45² = 2025, 55² = 3025, 65² = 4225, 75² = 5625, 85² = 7225, 95² = 9025.</p>
+<p><b>Cubes</b></p>
+<pre>2³ = 8   3³ = 27   4³ = 64   5³ = 125   6³ = 216
+7³ = 343 8³ = 512  9³ = 729  10³ = 1000</pre>
+<p><b>Powers of 2</b> (coin flips and halving)</p>
+<pre>2⁵ = 32   2⁶ = 64   2⁷ = 128   2⁸ = 256   2⁹ = 512   2¹⁰ = 1024</pre>
+<p><b>Factorials</b> (arrangements)</p>
+<pre>3! = 6   4! = 24   5! = 120   6! = 720   7! = 5040   8! = 40320</pre>
+<p><b>Two dice: ways to make each total</b> (out of 36)</p>
+<pre>total  2  3  4  5  6  7  8  9  10 11 12
+ways   1  2  3  4  5  6  5  4  3  2  1</pre>
+<p><b>Fractions as percentages</b></p>
+<pre>1/8 = 12.5%   3/8 = 37.5%   5/8 = 62.5%   7/8 = 87.5%
+1/6 = 16.7%   1/3 = 33.3%   2/3 = 66.7%   5/6 = 83.3%
+1/12 = 8.3%   1/16 = 6.25%  1/20 = 5%     1/40 = 2.5%</pre>
+<p><b>Square roots</b>: √2 ≈ 1.414, √3 ≈ 1.732, √5 ≈ 2.236, √10 ≈ 3.162.</p>
+<p><b>Primes under 50</b>: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47.</p>`,
+      q: Q('18² + 13²', 493, 'int', '324 + 169 = 493.') },
   ];
 
   // ================================================================ 2 Fractions & odds
