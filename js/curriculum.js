@@ -25,6 +25,20 @@
 <li><b>Percentages from 10%.</b> 15% of 240 = 10% (24) + 5% (12) = 36. Also x% of y = y% of x, so 8% of 50 = 50% of 8 = 4.</li>
 <li><b>Decimals: ignore the point, then put it back.</b> 0.3 × 0.7: 3 × 7 = 21, two decimal places, so 0.21.</li>
 </ul>
+<h3>Close-number tricks</h3>
+<ul>
+<li><b>Teens × teens.</b> 17 × 18 = (17 + 8) × 10 + 7 × 8 = 250 + 56 = 306.</li>
+<li><b>Neighbours.</b> n × (n + 1) = (n + 1)² − (n + 1). 17 × 18 = 324 − 18 = 306.</li>
+<li><b>Two apart.</b> Middle squared minus 1. 36 × 38 = 37² − 1 = 1368.</li>
+<li><b>Any gap.</b> (a − b)(a + b) = a² − b². 35 × 41 = 38² − 3² = 1444 − 9 = 1435.</li>
+<li><b>Near 100.</b> 97 × 96: 97 − 4 = 93, 3 × 4 = 12 → 9312.</li>
+<li><b>Ending in 5, squared.</b> 35²: 3 × 4 = 12, then 25 → 1225.</li>
+<li><b>Divide by multiplying backwards.</b> 252 ÷ 7: "7 × ? = 252" → 36.</li>
+<li><b>Skip rule.</b> Stuck for 8 seconds? Skip.</li>
+</ul>
+<h3>Squares 21 to 30</h3>
+<pre>21² = 441  22² = 484  23² = 529  24² = 576  25² = 625
+26² = 676  27² = 729  28² = 784  29² = 841  30² = 900</pre>
 <h3>Learn these by heart</h3>
 <pre>1/2 = 0.5    1/3 = 0.333   1/4 = 0.25    1/5 = 0.2
 1/6 = 0.167  1/7 = 0.143   1/8 = 0.125   1/9 = 0.111

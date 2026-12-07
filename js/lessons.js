@@ -89,6 +89,37 @@
 </ul>
 <p>Now try the practice set, then the boss test (8/10 in 10 minutes) to unlock Fractions & Odds.</p>`,
       q: Q('One last one: 17 × 18', 306, 'int', '17 × 20 = 340, minus 17 × 2 = 34, gives 306.') },
+    { t: 'Bonus: close-number tricks', h: `
+<p>Four fast routes for two numbers that are close together. Use whichever you spot first.</p>
+<p><b>1. Teens × teens (11 to 19).</b> Add the first number to the second's units digit, × 10, then add the units digits multiplied.</p>
+<pre>17 × 18 = (17 + 8) × 10 + 7 × 8 = 250 + 56 = 306
+14 × 13 = (14 + 3) × 10 + 4 × 3 = 170 + 12 = 182</pre>
+<p><b>2. Neighbours (n and n + 1).</b> Square the bigger one and take it off, or square the smaller and add it.</p>
+<pre>17 × 18 = 18² − 18 = 324 − 18 = 306
+24 × 25 = 24² + 24 = 576 + 24 = 600</pre>
+<p><b>3. Two apart.</b> Square the middle number, minus 1.</p>
+<pre>17 × 19 = 18² − 1 = 323
+36 × 38 = 37² − 1 = 1369 − 1 = 1368</pre>
+<p><b>4. Any gap: (a − b)(a + b) = a² − b².</b> Find the middle and how far each number is from it.</p>
+<pre>35 × 41: middle 38, gap 3 → 38² − 9 = 1444 − 9 = 1435
+47 × 53: middle 50, gap 3 → 2500 − 9 = 2491</pre>
+<p><b>Squares to know</b> (these unlock tricks 2 to 4):</p>
+<pre>21² = 441   22² = 484   23² = 529   24² = 576   25² = 625
+26² = 676   27² = 729   28² = 784   29² = 841   30² = 900
+35² = 1225  45² = 2025  55² = 3025  65² = 4225  75² = 5625</pre>
+<p>For an awkward square, round: 37² = 40² − 2 × 40 × 3 + 9 = 1600 − 240 + 9 = 1369.</p>`,
+      q: Q('34 × 36', 1224, 'int', 'Two apart: middle 35, so 35² − 1 = 1225 − 1 = 1224.') },
+    { t: 'Bonus: near 100, dividing, skipping', h: `
+<p><b>Both near 100.</b> Write how far each is below 100. Cross-subtract for the first part, multiply the gaps for the last two digits.</p>
+<pre>97 × 96: gaps 3 and 4
+  first part: 97 − 4 = 93     last two digits: 3 × 4 = 12   → 9312
+98 × 89: gaps 2 and 11
+  first part: 98 − 11 = 87    last two digits: 2 × 11 = 22  → 8722</pre>
+<p>If the gaps multiply to 100 or more, carry the hundreds: 88 × 87 → 88 − 13 = 75, 12 × 13 = 156 → 7500 + 156 = 7656.</p>
+<p><b>Dividing: multiply backwards.</b> For 252 ÷ 7, ask "7 times what is 252?" 7 × 30 = 210, leaving 42 = 7 × 6, so 36.</p>
+<p><b>Dividing by 5, 25, 125:</b> × 2 ÷ 10, × 4 ÷ 100, × 8 ÷ 1000. 340 ÷ 25 = 1360 ÷ 100 = 13.6.</p>
+<p><b>Skip rule.</b> In 80 in 8 you have 6 seconds a question. If one isn't moving after about 8 seconds, skip it: one stuck question costs you two easy ones.</p>`,
+      q: Q('96 × 93', 8928, 'int', 'Gaps 4 and 7. 96 − 7 = 89, 4 × 7 = 28 → 8928.') },
   ];
 
   // ================================================================ 2 Fractions & odds
