@@ -5,6 +5,7 @@
 <script src="../js/lessons.js"></script>
 <script src="../js/market.js"></script>
 <script src="../js/plan.js"></script>
+<script src="../js/optiver.js"></script>
 <script>
 // For every skill: generate many questions, check structure, marking and multiple-choice options,
 // then compare the stated answer with the average of a random simulation of the same situation.
@@ -99,7 +100,7 @@ UNITS.forEach(u => {
 }
 // plan: consecutive days to the deadline, every task routes somewhere real
 {
-  const ROUTES = /^(lesson|boss|unit):(\d+)$|^(speed|daily|sim|market)$/;
+  const ROUTES = /^(lesson|boss|unit):(\d+)$|^(speed|daily|sim|market|ob|iv)$/;
   PLAN.forEach((p, i) => {
     if (i && U.daysBetween(PLAN[i - 1].date, p.date) !== 1) fails.push('plan gap before ' + p.date);
     p.tasks.forEach(([label, go]) => { const m = go.match(ROUTES); if (!m || (m[2] && +m[2] >= UNITS.length)) fails.push(`plan ${p.date} bad route ${go}`); });
@@ -107,6 +108,37 @@ UNITS.forEach(u => {
   PLAN[PLAN.length - 1].date === '2027-01-03' || fails.push('plan does not end on the deadline');
   for (let n = 0; n < 12; n++) PLAN.some(p => p.tasks.some(x => x[1] === 'boss:' + n)) || fails.push('plan has no boss for unit ' + (n + 1));
   out.push(`plan          ok  (${PLAN.length} days, ${PLAN[0].date} to ${PLAN[PLAN.length - 1].date})`);
+}
+// Optiver drills: every generated board has a valid arbitrage (its own solution), random answers are judged
+// consistently, and every Intervals question has a finite positive truth that a sensible range can score.
+{
+  let boards = 0;
+  for (let lv = 1; lv <= 4; lv++) for (let i = 0; i < 2000; i++) {
+    const b = OPT.board(lv); boards++;
+    if (b.cards.length < 2 || b.cards.length > 6) { fails.push('ob card count ' + b.cards.length); break; }
+    if (b.cards.some(c => !(c.buy > 0 && c.sell > 0 && c.sell < c.buy && c.c.some(x => x > 0)))) { fails.push('ob bad card ' + JSON.stringify(b.cards)); break; }
+    const r = OPT.check(b, b.sol);
+    if (!r.ok) { fails.push(`ob level ${lv} own solution fails: ${r.msg} ${JSON.stringify(b)}`); break; }
+    if (/undefined|NaN/.test(b.why)) { fails.push('ob why text ' + b.why); break; }
+    if (OPT.check(b, b.cards.map(() => 0)).ok) { fails.push('ob empty answer accepted'); break; }
+    const one = b.sol.map((x, j) => j === b.sol.findIndex(y => y) ? x : 0);
+    if (b.sol.filter(Boolean).length > 1 && OPT.check(b, one).ok) { fails.push('ob half trade accepted'); break; }
+  }
+  [[30, 60, 42, .5], [40, 50, 42, .8], [43, 50, 42, 0], [0, 50, 42, 0], [42, 42, 42, 1], [50, 40, 42, 0]].forEach(([l, h, t, w]) => Math.abs(OPT.ivScore(l, h, t) - w) < 1e-9 || fails.push(`ivScore ${l},${h},${t}`));
+  let ivq = 0;
+  for (const k of OPT.IV_KEYS) for (let i = 0; i < 300; i++) {
+    const q = OPT.ivMake(k); ivq++;
+    if (!(Number.isFinite(q.truth) && q.truth > 0) || !q.text || /undefined|NaN/.test(q.text + q.why + (q.vis || ''))) { fails.push(`iv ${k} bad: ${q.text} = ${q.truth}`); break; }
+    if (!(OPT.ivScore(q.truth * 0.9, q.truth * 1.1, q.truth) > 0.8)) { fails.push(`iv ${k} unscoreable ${q.truth}`); break; }
+  }
+  // Monte Carlo spot checks of the probability truths
+  const mc = (f, n = 200000) => { let c = 0; for (let i = 0; i < n; i++) c += f(); return 100 * c / n; };
+  const d = n => 1 + Math.floor(Math.random() * n);
+  Math.abs(mc(() => { const a = d(6), b = d(6), c = d(6); return a !== b && b !== c && a !== c; }) - 55.56) < 1 || fails.push('iv mc three different');
+  Math.abs(mc(() => { const x = Math.random(), y = Math.random(), a = Math.min(x, y), b = Math.max(x, y); return a < .5 && b - a < .5 && 1 - b < .5; }) - 25) < 1 || fails.push('iv mc triangle');
+  for (let i = 0; i < 5; i++) { const q = OPT.IV.atLeastOneSix(), n = +q.text.match(/rolled (\d+)/)[1]; Math.abs(mc(() => { for (let k = 0; k < n; k++) if (d(6) === 6) return 1; return 0; }) - q.truth) < 1 || fails.push('iv mc six ' + n); }
+  for (let i = 0; i < 5; i++) { const q = OPT.IV.maxDice(), n = +q.text.match(/Roll (\d)/)[1]; let s = 0; for (let k = 0; k < 200000; k++) { let m = 0; for (let j = 0; j < n; j++) m = Math.max(m, d(6)); s += m; } Math.abs(s / 200000 - q.truth) < .03 || fails.push('iv mc max ' + n); }
+  out.push(`optiver       ok  (${boards} boards, ${ivq} interval questions)`);
 }
 // parser
 [['3/8', .375], ['37.5%', .375], ['£12', 12], ['-4', -4], ['1,200', 1200], ['.5', .5], ['−3', -3]].forEach(([s, v]) => Math.abs(U.parse(s) - v) < 1e-9 || fails.push('parse ' + s));

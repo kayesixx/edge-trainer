@@ -62,12 +62,21 @@ f.onload = async () => {
       if (r < 4) click('[data-act=mmnext]');
     }
     has('Game over', 'market game over'); click('[data-go=home]');
+    click('[data-go=ob]'); has('Orderbooks (Optiver)', 'ob intro'); click('[data-act=obprac]'); has('Buy for', 'ob board');
+    click('[data-act=obsub]'); has('Pick at least one trade', 'ob empty submit'); click('[data-act=obskip]'); has('Answer:', 'ob show answer'); click('[data-act=obnext]'); has('Practice · solved', 'ob next board');
+    click('[data-act=obquit]'); click('[data-act=obgo]'); has('Board 1/20', 'ob timed');
+    for (let k = 0; k < 20; k++) click('[data-act=obskip]'); has('boards', 'ob run end'); click('[data-go=home]');
+    click('[data-go=iv]'); has('Intervals (Optiver)', 'iv intro'); click('[data-act=ivprac]');
+    d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; d.getElementById('ivf').requestSubmit(); await sleep(5); has('True answer', 'iv practice feedback');
+    click('[data-act=ivnext]'); click('[data-act=ivquit]'); click('[data-act=ivgo]'); has('Question 1/18', 'iv timed');
+    for (let k = 0; k < 18; k++) { d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; d.getElementById('ivf').requestSubmit(); await sleep(2); }
+    has('Average', 'iv run end'); click('[data-go=home]');
     click('[data-go=plan]'); has('Plan to the SIG OA', 'plan'); click('[data-act=ptick]'); if (!d.querySelector('.day.done')) throw new Error('plan tick');
     click('[data-go="lesson:0"]'); has('Page', 'plan task opens lesson');
     click('[data-go="unit:0"]'); click('[data-go=home]'); click('[data-go=stats]'); has('Weakest skills', 'stats'); has('Mock OAs', 'stats sims'); has('quote error', 'stats market');
     click('[data-go=home]');
     const st = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
-    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1)) throw new Error('state not saved');
+    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.iv.length === 1)) throw new Error('state not saved');
     log.push('ok state ' + Object.keys(st.sk).length + ' skills, xp ' + st.xp);
   } catch (e) { errs.push(e.message); }
   document.getElementById('out').textContent = (errs.length ? 'ERRORS\n' + errs.join('\n') + '\n' : '') + log.join('\n');

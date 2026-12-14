@@ -14,8 +14,8 @@
   // ------------------------------------------------------------ state
   let S = load();
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.les = s.les || {}; s.mm = s.mm || []; s.plan = s.plan || {}; return s; } } catch (e) { /* fresh start */ }
-    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false, les: {}, mm: [], plan: {} };
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.les = s.les || {}; s.mm = s.mm || []; s.plan = s.plan || {}; s.ob = s.ob || []; s.iv = s.iv || []; return s; } } catch (e) { /* fresh start */ }
+    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false, les: {}, mm: [], plan: {}, ob: [], iv: [] };
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
   function touchStreak() {
@@ -73,6 +73,8 @@
  <button class="mode" data-go="speed"><b>80 in 8</b><span>Mental maths sprint, 8 minutes, −1 for a wrong answer</span></button>
  <button class="mode" data-go="sim"><b>Mock OA</b><span>23 minutes · 10 sections · multiple choice</span></button>
  <button class="mode" data-go="market"><b>Market game</b><span>Quote a bid and ask on three dice. Don't get picked off</span></button>
+ <button class="mode" data-go="ob"><b>Optiver: Orderbooks</b><span>Spot the arbitrage · 20 boards in 8 min</span></button>
+ <button class="mode" data-go="iv"><b>Optiver: Intervals</b><span>Give a range · score = lower ÷ upper</span></button>
  <button class="mode" data-go="plan"><b>Plan to the OA</b><span>${esc(planToday().label)}</span></button>
  <button class="mode" data-go="stats"><b>Stats</b><span>Accuracy by skill, history, backup</span></button>
 </div>
@@ -410,6 +412,7 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
 <h3>80 in 8</h3>${sp.length ? `${spark(sp)}<p class="muted">Best ${Math.max(...sp)} · last ${sp[sp.length - 1]} · ${sp.length} runs. Aim for 40+, then 60+.</p>` : '<p class="muted">No runs yet.</p>'}
 <h3>Mock OAs</h3>${S.sims.length ? `<table class="sec">${S.sims.slice(-8).reverse().map(m => { const lo = m.per ? m.per.indexOf(Math.min(...m.per)) : -1; return `<tr><td>${niceDate(m.d)}</td><td><b>${m.score}/${m.of}</b></td><td class="muted">${lo >= 0 ? 'weakest: ' + esc(SECTIONS[lo][0]) : ''}</td></tr>`; }).join('')}</table>` : '<p class="muted">No mock OAs yet.</p>'}
 <h3>Market game</h3>${S.mm.length ? `<table class="sec">${S.mm.slice(-8).reverse().map(m => `<tr><td>${niceDate(m.d)}</td><td><b>${m.pnl >= 0 ? '+' : ''}${m.pnl}</b></td><td class="muted">quote error ${m.err}</td></tr>`).join('')}</table>` : '<p class="muted">No games yet.</p>'}
+<h3>Optiver drills</h3>${S.ob.length || S.iv.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/20</b></td><td class="muted">${r.wrong} wrong submits</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}</table>` : '<p class="muted">No Orderbooks or Intervals runs yet.</p>'}
 <h3>By unit</h3>${UNITS.map(u => `<details class="miss"><summary><b>${esc(u.name)}</b> <small>${S.passed[u.id] ? `boss ${S.passed[u.id]}/10 · ` : ''}mastery ${Math.round(mastery(u.id) * 100)}%</small></summary>
 <table class="sec">${skillsOf(u.id).map(id => { const k = S.sk[id]; return `<tr><td>${esc(SK[id].name)}</td><td>${k ? k.a : 0} done</td><td>${k ? pct(k.c / k.a) : '—'} all · ${pct(acc(id))} last 10</td></tr>`; }).join('')}</table></details>`).join('')}
 <h3>Backup</h3><p class="muted">Progress lives in this browser only. Download a backup to move it to another device or keep it safe.</p>
@@ -432,11 +435,124 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
     fr.readAsText(file);
   }
 
+  // ------------------------------------------------------------ Optiver: Orderbooks
+  const OPT = window.OPT;
+  let O = null;
+  const OB_N = 20, OB_SEC = 8 * 60, OB_PEN = 5;
+  const goodsHtml = c => c.map((q, k) => q ? `<span class="gd">${q}${OPT.GOODS[k]}</span>` : '').join('');
+  function obIntro() {
+    stopTimer(); O = null;
+    const best = S.ob.length ? Math.max(...S.ob.map(r => r.score)) : null;
+    app.innerHTML = `${back()}<div class="card"><h2>Orderbooks (Optiver)</h2>
+<p>Each board has cards. A card holds one good or a bundle, with a <b>Buy for</b> price (you pay that to buy it) and a <b>Sell for</b> price (you get that for selling it to the card).</p>
+<p><b>Your job:</b> pick quantities so that every good nets to zero (everything you sell, you also bought) and you finish in profit. <b>Any</b> profitable arbitrage scores; it doesn't have to be the biggest.</p>
+<ul><li><b>Straight cross:</b> the same goods sell on one card for more than they cost on another.</li>
+<li><b>Bundle vs parts:</b> a bundle is cheaper (or richer) than its parts bought or sold one by one.</li>
+<li><b>Ratios:</b> the same good in different lot sizes. Compare price per unit, then match the quantities.</li></ul>
+<p class="muted">Real test, as candidates report it: 20 boards in 8 minutes, a wrong submit costs 5 seconds, and you can skip.${best !== null ? ` Your best: ${best}/${OB_N}.` : ''}</p>
+<div class="actions"><button class="btn hot" data-act="obgo">Timed run: 20 boards, 8 min</button><button class="btn" data-act="obprac">Practice (untimed, with answers)</button></div></div>`;
+  }
+  function obStart(timed) {
+    O = { timed, i: 0, solved: 0, wrong: 0, skipped: 0, b: OPT.board(timed ? 1 : OPT_level()), q: [], msg: '', end: Date.now() + OB_SEC * 1000 };
+    O.q = O.b.cards.map(() => 0);
+    if (timed) { stopTimer(); tick = setInterval(obTick, 250); }
+    obShow();
+  }
+  function OPT_level() { return U.ri(1, 4); }
+  const obLevel = i => i < 6 ? 1 : i < 12 ? 2 : i < 16 ? 3 : 4;
+  function obTick() {
+    const left = Math.ceil((O.end - Date.now()) / 1000), el = $('#timer');
+    if (el) { el.textContent = clock(left); el.classList.toggle('low', left <= 60); }
+    if (left <= 0) { stopTimer(); obEnd(); }
+  }
+  function obNext() {
+    O.i++;
+    if (O.timed && O.i >= OB_N) return obEnd();
+    O.b = OPT.board(O.timed ? obLevel(O.i) : OPT_level()); O.q = O.b.cards.map(() => 0); O.msg = ''; obShow();
+  }
+  function obShow() {
+    const b = O.b, r = OPT.check(b, O.q);
+    app.innerHTML = `<div class="qbar"><button class="back" data-act="obquit">✕</button><span>${O.timed ? `Board ${O.i + 1}/${OB_N} · solved ${O.solved}` : `Practice · solved ${O.solved}`}</span>${O.timed ? '<span id="timer" class="timer"></span>' : '<span></span>'}</div>
+<div class="obcards">${b.cards.map((c, i) => { const n = O.q[i]; return `<div class="obc ${n > 0 ? 'buy' : n < 0 ? 'sell' : ''}"><div class="obg">${goodsHtml(c.c)}</div>
+<div class="obp"><span>Buy for <b>${c.buy}</b></span><span>Sell for <b>${c.sell}</b></span></div>
+<div class="obq"><button class="btn sm" data-act="obm" data-i="${i}">−</button><span>${n > 0 ? 'buy ' + n : n < 0 ? 'sell ' + -n : '—'}</span><button class="btn sm" data-act="obp" data-i="${i}">+</button></div></div>`; }).join('')}</div>
+<p class="center muted">Net: ${OPT.GOODS.map((gd, k) => `${gd} ${r.net[k] > 0 ? '+' : ''}${r.net[k]}`).join(' · ')}</p>
+${O.msg ? `<div class="fb ${O.msgOk ? 'good' : 'bad'}">${O.msg}</div>` : ''}
+<div class="actions"><button class="btn hot" data-act="obsub">Submit</button><button class="btn" data-act="obreset">Reset</button><button class="btn" data-act="obskip">${O.timed ? 'Skip' : 'Show answer'}</button></div>`;
+    if (O.timed) obTick();
+  }
+  function obSubmit() {
+    const r = OPT.check(O.b, O.q);
+    if (r.ok) {
+      O.solved++; touchStreak();
+      if (O.timed) return obNext();
+      O.msgOk = true; O.msg = `${esc(r.msg)} <p class="muted">${esc(O.b.why)}</p><button class="btn hot" data-act="obnext">Next board</button>`;
+      O.locked = true; return obShow();
+    }
+    O.wrong++; O.msgOk = false; O.msg = esc(r.msg) + (O.timed ? ` (−${OB_PEN}s)` : '');
+    if (O.timed) O.end -= OB_PEN * 1000;
+    obShow();
+  }
+  function obSkip() {
+    if (O.timed) { O.skipped++; return obNext(); }
+    O.q = O.b.sol.slice(); O.msgOk = false; O.msg = `Answer: ${esc(O.b.why)} <button class="btn hot" data-act="obnext">Next board</button>`; obShow();
+  }
+  function obEnd() {
+    stopTimer();
+    S.ob.push({ d: U.today(), score: O.solved, wrong: O.wrong }); S.xp += O.solved * 5; touchStreak(); save();
+    app.innerHTML = `${back()}<div class="card result"><h2>${O.solved}/${OB_N} boards</h2><p>${O.wrong} wrong submits (−${O.wrong * OB_PEN}s) · ${O.skipped} skipped</p>
+<p class="muted">Rule of thumb: scan for a straight cross first (same goods, Sell for on one card above Buy for on another), then bundles, then lot sizes. Skip anything that takes over 30 seconds.</p>
+<div class="actions"><button class="btn hot" data-act="obgo">Another run</button><button class="btn" data-act="obprac">Practice</button></div></div>`;
+  }
+
+  // ------------------------------------------------------------ Optiver: Intervals
+  let I = null;
+  const IV_N = 18, IV_SEC = 45;
+  function ivIntro() {
+    stopTimer(); I = null;
+    const best = S.iv.length ? Math.max(...S.iv.map(r => r.score)) : null;
+    app.innerHTML = `${back()}<div class="card"><h2>Intervals (Optiver)</h2>
+<p>Each question asks for a number you can't compute exactly in time. Give a <b>lower</b> and an <b>upper</b> bound.</p>
+<p><b>Scoring:</b> if the true answer is inside your range, you score <b>lower ÷ upper</b>; if it's outside, 0. So [40, 50] around 42 scores 80%, [30, 60] scores 50%, and [43, 50] scores 0.</p>
+<ul><li>Missing scores nothing, so don't go razor-thin unless you're sure.</li><li>Get a quick point estimate first, then set the width by how sure you are.</li><li>A lower bound of 0 always scores 0.</li></ul>
+<p class="muted">Real test, as candidates report it: 18 questions, 45–60 seconds each (reports differ; this uses 45).${best !== null ? ` Your best average: ${best}%.` : ''}</p>
+<div class="actions"><button class="btn hot" data-act="ivgo">Timed run: 18 × 45 s</button><button class="btn" data-act="ivprac">Practice (untimed, feedback each time)</button></div></div>`;
+  }
+  function ivStart(timed) { I = { timed, qs: timed ? OPT.ivRun(IV_N) : [OPT.ivMake()], i: 0, res: [] }; ivShow(); }
+  function ivShow() {
+    const q = I.qs[I.i];
+    app.innerHTML = `<div class="qbar"><button class="back" data-act="ivquit">✕</button><span>${I.timed ? `Question ${I.i + 1}/${IV_N}` : `Practice · ${I.res.length} done`}</span>${I.timed ? '<span id="timer" class="timer"></span>' : '<span></span>'}</div>
+<div class="card"><p class="q">${esc(q.text)}</p>${q.vis || ''}
+<form id="ivf" autocomplete="off" class="quote"><label>Lower<input id="ivlo" inputmode="decimal"></label><label>Upper<input id="ivhi" inputmode="decimal"></label><button class="btn hot">Submit</button></form>
+<div id="iverr" class="bad"></div><div class="row"><button class="link" data-act="ivskip">Skip</button></div><div id="ivfb"></div></div>`;
+    $('#ivlo').focus();
+    if (I.timed) startTimer(IV_SEC, () => ivSubmit(true));
+  }
+  function ivSubmit(timeout) {
+    if (I.done) return;
+    const q = I.qs[I.i], lo = parseFloat(($('#ivlo') || {}).value), hi = parseFloat(($('#ivhi') || {}).value);
+    if (!timeout && Number.isFinite(lo) && Number.isFinite(hi) && lo > hi) { $('#iverr').textContent = 'Lower has to be at or below upper.'; return; }
+    const sc = OPT.ivScore(lo, hi, q.truth);
+    I.res.push({ q, lo, hi, sc });
+    if (I.timed) { stopTimer(); I.i++; return I.i >= IV_N ? ivEnd() : ivShow(); }
+    I.done = true; touchStreak(); save();
+    $('#ivfb').innerHTML = `<div class="fb ${sc > 0 ? 'good' : 'bad'}"><p>True answer <b>${q.truth}</b> · your range ${Number.isFinite(lo) ? lo : '—'} to ${Number.isFinite(hi) ? hi : '—'} · score <b>${Math.round(sc * 100)}%</b></p><p class="muted">${esc(q.why)}</p><button class="btn hot" data-act="ivnext">Next</button></div>`;
+  }
+  function ivEnd() {
+    stopTimer();
+    const avg = Math.round(100 * I.res.reduce((a, r) => a + r.sc, 0) / I.res.length), miss = I.res.filter(r => r.sc === 0).length;
+    S.iv.push({ d: U.today(), score: avg, miss }); S.xp += Math.round(avg / 2); touchStreak(); save();
+    app.innerHTML = `${back()}<div class="card result"><h2>Average ${avg}%</h2><p>${miss} of ${I.res.length} missed or skipped (scored 0).</p>
+<p class="muted">${miss > 5 ? 'Too many misses: widen your ranges. A sure 60% beats a risky 0.' : avg < 50 ? 'You are mostly inside, so tighten your ranges around a better point estimate.' : 'Good balance. Work on sharper point estimates to tighten further.'}</p>
+<div class="actions"><button class="btn hot" data-act="ivgo">Another run</button><button class="btn" data-act="ivprac">Practice</button></div></div>
+${I.res.map((r, j) => `<details class="miss"><summary>${j + 1}. ${Math.round(r.sc * 100)}% · ${esc(r.q.text.slice(0, 70))}${r.q.text.length > 70 ? '…' : ''}</summary><p>True <b>${r.q.truth}</b> · you said ${Number.isFinite(r.lo) ? r.lo : '—'} to ${Number.isFinite(r.hi) ? r.hi : '—'}</p><p class="muted">${esc(r.q.why)}</p></details>`).join('')}`;
+  }
+
   // ------------------------------------------------------------ events
   function go(where) {
     if (!where) return;
     const [v, a] = where.split(':');
-    ({ home, unit: () => unit(+a), lesson: () => lesson(+a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, market: marketIntro, plan, stats }[v] || home)();
+    ({ home, unit: () => unit(+a), lesson: () => lesson(+a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, market: marketIntro, ob: obIntro, iv: ivIntro, plan, stats }[v] || home)();
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-go]'); if (!t) return;
@@ -466,6 +582,19 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
     else if (act === 'mmquit') { G = null; home(); }
     else if (act === 'mmfair') $('#mmhint').innerHTML = '<p class="steps hint">Add up the dice you can see, then add 3.5 for each die still hidden. With nothing shown that is 10.5. A market of fair − 1 / fair + 1 is a sensible start.</p>';
     else if (act === 'ptick') { const d = t.dataset.d; if (S.plan[d]) delete S.plan[d]; else { S.plan[d] = true; S.xp += 10; touchStreak(); } save(); plan(); }
+    else if (act === 'obgo') obStart(true);
+    else if (act === 'obprac') obStart(false);
+    else if (act === 'obp' || act === 'obm') { if (O.locked) return; const i = +t.dataset.i; O.q[i] = Math.max(-9, Math.min(9, O.q[i] + (act === 'obp' ? 1 : -1))); O.msg = ''; obShow(); }
+    else if (act === 'obsub') { if (!O.locked) obSubmit(); }
+    else if (act === 'obreset') { if (!O.locked) { O.q = O.b.cards.map(() => 0); O.msg = ''; obShow(); } }
+    else if (act === 'obskip') { if (!O.locked) { if (!O.timed) O.locked = true; obSkip(); } }
+    else if (act === 'obnext') { O.locked = false; obNext(); }
+    else if (act === 'obquit') { stopTimer(); O && O.timed && O.i > 0 ? obEnd() : obIntro(); }
+    else if (act === 'ivgo') ivStart(true);
+    else if (act === 'ivprac') ivStart(false);
+    else if (act === 'ivskip') { if (I.timed || !I.done) ivSubmit(true); }
+    else if (act === 'ivnext') { I.qs = [OPT.ivMake()]; I.i = 0; I.done = false; ivShow(); }
+    else if (act === 'ivquit') { stopTimer(); I && I.timed && I.res.length ? ivEnd() : ivIntro(); }
     else if (act === 'backup') backup();
     else if (act === 'rconfirm') { S = PENDING; PENDING = null; save(); stats(); $('#rmsg') && ($('#rmsg').innerHTML = '<div class="fb good">Backup restored.</div>'); }
     else if (act === 'rcancel') { PENDING = null; $('#rmsg').innerHTML = ''; }
@@ -473,6 +602,7 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
   document.addEventListener('submit', e => {
     e.preventDefault();
     if (e.target.id === 'mmf') return marketQuote();
+    if (e.target.id === 'ivf') return ivSubmit(false);
     if (e.target.id === 'lf') { const v = $('#lans').value; if (v.trim() !== '') lessonAnswer(v); return; }
     const v = $('#ans').value; if (v.trim() === '') return; answer(v);
   });
