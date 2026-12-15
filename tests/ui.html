@@ -4,10 +4,16 @@
 // Clicks through every mode in the real app and reports JavaScript errors or missing screens.
 const log = [], errs = [];
 const f = document.getElementById('f');
+let reloaded = false;
 f.onload = async () => {
   const w = f.contentWindow, d = w.document;
+  if (!reloaded) {
+    reloaded = true;
+    w.localStorage.clear();
+    w.location.reload();
+    return;
+  }
   w.addEventListener('error', e => errs.push(e.message));
-  w.localStorage.clear();
   async function waitFor(predicate, what, timeoutMs = 2000) {
     const deadline = Date.now() + timeoutMs;
     while (!predicate()) {
@@ -18,9 +24,19 @@ f.onload = async () => {
   const click = sel => { const el = d.querySelector(sel); if (!el) throw new Error('missing ' + sel); el.click(); };
   const has = (txt, what) => { if (!d.body.innerText.includes(txt)) throw new Error(what + ': no "' + txt + '"'); log.push('ok ' + what); };
   async function answerOne(feedback) {
+    try {
+      await waitFor(() => d.querySelector('[data-pick], #ans'), 'answer control');
+    } catch (e) {
+      throw new Error(e.message + '; card: ' + (d.querySelector('.card')?.innerText || '').slice(0, 200));
+    }
     const card = d.querySelector('.card');
     const opt = d.querySelector('[data-pick]');
-    if (opt) opt.click(); else { d.getElementById('ans').value = '1/2'; d.getElementById('af').requestSubmit(); }
+    if (opt) opt.click();
+    else {
+      const ans = d.getElementById('ans');
+      if (!ans) throw new Error('missing answer control; card: ' + (card?.innerText || '').slice(0, 200));
+      ans.value = '1/2'; d.getElementById('af').requestSubmit();
+    }
     if (feedback) {
       await waitFor(() => d.querySelector('#fb .fb'), 'answer feedback');
       click('[data-act=next]');
@@ -49,6 +65,7 @@ f.onload = async () => {
       if (!d.querySelector('#hint li')) await answerOne(true);
     }
     if (!d.querySelector('#hint li')) throw new Error('hint');
+    click('[data-act=quit]'); click('[data-go="unit:0"]'); click('[data-go="practice:0"]');
     for (let i = 0; i < 10; i++) await answerOne(true);
     has('correct', 'practice result');
     click('[data-act=again]'); has('1/10', 'again');
