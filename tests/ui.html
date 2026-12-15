@@ -8,22 +8,33 @@ f.onload = async () => {
   const w = f.contentWindow, d = w.document;
   w.addEventListener('error', e => errs.push(e.message));
   w.localStorage.clear();
-  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function waitFor(predicate, what, timeoutMs = 2000) {
+    const deadline = Date.now() + timeoutMs;
+    while (!predicate()) {
+      if (Date.now() >= deadline) throw new Error('Timed out waiting for ' + what);
+      await new Promise(r => setTimeout(r, 50));
+    }
+  }
   const click = sel => { const el = d.querySelector(sel); if (!el) throw new Error('missing ' + sel); el.click(); };
   const has = (txt, what) => { if (!d.body.innerText.includes(txt)) throw new Error(what + ': no "' + txt + '"'); log.push('ok ' + what); };
   async function answerOne(feedback) {
+    const card = d.querySelector('.card');
     const opt = d.querySelector('[data-pick]');
     if (opt) opt.click(); else { d.getElementById('ans').value = '1/2'; d.getElementById('af').requestSubmit(); }
-    await sleep(5);
-    if (feedback) click('[data-act=next]');
+    if (feedback) {
+      await waitFor(() => d.querySelector('#fb .fb'), 'answer feedback');
+      click('[data-act=next]');
+    } else {
+      await waitFor(() => !card.isConnected, 'answer to advance');
+    }
   }
   try {
     has('Edge Trainer', 'home'); has('Mental Maths', 'path');
     click('[data-go="unit:0"]'); has('Cheat sheet', 'unit page'); has('Start the lesson', 'lesson button');
     click('[data-go="lesson:0"]'); has('Start here', 'lesson page 1');
-    d.getElementById('lans').value = '93'; d.getElementById('lf').requestSubmit(); await sleep(5); has('Correct', 'lesson check right');
+    d.getElementById('lans').value = '93'; d.getElementById('lf').requestSubmit(); await waitFor(() => d.querySelector('#lfb .fb')?.innerText.includes('Correct'), 'correct lesson feedback'); has('Correct', 'lesson check right');
     click('#lfb [data-act=lnext]'); has('Page 2 of', 'lesson page 2');
-    d.getElementById('lans').value = '1'; d.getElementById('lf').requestSubmit(); await sleep(5); has('Not quite', 'lesson check wrong');
+    d.getElementById('lans').value = '1'; d.getElementById('lf').requestSubmit(); await waitFor(() => d.querySelector('#lfb .fb')?.innerText.includes('Not quite'), 'incorrect lesson feedback'); has('Not quite', 'lesson check wrong');
     click('#lfb [data-act=lnext]'); click('[data-act=lprev]'); has('Skip', 'back to a seen page');
     for (let k = 0; k < 30 && !d.body.innerText.includes('Lesson complete'); k++) {
       if (d.querySelector('#lfb [data-act=lnext]')) click('#lfb [data-act=lnext]');
@@ -55,9 +66,14 @@ f.onload = async () => {
     has('/30', 'sim result'); has('Counting', 'sim sections');
     click('[data-go=home]'); has('last mock OA', 'home after');
     click('[data-go=market]'); has('sum of three dice', 'market intro'); click('[data-act=mmgo]'); has('Round 1/5', 'market round');
-    d.getElementById('mmb').value = '12'; d.getElementById('mma').value = '10'; d.getElementById('mmf').requestSubmit(); await sleep(5); has('ask has to be above', 'market rejects crossed');
+    d.getElementById('mmb').value = '12'; d.getElementById('mma').value = '10'; d.getElementById('mmf').requestSubmit(); await waitFor(() => d.getElementById('mmerr').innerText.includes('ask has to be above'), 'crossed market validation'); has('ask has to be above', 'market rejects crossed');
     for (let r = 0; r < 5; r++) {
-      for (let k = 0; k < 3; k++) { d.getElementById('mmb').value = '9.5'; d.getElementById('mma').value = '11.5'; d.getElementById('mmf').requestSubmit(); await sleep(5); }
+      for (let k = 0; k < 3; k++) {
+        const form = d.getElementById('mmf');
+        d.getElementById('mmb').value = '9.5'; d.getElementById('mma').value = '11.5'; form.requestSubmit();
+        if (k < 2) await waitFor(() => !form.isConnected && d.getElementById('mmf'), 'market turn to advance');
+        else await waitFor(() => d.body.innerText.includes('round P&L'), 'market round result');
+      }
       has('round P&L', 'market round ' + (r + 1) + ' result');
       if (r < 4) click('[data-act=mmnext]');
     }
@@ -67,9 +83,14 @@ f.onload = async () => {
     click('[data-act=obquit]'); click('[data-act=obgo]'); has('Board 1/20', 'ob timed');
     for (let k = 0; k < 20; k++) click('[data-act=obskip]'); has('boards', 'ob run end'); click('[data-go=home]');
     click('[data-go=iv]'); has('Intervals (Optiver)', 'iv intro'); click('[data-act=ivprac]');
-    d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; d.getElementById('ivf').requestSubmit(); await sleep(5); has('True answer', 'iv practice feedback');
+    d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; d.getElementById('ivf').requestSubmit(); await waitFor(() => d.querySelector('#ivfb')?.innerText.includes('True answer'), 'interval practice feedback'); has('True answer', 'iv practice feedback');
     click('[data-act=ivnext]'); click('[data-act=ivquit]'); click('[data-act=ivgo]'); has('Question 1/18', 'iv timed');
-    for (let k = 0; k < 18; k++) { d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; d.getElementById('ivf').requestSubmit(); await sleep(2); }
+    for (let k = 0; k < 18; k++) {
+      const form = d.getElementById('ivf');
+      d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; form.requestSubmit();
+      if (k < 17) await waitFor(() => !form.isConnected && d.getElementById('ivf'), 'interval question to advance');
+      else await waitFor(() => d.body.innerText.includes('Average'), 'interval run result');
+    }
     has('Average', 'iv run end'); click('[data-go=home]');
     click('[data-go=plan]'); has('Plan to the SIG OA', 'plan'); click('[data-act=ptick]'); if (!d.querySelector('.day.done')) throw new Error('plan tick');
     click('[data-go="lesson:0"]'); has('Page', 'plan task opens lesson');
