@@ -131,6 +131,51 @@ UNITS.forEach(u => {
     if (!(Number.isFinite(q.truth) && q.truth > 0) || !q.text || /undefined|NaN/.test(q.text + q.why + (q.vis || ''))) { fails.push(`iv ${k} bad: ${q.text} = ${q.truth}`); break; }
     if (!(OPT.ivScore(q.truth * 0.9, q.truth * 1.1, q.truth) > 0.8)) { fails.push(`iv ${k} unscoreable ${q.truth}`); break; }
   }
+  const nlExpected = (q, i) => {
+    const p = q.params;
+    if (q.family === 'arithmetic') return p.start + p.step * i;
+    if (q.family === 'geometric') return p.start * p.factor ** i;
+    if (q.family === 'alternating') return i % 2 === 0 ? p.first + p.firstStep * (i / 2) : p.second + p.secondStep * ((i - 1) / 2);
+    if (q.family === 'growingDifferences') return p.start + i * p.firstDifference + p.differenceStep * i * (i - 1) / 2;
+    if (q.family === 'powers') return (p.start + i) ** p.power + p.offset;
+    if (q.family === 'fibonacci') {
+      const xs = [p.first, p.second];
+      while (xs.length <= i) xs.push(xs[xs.length - 1] + xs[xs.length - 2]);
+      return xs[i];
+    }
+    if (q.family === 'multiplyAdd') {
+      let n = p.start;
+      for (let j = 0; j < i; j++) n = n * p.factor + p.add;
+      return n;
+    }
+    if (q.family === 'digitOperations') {
+      let n = p.start;
+      for (let j = 0; j < i; j++) n += String(n).split('').reduce((s, d) => s + Number(d), 0) + p.extra;
+      return n;
+    }
+    return NaN;
+  };
+  let nlq = 0;
+  for (const family of OPT.NL_FAMILIES) for (let i = 0; i < 300; i++) {
+    const difficulty = i % 3 + 1, q = OPT.numberLogicMake(family, difficulty), all = q.terms.concat(q.answer);
+    nlq++;
+    if (q.family !== family || q.difficulty !== difficulty || all.some((x, j) => !Number.isSafeInteger(x) || x !== nlExpected(q, j))) {
+      fails.push(`numberlogic ${family} tier ${difficulty} inconsistent: ${q.terms.join(', ')} → ${q.answer} (${q.rule})`);
+      break;
+    }
+    const p = q.params;
+    const ruleOK = family === 'arithmetic' ? q.rule === `Add ${p.step} each time.`
+      : family === 'geometric' ? q.rule === `Multiply by ${p.factor} each time.`
+      : family === 'alternating' ? q.rule === `Odd-position terms add ${p.firstStep}; even-position terms add ${p.secondStep}.`
+      : family === 'growingDifferences' ? q.rule === `The differences start at ${p.firstDifference} and grow by ${p.differenceStep} each time.`
+      : family === 'powers' ? q.rule === `Take consecutive ${p.power === 2 ? 'squares' : 'cubes'} and ${p.offset < 0 ? 'subtract ' + -p.offset : 'add ' + p.offset}.`
+      : family === 'fibonacci' ? q.rule === 'Add the previous two terms to get the next term.'
+      : family === 'multiplyAdd' ? q.rule === `Multiply by ${p.factor}, then add ${p.add}.`
+      : q.rule === `Add the sum of the current number's digits, then add ${p.extra}.`;
+    if (!ruleOK) { fails.push(`numberlogic ${family} rule text disagrees with its parameters: ${q.rule}`); break; }
+  }
+  const nlRun = OPT.numberLogicRun();
+  if (nlRun.length !== 20 || new Set(nlRun.map(q => q.difficulty)).size !== 3) fails.push('numberlogic run is not 20 questions with mixed difficulty');
   // Monte Carlo spot checks of the probability truths
   const mc = (f, n = 200000) => { let c = 0; for (let i = 0; i < n; i++) c += f(); return 100 * c / n; };
   const d = n => 1 + Math.floor(Math.random() * n);
@@ -138,7 +183,7 @@ UNITS.forEach(u => {
   Math.abs(mc(() => { const x = Math.random(), y = Math.random(), a = Math.min(x, y), b = Math.max(x, y); return a < .5 && b - a < .5 && 1 - b < .5; }) - 25) < 1 || fails.push('iv mc triangle');
   for (let i = 0; i < 5; i++) { const q = OPT.IV.atLeastOneSix(), n = +q.text.match(/rolled (\d+)/)[1]; Math.abs(mc(() => { for (let k = 0; k < n; k++) if (d(6) === 6) return 1; return 0; }) - q.truth) < 1 || fails.push('iv mc six ' + n); }
   for (let i = 0; i < 5; i++) { const q = OPT.IV.maxDice(), n = +q.text.match(/Roll (\d)/)[1]; let s = 0; for (let k = 0; k < 200000; k++) { let m = 0; for (let j = 0; j < n; j++) m = Math.max(m, d(6)); s += m; } Math.abs(s / 200000 - q.truth) < .03 || fails.push('iv mc max ' + n); }
-  out.push(`optiver       ok  (${boards} boards, ${ivq} interval questions)`);
+  out.push(`optiver       ok  (${boards} boards, ${ivq} interval questions, ${nlq} NumberLogic questions)`);
 }
 // parser
 [['3/8', .375], ['37.5%', .375], ['£12', 12], ['-4', -4], ['1,200', 1200], ['.5', .5], ['−3', -3]].forEach(([s, v]) => Math.abs(U.parse(s) - v) < 1e-9 || fails.push('parse ' + s));
