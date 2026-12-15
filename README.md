@@ -1,5 +1,7 @@
 # Edge Trainer
 
+[![Tests](https://github.com/kayesixx/edge-trainer/actions/workflows/tests.yml/badge.svg)](https://github.com/kayesixx/edge-trainer/actions/workflows/tests.yml)
+
 **Play it:** https://kayesixx.github.io/edge-trainer/ (it works on a phone and can be installed as an app)
 
 A training game that takes you from zero to the level of quant trading online assessments (SIG, Optiver, Jane Street style). It covers mental maths, probability, expected value and trading logic. I built it because I'm a PPE student going for trading roles, and I was starting from scratch.
