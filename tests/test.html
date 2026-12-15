@@ -140,6 +140,37 @@ UNITS.forEach(u => {
   for (let i = 0; i < 5; i++) { const q = OPT.IV.maxDice(), n = +q.text.match(/Roll (\d)/)[1]; let s = 0; for (let k = 0; k < 200000; k++) { let m = 0; for (let j = 0; j < n; j++) m = Math.max(m, d(6)); s += m; } Math.abs(s / 200000 - q.truth) < .03 || fails.push('iv mc max ' + n); }
   out.push(`optiver       ok  (${boards} boards, ${ivq} interval questions)`);
 }
+// Beat the Odds: compare exact EVs and independently simulate every bet 20,000 times.
+{
+  let ties = 0, betsChecked = 0;
+  const gameTypes = new Set();
+  for (let i = 0; i < 300; i++) {
+    const q = OPT.betMake(), values = q.bets.map(b => U.val(b.ev));
+    if (q.bets.length < 2 || q.bets.length > 3) { fails.push('bo bet count ' + q.bets.length); break; }
+    const exactTie = q.bets.every(b => b.ev.n * q.bets[0].ev.d === q.bets[0].ev.n * b.ev.d);
+    if (q.answer === 'equal') {
+      if (!exactTie) fails.push(`bo marked unequal EVs equal: ${values}`);
+      ties++;
+    } else if (exactTie || q.answer !== values.indexOf(Math.max(...values)) || values.filter(v => v === Math.max(...values)).length !== 1) {
+      fails.push(`bo wrong marked answer ${q.answer}: ${values}`);
+    }
+    const means = [];
+    q.bets.forEach((bet, j) => {
+      let sum = 0, sum2 = 0;
+      for (let k = 0; k < 20000; k++) { const x = bet.sim(); sum += x; sum2 += x * x; }
+      const mean = sum / 20000, se = Math.sqrt(Math.max(0, sum2 / 20000 - mean * mean) / 20000);
+      if (Math.abs(mean - values[j]) > 5 * se + 0.02) fails.push(`bo simulation ${mean.toFixed(3)} vs ${values[j].toFixed(3)}`);
+      means.push(mean); betsChecked++;
+      if (/die|dice/i.test(bet.text)) gameTypes.add('dice');
+      if (/coin/i.test(bet.text)) gameTypes.add('coins');
+      if (/card/i.test(bet.text)) gameTypes.add('cards');
+    });
+    if (q.answer !== 'equal' && means.indexOf(Math.max(...means)) !== q.answer) fails.push(`bo simulated winner ${means} != ${q.answer}`);
+    if (q.bets.some(b => !b.text || !b.worked || /undefined|NaN/.test(b.text + b.worked) || !Number.isFinite(U.val(b.ev)))) fails.push('bo malformed bet');
+  }
+  ['dice', 'coins', 'cards'].forEach(k => gameTypes.has(k) || fails.push('bo missing game type ' + k));
+  out.push(`beat odds     ok  (300 questions, ${betsChecked} simulated bets, ${ties} exact ties)`);
+}
 // parser
 [['3/8', .375], ['37.5%', .375], ['£12', 12], ['-4', -4], ['1,200', 1200], ['.5', .5], ['−3', -3]].forEach(([s, v]) => Math.abs(U.parse(s) - v) < 1e-9 || fails.push('parse ' + s));
 document.getElementById('out').textContent = (fails.length ? 'FAILURES\n' + fails.join('\n') + '\n\n' : '') + out.join('\n') + `\n\n${Object.keys(SK).length} skills, ${checks} lesson checks`;

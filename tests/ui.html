@@ -71,12 +71,24 @@ f.onload = async () => {
     click('[data-act=ivnext]'); click('[data-act=ivquit]'); click('[data-act=ivgo]'); has('Question 1/18', 'iv timed');
     for (let k = 0; k < 18; k++) { d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; d.getElementById('ivf').requestSubmit(); await sleep(2); }
     has('Average', 'iv run end'); click('[data-go=home]');
+    click('[data-go=bo]'); has('Beat the Odds', 'beat odds intro'); has('not confirmed by Optiver', 'Optiver caveat');
+    click('[data-act=bogo]'); has('Question 1/25', 'beat odds timed run');
+    const beforeQuit = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
+    click('[data-act=boquit]');
+    const afterQuit = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
+    if (afterQuit.bo.length || JSON.stringify(afterQuit.streak) !== JSON.stringify(beforeQuit.streak)) throw new Error('empty beat odds run was recorded');
+    click('[data-act=bogo]'); has('Question 1/25', 'beat odds restart'); has('0:20', 'beat odds timer');
+    if (d.documentElement.scrollWidth > d.documentElement.clientWidth) throw new Error('beat odds overflows phone width');
+    for (let k = 0; k < 25; k++) click('[data-bo-choice="0"]');
+    has('points', 'beat odds result');
+    if (d.querySelectorAll('details.miss').length !== 25 || !d.querySelector('details.miss').textContent.includes('EV:')) throw new Error('beat odds EV review');
+    click('[data-go=home]');
     click('[data-go=plan]'); has('Plan to the SIG OA', 'plan'); click('[data-act=ptick]'); if (!d.querySelector('.day.done')) throw new Error('plan tick');
     click('[data-go="lesson:0"]'); has('Page', 'plan task opens lesson');
-    click('[data-go="unit:0"]'); click('[data-go=home]'); click('[data-go=stats]'); has('Weakest skills', 'stats'); has('Mock OAs', 'stats sims'); has('quote error', 'stats market');
+    click('[data-go="unit:0"]'); click('[data-go=home]'); click('[data-go=stats]'); has('Weakest skills', 'stats'); has('Mock OAs', 'stats sims'); has('quote error', 'stats market'); has('Beat the Odds', 'stats beat odds');
     click('[data-go=home]');
     const st = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
-    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.iv.length === 1)) throw new Error('state not saved');
+    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.iv.length === 1 && st.bo.length === 1 && st.bo[0].answered === 25 && st.bo[0].score === st.bo[0].correct - st.bo[0].wrong)) throw new Error('state not saved');
     log.push('ok state ' + Object.keys(st.sk).length + ' skills, xp ' + st.xp);
   } catch (e) { errs.push(e.message); }
   document.getElementById('out').textContent = (errs.length ? 'ERRORS\n' + errs.join('\n') + '\n' : '') + log.join('\n');

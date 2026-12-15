@@ -89,3 +89,4 @@ label.btn{display:inline-block}
 .ivgrid.dg{grid-template-columns:repeat(6,1fr);font-size:1.8rem;max-width:280px}
 .ivgrid.coins span{border-radius:50%;background:var(--line);font-size:.75rem;padding:3px 0}.ivgrid.coins span.h{background:#3a3214;color:var(--hot)}
 .ivtab{border-collapse:collapse;margin:8px auto}.ivtab td,.ivtab th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+.bo-bets{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}.bo-bet{align-items:flex-start;flex-direction:column;min-width:0;text-align:left}.bo-bet span{min-width:0;overflow-wrap:anywhere}.bo-equal{margin-top:8px}
