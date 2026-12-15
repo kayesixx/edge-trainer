@@ -1,9 +1,8 @@
 'use strict';
-// Optiver-style drills: Orderbooks (spot the arbitrage, 20 boards in 8 minutes) and Intervals
-// (give a range; score = lower / upper if the true value is inside, else 0; 18 questions, 45 s each).
-// Formats are as candidates report them (QuantVault, simplytk, optprep, Dec 2026), not confirmed by Optiver.
+// Optiver-style drills: Orderbooks, Intervals, and Likelihood list.
+// Candidate reports (simplytk, TraderMaths, QuantVault, Dec 2026) are not confirmed by Optiver.
 (function (g) {
-  const { ri, pick, shuffle, lcm } = U;
+  const { ri, pick, shuffle, lcm, C } = U;
 
   // ================================================================ ORDERBOOKS
   // A card holds goods (one kind or a bundle). "Buy for" = what you pay to buy it; "Sell for" = what you get for selling it.
@@ -166,5 +165,120 @@
     return keys.map(k => ivMake(k));
   }
 
-  g.OPT = { GOODS, board, check, IV, IV_KEYS, ivMake, ivScore, ivRun };
+  // ================================================================ LIKELIHOOD LIST
+  const binomial = (n, k, p) => C(n, k) * p ** k * (1 - p) ** (n - k);
+  function likelihoodQuestion(key, text, outcomes, simulate, vis = '') {
+    const ranked = outcomes.slice().sort((a, b) => b.p - a.p);
+    if (ranked.some((o, i) => i && ranked[i - 1].p - o.p < 0.02)) throw new Error(`Tied likelihoods in ${key}`);
+    const shown = shuffle(ranked);
+    return {
+      key, text, vis, outcomes: shown.map(({ text: label, p }) => ({ text: label, p })),
+      answer: ranked.map(o => shown.indexOf(o)),
+      simulate: () => {
+        const result = simulate();
+        return shown.map(o => result[outcomes.indexOf(o)]);
+      },
+    };
+  }
+  const LIKELIHOOD = {
+    dice() {
+      const n = 20, p = 1 / 6;
+      const outcomes = [
+        { text: 'At least one roll is the chosen face X', p: 1 - (1 - p) ** n },
+        { text: 'Exactly 2 rolls are face X', p: binomial(n, 2, p) },
+        { text: 'Exactly 5 rolls are face X', p: binomial(n, 5, p) },
+      ];
+      return likelihoodQuestion('dice', `A fair six-sided die has hidden labels; choose one face X. It is rolled ${n} times.`, outcomes, () => {
+        let count = 0;
+        for (let i = 0; i < n; i++) if (ri(1, 6) === 1) count++;
+        return [count > 0, count === 2, count === 5];
+      });
+    },
+    cards() {
+      const outcomes = [
+        { text: 'The card is red', p: 26 / 52 },
+        { text: 'The card is a face card (J, Q or K)', p: 12 / 52 },
+        { text: 'The card is an ace', p: 4 / 52 },
+      ];
+      return likelihoodQuestion('cards', 'One card is drawn uniformly from a shuffled standard 52-card deck.', outcomes, () => {
+        const card = ri(0, 51), rank = card % 13;
+        return [Math.floor(card / 13) < 2, rank >= 10, rank === 0];
+      });
+    },
+    sports() {
+      const winA = 0.5, draw = 0.3, winB = 0.2;
+      const outcomes = [
+        { text: 'Team A wins the league', p: winA },
+        { text: 'Team B wins the league', p: winB },
+        { text: 'Team C wins the league', p: draw },
+      ];
+      return likelihoodQuestion('sports', 'League table: A and B have 67 points each; C has 69. A and B play the final match. A win has a 50% chance, a draw 30%, and a B win 20%.', outcomes, () => {
+        const r = Math.random();
+        return r < winA ? [true, false, false] : r < winA + winB ? [false, true, false] : [false, false, true];
+      });
+    },
+    atLeast() {
+      const n = 10, p = 0.5;
+      const outcomes = [
+        { text: 'At least one head in 10 flips', p: 1 - (1 - p) ** n },
+        { text: 'Exactly 2 heads in 10 flips', p: binomial(n, 2, p) },
+        { text: 'Exactly 5 heads in 10 flips', p: binomial(n, 5, p) },
+      ];
+      return likelihoodQuestion('atLeast', 'A fair coin is flipped 10 times. Compare these events.', outcomes, () => {
+        let heads = 0;
+        for (let i = 0; i < n; i++) if (Math.random() < p) heads++;
+        return [heads > 0, heads === 2, heads === 5];
+      });
+    },
+    conditional() {
+      const cases = [];
+      for (const prevalence of [0.05, 0.1, 0.2, 0.3]) for (const sensitivity of [0.8, 0.9, 0.95]) for (const falsePositive of [0.02, 0.05, 0.1, 0.2]) {
+        const positive = prevalence * sensitivity + (1 - prevalence) * falsePositive;
+        const pPositive = prevalence * sensitivity / positive;
+        const pNegative = prevalence * (1 - sensitivity) / (1 - positive);
+        const ps = [pPositive, pNegative, prevalence].sort((a, b) => b - a);
+        if (ps[0] - ps[1] >= 0.04 && ps[1] - ps[2] >= 0.04) cases.push({ prevalence, sensitivity, falsePositive, pPositive, pNegative });
+      }
+      const c = pick(cases), { prevalence, sensitivity, falsePositive, pPositive, pNegative } = c;
+      const outcomes = [
+        { text: 'Has the condition, given a positive test', p: pPositive },
+        { text: 'Has the condition, given a negative test', p: pNegative },
+        { text: 'Has the condition before testing', p: prevalence },
+      ];
+      const patient = () => {
+        const ill = Math.random() < prevalence;
+        return [ill, Math.random() < (ill ? sensitivity : falsePositive)];
+      };
+      const conditioned = positiveTest => {
+        let result;
+        do result = patient(); while (result[1] !== positiveTest);
+        return result[0];
+      };
+      const text = `A condition affects ${(prevalence * 100).toFixed(0)}% of people. The test detects ${(sensitivity * 100).toFixed(0)}% of cases and has a ${(falsePositive * 100).toFixed(0)}% false-positive rate.`;
+      return likelihoodQuestion('conditional', text, outcomes, () => [conditioned(true), conditioned(false), patient()[0]]);
+    },
+    scatter() {
+      const residuals = shuffle([
+        ...Array.from({ length: 10 }, () => 1.5 + Math.random() * 1.5),
+        ...Array.from({ length: 6 }, () => -0.8 + Math.random() * 1.6),
+        ...Array.from({ length: 4 }, () => -3 + Math.random() * 1.5),
+      ]);
+      const outcomes = [
+        { text: 'The next point is more than 1 unit above the fitted line', p: 10 / 20 },
+        { text: 'The next point is within 1 unit of the fitted line', p: 6 / 20 },
+        { text: 'The next point is more than 1 unit below the fitted line', p: 4 / 20 },
+      ];
+      const dots = residuals.map((r, i) => `<circle cx="${18 + i * 16}" cy="${80 - r * 14}" r="3"/>`).join('');
+      const vis = `<svg class="likelihood-plot" viewBox="0 0 360 150" role="img" aria-label="Scatter plot around the fitted line"><line class="fit" x1="10" y1="80" x2="340" y2="80"/><g class="dots">${dots}</g><text x="12" y="18">Observed points and fitted line</text></svg>`;
+      return likelihoodQuestion('scatter', 'A new point uses a residual drawn uniformly from the 20 residuals shown. How likely is each position relative to the fitted line?', outcomes, () => {
+        const r = residuals[ri(0, residuals.length - 1)];
+        return [r > 1, Math.abs(r) <= 1, r < -1];
+      }, vis);
+    },
+  };
+  const LIKELIHOOD_KEYS = Object.keys(LIKELIHOOD);
+  const likelihoodMake = key => LIKELIHOOD[key || pick(LIKELIHOOD_KEYS)]();
+  const likelihoodRun = n => Array.from({ length: n }, (_, i) => likelihoodMake(LIKELIHOOD_KEYS[i % LIKELIHOOD_KEYS.length]));
+
+  g.OPT = { GOODS, board, check, IV, IV_KEYS, ivMake, ivScore, ivRun, LIKELIHOOD_KEYS, likelihoodMake, likelihoodRun };
 })(window);
