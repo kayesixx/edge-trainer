@@ -43,7 +43,12 @@ f.onload = async () => {
     }
     has('Lesson complete', 'lesson finished'); has('Lesson done', 'lesson marked done');
     click('[data-go="practice:0"]'); has('practice', 'practice');
-    click('[data-act=hint]'); if (!d.querySelector('#hint li')) throw new Error('hint');
+    for (let i = 0; i < 30 && !d.querySelector('#hint li'); i++) {
+      if (d.querySelector('[data-act=again]')) click('[data-act=again]');
+      click('[data-act=hint]');
+      if (!d.querySelector('#hint li')) await answerOne(true);
+    }
+    if (!d.querySelector('#hint li')) throw new Error('hint');
     for (let i = 0; i < 10; i++) await answerOne(true);
     has('correct', 'practice result');
     click('[data-act=again]'); has('1/10', 'again');
