@@ -71,12 +71,24 @@ f.onload = async () => {
     click('[data-act=ivnext]'); click('[data-act=ivquit]'); click('[data-act=ivgo]'); has('Question 1/18', 'iv timed');
     for (let k = 0; k < 18; k++) { d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; d.getElementById('ivf').requestSubmit(); await sleep(2); }
     has('Average', 'iv run end'); click('[data-go=home]');
+    click('[data-go=lik]'); has('Likelihood list (Optiver)', 'likelihood intro'); has('not confirmed', 'candidate caveat');
+    click('[data-act=likgo]'); has('Question 1/15', 'likelihood timed');
+    const pickLik = label => { const b = [...d.querySelectorAll('[data-likpick]')].find(x => x.innerText.includes(label)); if (!b) throw new Error('missing outcome ' + label); b.click(); };
+    const top = 'At least one roll is the chosen face X';
+    pickLik(top); pickLik(top); has('0/3 ranked', 'likelihood unselect'); pickLik(top);
+    pickLik('Exactly 2 rolls are face X'); pickLik('Exactly 5 rolls are face X');
+    click('[data-act=liksubmit]'); has('Question 2/15', 'likelihood submit');
+    for (let k = 0; k < 14; k++) click('[data-act=likskip]');
+    has('1/15 exact orders', 'likelihood score'); has('Skipped', 'likelihood skip');
+    const review = d.querySelector('details.miss'); if (!review) throw new Error('likelihood review missing'); review.open = true;
+    has('Correct order and probability', 'likelihood review probabilities');
+    click('[data-go=stats]'); has('Likelihood list 1/15', 'likelihood stats history'); click('[data-go=home]');
     click('[data-go=plan]'); has('Plan to the SIG OA', 'plan'); click('[data-act=ptick]'); if (!d.querySelector('.day.done')) throw new Error('plan tick');
     click('[data-go="lesson:0"]'); has('Page', 'plan task opens lesson');
     click('[data-go="unit:0"]'); click('[data-go=home]'); click('[data-go=stats]'); has('Weakest skills', 'stats'); has('Mock OAs', 'stats sims'); has('quote error', 'stats market');
     click('[data-go=home]');
     const st = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
-    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.iv.length === 1)) throw new Error('state not saved');
+    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.iv.length === 1 && st.lk.length === 1 && st.lk[0].score === 1 && st.lk[0].of === 15)) throw new Error('state not saved');
     log.push('ok state ' + Object.keys(st.sk).length + ' skills, xp ' + st.xp);
   } catch (e) { errs.push(e.message); }
   document.getElementById('out').textContent = (errs.length ? 'ERRORS\n' + errs.join('\n') + '\n' : '') + log.join('\n');

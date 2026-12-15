@@ -140,6 +140,27 @@ UNITS.forEach(u => {
   for (let i = 0; i < 5; i++) { const q = OPT.IV.maxDice(), n = +q.text.match(/Roll (\d)/)[1]; let s = 0; for (let k = 0; k < 200000; k++) { let m = 0; for (let j = 0; j < n; j++) m = Math.max(m, d(6)); s += m; } Math.abs(s / 200000 - q.truth) < .03 || fails.push('iv mc max ' + n); }
   out.push(`optiver       ok  (${boards} boards, ${ivq} interval questions)`);
 }
+// Likelihood list: every family must generate strict probability gaps and the simulated order must agree.
+{
+  let questions = 0;
+  for (const key of OPT.LIKELIHOOD_KEYS) for (let i = 0; i < 300; i++) {
+    const q = OPT.likelihoodMake(key); questions++;
+    if (q.outcomes.length !== 3 || q.answer.length !== 3 || new Set(q.answer).size !== 3 || !q.text) { fails.push(`lik ${key} bad shape`); break; }
+    if (q.answer.some((v, j) => !Number.isInteger(v) || v < 0 || v > 2 || !Number.isFinite(q.outcomes[v].p))) { fails.push(`lik ${key} bad answer`); break; }
+    if (q.answer.some((v, j) => j && q.outcomes[q.answer[j - 1]].p - q.outcomes[v].p < 0.02)) { fails.push(`lik ${key} tied outcomes`); break; }
+    const counts = [0, 0, 0];
+    for (let n = 0; n < 20000; n++) {
+      const sample = q.simulate();
+      if (!Array.isArray(sample) || sample.length !== 3) { fails.push(`lik ${key} bad simulation`); break; }
+      for (let j = 0; j < 3; j++) counts[j] += +sample[j];
+    }
+    const simulated = [0, 1, 2].sort((a, b) => counts[b] - counts[a]);
+    if (simulated.some((v, j) => v !== q.answer[j])) { fails.push(`lik ${key} simulated order differs`); break; }
+  }
+  const run = OPT.likelihoodRun(15);
+  if (run.length !== 15 || run.some((q, i) => q.key !== OPT.LIKELIHOOD_KEYS[i % OPT.LIKELIHOOD_KEYS.length])) fails.push('likelihood run coverage');
+  out.push(`likelihood    ok  (${questions} questions, 20,000 simulations each)`);
+}
 // parser
 [['3/8', .375], ['37.5%', .375], ['£12', 12], ['-4', -4], ['1,200', 1200], ['.5', .5], ['−3', -3]].forEach(([s, v]) => Math.abs(U.parse(s) - v) < 1e-9 || fails.push('parse ' + s));
 document.getElementById('out').textContent = (fails.length ? 'FAILURES\n' + fails.join('\n') + '\n\n' : '') + out.join('\n') + `\n\n${Object.keys(SK).length} skills, ${checks} lesson checks`;

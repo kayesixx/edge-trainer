@@ -33,7 +33,7 @@
       const parts = ks.map(k => spreadCard(single(k, 1), v)), d = ri(1, 4);
       const sellParts = ks.reduce((s, k, j) => s + c[k] * parts[j].sell, 0), buyParts = ks.reduce((s, k, j) => s + c[k] * parts[j].buy, 0);
       const desc = ks.map(k => `${c[k]}×${GOODS[k]}`).join(' + ');
-      if (Math.random() < 0.5 && sellParts - d > 0) {
+      if (Math.random() < 0.5 && sellParts - d > 1) {
         const b = { c, buy: sellParts - d }; b.sell = Math.max(1, b.buy - ri(1, 3));
         arb = [b, ...parts]; sol = [1, ...ks.map(k => -c[k])];
         why = `The bundle (${desc}) costs ${b.buy}, but selling the parts one by one brings in ${sellParts}: +${d}.`;
@@ -195,15 +195,14 @@
       });
     },
     cards() {
-      const outcomes = [
-        { text: 'The card is red', p: 26 / 52 },
-        { text: 'The card is a face card (J, Q or K)', p: 12 / 52 },
-        { text: 'The card is an ace', p: 4 / 52 },
-      ];
-      return likelihoodQuestion('cards', 'One card is drawn uniformly from a shuffled standard 52-card deck.', outcomes, () => {
-        const card = ri(0, 51), rank = card % 13;
-        return [Math.floor(card / 13) < 2, rank >= 10, rank === 0];
-      });
+      let questions, outcomes;
+      do {
+        questions = Array.from({ length: 3 }, () => g.CUR.make('p_cards'));
+        outcomes = questions.map(q => ({ text: `The card is ${q.text.slice(q.text.indexOf('probability it is ') + 18, -1)}`, p: q.ans.v }));
+        const ranked = outcomes.slice().sort((a, b) => b.p - a.p);
+        if (ranked[0].p - ranked[1].p >= 0.02 && ranked[1].p - ranked[2].p >= 0.02) break;
+      } while (true);
+      return likelihoodQuestion('cards', 'One card is drawn uniformly from a shuffled standard 52-card deck.', outcomes, () => questions.map(q => !!q.sim()));
     },
     sports() {
       const winA = 0.5, draw = 0.3, winB = 0.2;

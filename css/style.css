@@ -88,4 +88,5 @@ label.btn{display:inline-block}
 .ivgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;max-width:340px;margin:8px auto;text-align:center;font-size:1rem}
 .ivgrid.dg{grid-template-columns:repeat(6,1fr);font-size:1.8rem;max-width:280px}
 .ivgrid.coins span{border-radius:50%;background:var(--line);font-size:.75rem;padding:3px 0}.ivgrid.coins span.h{background:#3a3214;color:var(--hot)}
+.likelihood-plot{display:block;width:100%;max-width:420px;margin:8px auto;background:#0a101c;border-radius:8px}.likelihood-plot .fit{stroke:var(--hot);stroke-dasharray:4 4}.likelihood-plot .dots circle{fill:var(--acc)}.likelihood-plot text{fill:var(--mut);font-size:10px}
 .ivtab{border-collapse:collapse;margin:8px auto}.ivtab td,.ivtab th{border:1px solid var(--line);padding:4px 8px;text-align:center}
