@@ -1,6 +1,6 @@
 'use strict';
 // Edge Trainer UI: home/path, step-by-step lessons, practice, boss tests, daily mix, 80-in-8 speed run, mock OA,
-// market-making game, stats page with backup/restore, and the day-by-day plan to the SIG deadline.
+// market-making game, Optiver drills, stats page with backup/restore, and the day-by-day plan to the SIG deadline.
 (function () {
   const { UNITS, SK, SECTIONS, SPEED, make, skillsOf } = CUR;
   const LES = window.LESSONS || {};
@@ -48,7 +48,7 @@
   function startTimer(sec, onEnd) {
     const end = Date.now() + sec * 1000;
     stopTimer();
-    const upd = () => { const left = Math.ceil((end - Date.now()) / 1000), el = $('#timer'); if (el) { el.textContent = clock(left); el.classList.toggle('low', left <= 60); } if (left <= 0) { stopTimer(); onEnd(); } };
+    const upd = () => { const left = Math.ceil((end - Date.now()) / 1000), el = $('#timer'), bar = $('#clockbar'); if (el) { el.textContent = clock(left); el.classList.toggle('low', left <= Math.min(60, Math.ceil(sec / 6))); } if (bar) bar.style.width = `${Math.max(0, Math.min(100, 100 * (end - Date.now()) / (sec * 1000)))}%`; if (left <= 0) { stopTimer(); onEnd(); } };
     tick = setInterval(upd, 250); upd();
   }
 
@@ -75,7 +75,7 @@
  <button class="mode" data-go="market"><b>Market game</b><span>Quote a bid and ask on three dice. Don't get picked off</span></button>
  <button class="mode" data-go="ob"><b>Optiver: Orderbooks</b><span>Spot the arbitrage · 20 boards in 8 min</span></button>
  <button class="mode" data-go="iv"><b>Optiver: Intervals</b><span>Give a range · score = lower ÷ upper</span></button>
- <button class="mode" data-go="bo"><b>Optiver: Beat the Odds</b><span>Quick EV decisions · 25 questions, 20 s each</span></button>
+ <button class="mode" data-go="bo"><b>Optiver: Beat the Odds</b><span>Probability and EV · 15 questions, 90 s each</span></button>
  <button class="mode" data-go="plan"><b>Plan to the OA</b><span>${esc(planToday().label)}</span></button>
  <button class="mode" data-go="stats"><b>Stats</b><span>Accuracy by skill, history, backup</span></button>
 </div>
@@ -413,7 +413,7 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
 <h3>80 in 8</h3>${sp.length ? `${spark(sp)}<p class="muted">Best ${Math.max(...sp)} · last ${sp[sp.length - 1]} · ${sp.length} runs. Aim for 40+, then 60+.</p>` : '<p class="muted">No runs yet.</p>'}
 <h3>Mock OAs</h3>${S.sims.length ? `<table class="sec">${S.sims.slice(-8).reverse().map(m => { const lo = m.per ? m.per.indexOf(Math.min(...m.per)) : -1; return `<tr><td>${niceDate(m.d)}</td><td><b>${m.score}/${m.of}</b></td><td class="muted">${lo >= 0 ? 'weakest: ' + esc(SECTIONS[lo][0]) : ''}</td></tr>`; }).join('')}</table>` : '<p class="muted">No mock OAs yet.</p>'}
 <h3>Market game</h3>${S.mm.length ? `<table class="sec">${S.mm.slice(-8).reverse().map(m => `<tr><td>${niceDate(m.d)}</td><td><b>${m.pnl >= 0 ? '+' : ''}${m.pnl}</b></td><td class="muted">quote error ${m.err}</td></tr>`).join('')}</table>` : '<p class="muted">No games yet.</p>'}
-<h3>Optiver drills</h3>${S.ob.length || S.iv.length || S.bo.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/20</b></td><td class="muted">${r.wrong} wrong submits</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}${S.bo.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Beat the Odds ${r.score} points</b></td><td class="muted">${r.correct} correct · ${r.wrong} wrong</td></tr>`).join('')}</table>` : '<p class="muted">No Orderbooks, Intervals or Beat the Odds runs yet.</p>'}
+<h3>Optiver drills</h3>${S.ob.length || S.iv.length || S.bo.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/20</b></td><td class="muted">${r.wrong} wrong submits</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}${S.bo.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Beat the Odds ${r.score} points</b></td><td class="muted">+${r.correct} · −${r.wrong} · ${r.skipped || 0} skipped · ${r.timeout || 0} timed out</td></tr>`).join('')}</table>` : '<p class="muted">No Orderbooks, Intervals or Beat the Odds runs yet.</p>'}
 <h3>By unit</h3>${UNITS.map(u => `<details class="miss"><summary><b>${esc(u.name)}</b> <small>${S.passed[u.id] ? `boss ${S.passed[u.id]}/10 · ` : ''}mastery ${Math.round(mastery(u.id) * 100)}%</small></summary>
 <table class="sec">${skillsOf(u.id).map(id => { const k = S.sk[id]; return `<tr><td>${esc(SK[id].name)}</td><td>${k ? k.a : 0} done</td><td>${k ? pct(k.c / k.a) : '—'} all · ${pct(acc(id))} last 10</td></tr>`; }).join('')}</table></details>`).join('')}
 <h3>Backup</h3><p class="muted">Progress lives in this browser only. Download a backup to move it to another device or keep it safe.</p>
@@ -551,49 +551,69 @@ ${I.res.map((r, j) => `<details class="miss"><summary>${j + 1}. ${Math.round(r.s
 
   // ------------------------------------------------------------ Optiver: Beat the Odds
   let B = null;
-  const BO_N = 25, BO_SEC = 20;
+  const BO_N = 15, BO_SEC = 90;
   function boIntro() {
     stopTimer(); B = null;
     const best = S.bo.length ? Math.max(...S.bo.map(r => r.score)) : null;
     app.innerHTML = `${back()}<div class="card"><h2>Beat the Odds</h2>
-<p>Compare the expected value of two or three bets. Tap the bet with the highest EV, or <b>Equal EV</b> if every bet has exactly the same expected value.</p>
-<p>Payoffs include wins and losses. Each question has <b>20 seconds</b>; score = correct − wrong. The review works out every bet's EV.</p>
-<p class="muted">A candidate-reported Optiver-style drill; this format is <b>not confirmed by Optiver</b>.${best !== null ? ` Your best: ${best} points.` : ''}</p>
-<div class="actions"><button class="btn hot" data-act="bogo">Start: 25 questions</button></div></div>`;
+<p>15 probability or expected-value questions, each with <b>90 seconds</b> and five round-valued options. Choose the closest answer; you cannot return to a question after submitting or skipping it.</p>
+<p><b>Scoring:</b> +1 correct, −1 wrong, 0 skipped or timed out. Selecting an option is not a submission: use <b>Submit</b> before time runs out.</p>
+<p class="muted">Reported as the December 2026 candidate format (simplytk, TraderMaths, QuantVault); <b>not confirmed by Optiver</b>.${best !== null ? ` Your best: ${best} points.` : ''}</p>
+<div class="actions"><button class="btn hot" data-act="bogo">Start: 15 questions</button></div></div>`;
   }
-  function boStart() { B = { qs: OPT.betRun(BO_N), i: 0, res: [] }; boShow(); }
-  const boChoice = (q, choice) => choice === 'equal' ? 'Equal EV' : `Bet ${String.fromCharCode(65 + choice)}`;
-  const boMoney = x => `${x < 0 ? '−' : ''}£${U.dec(Math.abs(x), 2)}`;
+  function boStart() { B = { qs: OPT.boRun(BO_N), i: 0, res: [], selected: null }; boShow(); }
+  const boAnswerText = (q, x) => q.kind === 'money' ? U.money(x) : U.dec(x, 2);
   function boShow() {
-    B.done = false;
-    const q = B.qs[B.i];
+    B.selected = null; B.done = false;
+    const item = B.qs[B.i], q = item.q;
     app.innerHTML = `<div class="qbar"><button class="back" data-act="boquit">✕</button><span>Question ${B.i + 1}/${BO_N}</span><span id="timer" class="timer"></span></div>
-<div class="prog"><i style="width:${100 * B.i / BO_N}%"></i></div><div class="card">
-<p class="q">Which bet has the higher expected value?</p>
-<div class="bo-bets">${q.bets.map((bet, j) => `<button class="opt bo-bet" data-bo-choice="${j}"><b>Bet ${String.fromCharCode(65 + j)}</b><span>${esc(bet.text)}</span></button>`).join('')}</div>
-<button class="opt bo-equal" data-bo-choice="equal">Equal EV</button></div>`;
-    startTimer(BO_SEC, () => boAnswer(null));
+<div class="bo-clock"><i id="clockbar"></i></div><div class="prog"><i style="width:${100 * B.i / BO_N}%"></i></div><div class="card">
+<p class="q">${esc(q.text)}</p><div class="opts">${item.options.map((x, j) => `<button class="opt bo-option" data-bo-choice="${j}" aria-pressed="false"><kbd>${j + 1}</kbd>${esc(boAnswerText(q, x))}</button>`).join('')}</div>
+<div id="boerror" class="bad"></div><div class="actions"><button class="btn hot" data-act="boSubmit" disabled>Submit</button><button class="btn" data-act="boSkip">Skip</button></div></div>`;
+    startTimer(BO_SEC, () => boAnswer(null, 'timeout'));
   }
-  function boAnswer(choice) {
+  function boSelect(choice) {
+    B.selected = choice;
+    document.querySelectorAll('[data-bo-choice]').forEach((el, i) => {
+      el.classList.toggle('chosen', i === choice);
+      el.setAttribute('aria-pressed', String(i === choice));
+    });
+    $('[data-act=boSubmit]').disabled = false;
+  }
+  function boAnswer(choice, status) {
     if (!B || B.done) return;
     B.done = true; stopTimer();
-    const q = B.qs[B.i], ok = choice === q.answer;
-    B.res.push({ q, choice, ok });
+    const item = B.qs[B.i], q = item.q;
+    const points = status === 'submit' ? (choice === item.answer ? 1 : -1) : 0;
+    B.res.push({ item, choice, status, points });
     B.i++;
     if (B.i >= B.qs.length) return boEnd();
     boShow();
   }
+  function boSubmit() {
+    if (B.selected === null) { $('#boerror').textContent = 'Choose an answer or skip.'; return; }
+    boAnswer(B.selected, 'submit');
+  }
   function boEnd() {
     if (!B || B.finished) return;
     stopTimer(); B.finished = true;
-    const correct = B.res.filter(r => r.ok).length, wrong = B.res.length - correct, score = correct - wrong;
-    S.bo.push({ d: U.today(), score, correct, wrong, answered: B.res.length });
-    S.xp += correct * 5; touchStreak(); save();
+    const correct = B.res.filter(r => r.points === 1).length, wrong = B.res.filter(r => r.points === -1).length;
+    const skipped = B.res.filter(r => r.status === 'skip').length, timeout = B.res.filter(r => r.status === 'timeout').length;
+    const score = B.res.reduce((s, r) => s + r.points, 0);
+    S.bo.push({ d: U.today(), score, correct, wrong, skipped, timeout, answered: B.res.length });
+    S.xp += Math.max(0, score) * 5; touchStreak(); save();
     app.innerHTML = `${back()}<div class="card result"><h2>${score} points</h2><p>${correct} correct − ${wrong} wrong · ${B.res.length}/${BO_N} answered</p>
+<p>${skipped} skipped · ${timeout} timed out · score = correct − wrong.</p>
 <div class="actions"><button class="btn hot" data-act="bogo">Another run</button><button class="btn" data-go="bo">Drill intro</button></div></div>
-${B.res.map((r, j) => `<details class="miss"><summary>${j + 1}. ${r.ok ? 'Correct' : 'Wrong'} · you chose ${r.choice === null ? 'No answer' : esc(boChoice(r.q, r.choice))} · answer: ${esc(boChoice(r.q, r.q.answer))}</summary>
-<p>${esc(r.q.bets.map((bet, k) => `Bet ${String.fromCharCode(65 + k)}: ${bet.text}`).join(' · '))}</p>
-${r.q.bets.map((bet, k) => `<p><b>Bet ${String.fromCharCode(65 + k)} EV: ${boMoney(bet.ev.v)}</b> <span class="muted">(${bet.ev})</span><br><span class="muted">${esc(bet.worked)}</span></p>`).join('')}</details>`).join('')}`;
+${B.res.map((r, j) => {
+      const { item } = r, q = item.q, trueValue = U.val(q.ans);
+      const distances = item.options.map(x => Math.abs(x - trueValue)).sort((a, b) => a - b);
+      const selected = r.choice === null ? r.status === 'timeout' ? 'Timed out' : 'Skipped' : boAnswerText(q, item.options[r.choice]);
+      return `<details class="miss"><summary>${j + 1}. ${r.points > 0 ? '+1 correct' : r.points < 0 ? '−1 wrong' : '0 · ' + (r.status === 'timeout' ? 'timed out' : 'skipped')}</summary>
+<p><b>${esc(q.text)}</b></p><p>Your answer: ${esc(selected)} · true answer: <b>${esc(U.fmt(q.ans, q.kind, true))}</b></p>
+<p>The closest option was <b>${esc(boAnswerText(q, item.options[item.answer]))}</b>, ${U.dec(distances[0], 4)} away; the next closest was ${U.dec(distances[1], 4)} away.</p>
+<ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`;
+    }).join('')}`;
   }
 
   // ------------------------------------------------------------ events
@@ -645,7 +665,9 @@ ${r.q.bets.map((bet, k) => `<p><b>Bet ${String.fromCharCode(65 + k)} EV: ${boMon
     else if (act === 'ivquit') { stopTimer(); I && I.timed && I.res.length ? ivEnd() : ivIntro(); }
     else if (act === 'bogo') boStart();
     else if (act === 'boquit') { if (B && B.res.length) boEnd(); else boIntro(); }
-    else if (t.dataset.boChoice !== undefined) boAnswer(t.dataset.boChoice === 'equal' ? 'equal' : +t.dataset.boChoice);
+    else if (act === 'boSubmit') boSubmit();
+    else if (act === 'boSkip') boAnswer(null, 'skip');
+    else if (t.dataset.boChoice !== undefined) boSelect(+t.dataset.boChoice);
     else if (act === 'backup') backup();
     else if (act === 'rconfirm') { S = PENDING; S.bo = S.bo || []; PENDING = null; save(); stats(); $('#rmsg') && ($('#rmsg').innerHTML = '<div class="fb good">Backup restored.</div>'); }
     else if (act === 'rcancel') { PENDING = null; $('#rmsg').innerHTML = ''; }

@@ -1,7 +1,6 @@
 'use strict';
-// Optiver-style drills: Orderbooks (spot the arbitrage, 20 boards in 8 minutes) and Intervals
-// (give a range; score = lower / upper if the true value is inside, else 0; 18 questions, 45 s each).
-// Formats are as candidates report them (QuantVault, simplytk, optprep, Dec 2026), not confirmed by Optiver.
+// Optiver-style drills: Orderbooks, Intervals, and Beat the Odds. Candidate-reported formats
+// (QuantVault, simplytk, TraderMaths, Dec 2026); not confirmed by Optiver.
 (function (g) {
   const { ri, pick, shuffle, lcm } = U;
 
@@ -167,81 +166,40 @@
   }
 
   // ================================================================ BEAT THE ODDS
-  const COMBOS = (xs, n) => n ? xs.flatMap((x, i) => COMBOS(xs.slice(i + 1), n - 1).map(rest => [x, ...rest])) : [[]];
-  const cardEvents = {
-    4: ['an ace', 'a king', 'a queen'],
-    12: ['a face card (jack, queen or king)', 'a jack, queen or king', 'one of the twelve face cards'],
-    13: ['a heart', 'a diamond', 'a club', 'a spade'],
-    26: ['a red card', 'a black card', 'a heart or diamond'],
-  };
-  function betSpec() {
-    const kind = pick(['die', 'coin', 'cards']);
-    return {
-      kind,
-      count: kind === 'die' ? ri(1, 5) : kind === 'coin' ? 1 : pick([4, 12, 13, 26]),
-      win: ri(2, 30),
-      lose: ri(1, 20),
-    };
-  }
-  function betVariants(spec) {
-    if (spec.kind === 'die') return COMBOS([1, 2, 3, 4, 5, 6], spec.count).map(xs => `a ${xs.join(', ')}`);
-    if (spec.kind === 'coin') return ['heads', 'tails', 'a head'];
-    return cardEvents[spec.count];
-  }
-  function makeBet(spec, used = []) {
-    const event = pick(betVariants(spec).filter(x => !used.includes(x)));
-    const den = spec.kind === 'die' ? 6 : spec.kind === 'coin' ? 2 : 52;
-    const outcomes = Array.from({ length: den }, (_, i) => i < spec.count ? spec.win : -spec.lose);
-    const ev = U.F(outcomes.reduce((s, x) => s + x, 0), den);
-    const text = spec.kind === 'die'
-      ? `Roll a fair six-sided die. Win £${spec.win} on ${event}; otherwise lose £${spec.lose}.`
-      : spec.kind === 'coin'
-        ? `Flip a fair coin. Win £${spec.win} on ${event}; otherwise lose £${spec.lose}.`
-        : `Draw one card from a standard 52-card deck. Win £${spec.win} on ${event}; otherwise lose £${spec.lose}.`;
-    return {
-      event,
-      text,
-      ev,
-      worked: `P(win) = ${spec.count}/${den}; P(lose) = ${den - spec.count}/${den}. EV = (${spec.count} × £${spec.win} + ${den - spec.count} × (−£${spec.lose})) / ${den} = £${ev}.`,
-      sim: () => outcomes[ri(0, den - 1)],
-    };
-  }
-  function tableBet(text, payouts) {
-    const ev = U.F(payouts.reduce((s, x) => s + x, 0), payouts.length);
-    return { text, ev, worked: `EV = (${payouts.join(' + ').replace(/ \+ -/g, ' − ')}) / ${payouts.length} = £${ev}.`, sim: () => payouts[ri(0, payouts.length - 1)] };
-  }
-  function curriculumBet() {
-    const q = CUR.make(pick(['e_die', 'e_bet', 'e_reroll']));
-    const text = q.text.replace(/ (?:What is|Playing perfectly, what is).+$/, '');
-    return { text, ev: U.F(q.ans), worked: q.steps.join(' '), sim: q.sim };
-  }
-  const randomBet = () => Math.random() < 0.5 ? curriculumBet() : makeBet(betSpec());
-  function betMake() {
-    const n = Math.random() < 0.3 ? 3 : 2;
-    if (Math.random() < 1 / 6) {
-      const spec = betSpec(), used = [];
-      const bets = Array.from({ length: n }, () => {
-        const bet = makeBet(spec, used);
-        used.push(bet.event);
-        return bet;
-      });
-      return { bets, answer: 'equal' };
+  const BO_SKILLS = [
+    'p_die', 'p_2dice', 'p_cards', 'p_coins', 'p_atleast',
+    'a_indep', 'a_urn2', 'a_incl', 'a_cards2', 'b_children', 'b_urns', 'b_test', 'b_dice', 'b_coin',
+    'e_die', 'e_bet', 'e_reroll', 'e_wait', 'e_max', 'e_lin',
+    'x_race', 'x_before', 'x_max', 'x_ruin', 'x_wait',
+    'mk_run', 'mk_bruin', 'mk_weather', 'mk_frog', 'mk_double',
+  ];
+  const BO_PROB_OPTIONS = [0.01, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.99];
+  function boOptions(q) {
+    const truth = U.val(q.ans), prob = q.kind === 'prob';
+    const step = prob ? 0.05 : Math.abs(truth) >= 50 ? 10 : Math.abs(truth) >= 10 ? 5 : Math.abs(truth) >= 2 ? 1 : Math.abs(truth) >= 0.5 ? 0.25 : 0.1;
+    const pool = prob ? BO_PROB_OPTIONS : Array.from({ length: 61 }, (_, i) => {
+      const x = (Math.round(truth / step) + i - 30) * step;
+      return Object.is(x, -0) ? 0 : Math.round(x * 1e8) / 1e8;
+    });
+    const gap = prob ? 0.005 : step * 0.1;
+    const targets = U.shuffle(pool);
+    for (const target of targets) {
+      const distance = Math.abs(target - truth);
+      const others = U.shuffle(pool.filter(x => x !== target && Math.abs(x - truth) >= distance + gap));
+      if (others.length < 4) continue;
+      const options = [target, ...others.slice(0, 4)].sort((a, b) => a - b);
+      const answer = options.indexOf(target);
+      const distances = options.map(x => Math.abs(x - truth)).sort((a, b) => a - b);
+      return { options, answer, margin: distances[1] - distances[0], gap };
     }
-    for (let tries = 0; tries < 100; tries++) {
-      const bets = Array.from({ length: n }, randomBet);
-      const sorted = bets.map(b => b.ev.v).sort((a, b) => b - a);
-      if (new Set(bets.map(b => `${b.ev.n}/${b.ev.d}`)).size === n && sorted[0] - sorted[1] >= 2) {
-        return { bets, answer: bets.findIndex(b => b.ev.v === sorted[0]) };
-      }
-    }
-    const bets = [
-      tableBet('Roll a fair six-sided die. Net payoff: £18 on any result.', Array(6).fill(18)),
-      tableBet('Roll a fair six-sided die. Win £6 on 4, 5 or 6; otherwise lose £2.', [-2, -2, -2, 6, 6, 6]),
-      tableBet('Draw one card from a standard deck. Win £8 on an ace; otherwise lose £1.', Array.from({ length: 52 }, (_, i) => i < 4 ? 8 : -1)),
-    ].slice(0, n);
-    return { bets, answer: bets.indexOf(bets.reduce((a, b) => b.ev.v > a.ev.v ? b : a)) };
+    throw new Error('Could not generate distinct closest-answer options');
   }
-  const betRun = n => Array.from({ length: n }, betMake);
+  function boMake() {
+    const q = CUR.make(pick(BO_SKILLS));
+    const { options, answer, margin, gap } = boOptions(q);
+    return { q, options, answer, margin, gap };
+  }
+  const boRun = n => Array.from({ length: n }, boMake);
 
-  g.OPT = { GOODS, board, check, IV, IV_KEYS, ivMake, ivScore, ivRun, betMake, betRun };
+  g.OPT = { GOODS, board, check, IV, IV_KEYS, ivMake, ivScore, ivRun, boMake, boRun };
 })(window);
