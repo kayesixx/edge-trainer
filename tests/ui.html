@@ -71,21 +71,23 @@ f.onload = async () => {
     click('[data-act=ivnext]'); click('[data-act=ivquit]'); click('[data-act=ivgo]'); has('Question 1/18', 'iv timed');
     for (let k = 0; k < 18; k++) { d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; d.getElementById('ivf').requestSubmit(); await sleep(2); }
     has('Average', 'iv run end'); click('[data-go=home]');
-    click('[data-go=nl]'); has('NumberLogic (Optiver)', 'numberlogic intro'); click('[data-act=nlgo]'); has('Question 1/20', 'numberlogic timed start');
-    for (let k = 0; k < 20; k++) {
-      d.getElementById('nlans').value = '999999999'; d.getElementById('nlf').requestSubmit(); await sleep(2);
-      if (k === 0) has('Not quite', 'numberlogic instant feedback');
-      if (k === 0) has('Answer:', 'numberlogic answer feedback');
-      click('[data-act=nlnext]');
-    }
-    has('20 missed', 'numberlogic run end'); has('Review missed questions', 'numberlogic miss review'); has('Rule:', 'numberlogic written rule');
+    click('[data-go=nl]'); has('NumberLogic (Optiver)', 'numberlogic intro'); has('25-minute clock', 'numberlogic format'); click('[data-act=nlgo]'); has('Question 1/26', 'numberlogic timed start');
+    if (d.querySelectorAll('[data-nlpick]').length !== 5) throw new Error('numberlogic does not show five options');
+    click('[data-act=nlskip]'); has('Question 2/26', 'numberlogic skip');
+    d.querySelector('[data-nlpick="0"]').click(); click('[data-act=nlback]'); has('Question 1/26', 'numberlogic back');
+    click('[data-act=nlskip]');
+    if (!d.querySelector('[data-nlpick].chosen')) throw new Error('numberlogic answer lost on back');
+    click('[data-act=nlskip]');
+    for (let k = 0; k < 23; k++) click('[data-act=nlskip]');
+    has('Question 26/26', 'numberlogic final question'); d.querySelector('[data-nlpick="0"]').click(); click('[data-act=nlsave]');
+    has('Net score:', 'numberlogic net score'); has('25 skipped', 'numberlogic skipped score'); has('Review wrong and skipped questions', 'numberlogic miss review'); has('Rule:', 'numberlogic written rule');
     click('[data-go=home]');
     click('[data-go=plan]'); has('Plan to the SIG OA', 'plan'); click('[data-act=ptick]'); if (!d.querySelector('.day.done')) throw new Error('plan tick');
     click('[data-go="lesson:0"]'); has('Page', 'plan task opens lesson');
-    click('[data-go="unit:0"]'); click('[data-go=home]'); click('[data-go=stats]'); has('Weakest skills', 'stats'); has('Mock OAs', 'stats sims'); has('quote error', 'stats market'); has('NumberLogic 0/20', 'stats numberlogic');
+    click('[data-go="unit:0"]'); click('[data-go=home]'); click('[data-go=stats]'); has('Weakest skills', 'stats'); has('Mock OAs', 'stats sims'); has('quote error', 'stats market'); has('NumberLogic', 'stats numberlogic'); has('25 skipped', 'stats NumberLogic metadata');
     click('[data-go=home]');
     const st = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
-    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.iv.length === 1 && st.nl.length === 1 && st.nl[0].misses === 20)) throw new Error('state not saved');
+    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.iv.length === 1 && st.nl.length === 1 && st.nl[0].skipped === 25 && st.nl[0].right + st.nl[0].wrong === 1 && st.nl[0].net === st.nl[0].right - st.nl[0].wrong)) throw new Error('state not saved');
     log.push('ok state ' + Object.keys(st.sk).length + ' skills, xp ' + st.xp);
   } catch (e) { errs.push(e.message); }
   document.getElementById('out').textContent = (errs.length ? 'ERRORS\n' + errs.join('\n') + '\n' : '') + log.join('\n');

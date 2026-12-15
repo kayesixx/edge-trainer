@@ -413,7 +413,7 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
 <h3>80 in 8</h3>${sp.length ? `${spark(sp)}<p class="muted">Best ${Math.max(...sp)} · last ${sp[sp.length - 1]} · ${sp.length} runs. Aim for 40+, then 60+.</p>` : '<p class="muted">No runs yet.</p>'}
 <h3>Mock OAs</h3>${S.sims.length ? `<table class="sec">${S.sims.slice(-8).reverse().map(m => { const lo = m.per ? m.per.indexOf(Math.min(...m.per)) : -1; return `<tr><td>${niceDate(m.d)}</td><td><b>${m.score}/${m.of}</b></td><td class="muted">${lo >= 0 ? 'weakest: ' + esc(SECTIONS[lo][0]) : ''}</td></tr>`; }).join('')}</table>` : '<p class="muted">No mock OAs yet.</p>'}
 <h3>Market game</h3>${S.mm.length ? `<table class="sec">${S.mm.slice(-8).reverse().map(m => `<tr><td>${niceDate(m.d)}</td><td><b>${m.pnl >= 0 ? '+' : ''}${m.pnl}</b></td><td class="muted">quote error ${m.err}</td></tr>`).join('')}</table>` : '<p class="muted">No games yet.</p>'}
-<h3>Optiver drills</h3>${S.ob.length || S.iv.length || S.nl.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/20</b></td><td class="muted">${r.wrong} wrong submits</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}${S.nl.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>NumberLogic ${r.score}/20</b></td><td class="muted">${r.misses} missed</td></tr>`).join('')}</table>` : '<p class="muted">No Orderbooks, Intervals, or NumberLogic runs yet.</p>'}
+<h3>Optiver drills</h3>${S.ob.length || S.iv.length || S.nl.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/20</b></td><td class="muted">${r.wrong} wrong submits</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}${S.nl.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td>${r.net === undefined ? `<td><b>NumberLogic ${r.score}/20</b></td><td class="muted">${r.misses} missed</td>` : `<td><b>NumberLogic ${r.net}/26</b></td><td class="muted">${r.right} right · ${r.wrong} wrong · ${r.skipped} skipped</td>`}</tr>`).join('')}</table>` : '<p class="muted">No Orderbooks, Intervals, or NumberLogic runs yet.</p>'}
 <h3>By unit</h3>${UNITS.map(u => `<details class="miss"><summary><b>${esc(u.name)}</b> <small>${S.passed[u.id] ? `boss ${S.passed[u.id]}/10 · ` : ''}mastery ${Math.round(mastery(u.id) * 100)}%</small></summary>
 <table class="sec">${skillsOf(u.id).map(id => { const k = S.sk[id]; return `<tr><td>${esc(SK[id].name)}</td><td>${k ? k.a : 0} done</td><td>${k ? pct(k.c / k.a) : '—'} all · ${pct(acc(id))} last 10</td></tr>`; }).join('')}</table></details>`).join('')}
 <h3>Backup</h3><p class="muted">Progress lives in this browser only. Download a backup to move it to another device or keep it safe.</p>
@@ -551,49 +551,42 @@ ${I.res.map((r, j) => `<details class="miss"><summary>${j + 1}. ${Math.round(r.s
 
   // ------------------------------------------------------------ Optiver: NumberLogic
   let N = null;
-  const NL_N = 20, NL_SEC = 30;
+  const NL_N = 26, NL_SEC = 25 * 60;
   function nlIntro() {
     stopTimer(); N = null;
     app.innerHTML = `${back()}<div class="card"><h2>NumberLogic (Optiver)</h2>
-<p>Complete each number pattern by typing the next integer. Each question has a 30-second limit.</p>
-<p class="muted">Candidate-reported format; not confirmed by Optiver. Patterns range from arithmetic and geometric sequences to digit rules.</p>
-<div class="actions"><button class="btn hot" data-act="nlgo">Start: 20 questions, 30 s each</button></div></div>`;
+<p>Choose the next number in each sequence. This timed test has <b>26 questions on one 25-minute clock</b>, five choices per question, and Back and Skip controls so you can return to questions before submitting.</p>
+<p><b>Scoring:</b> +1 correct, −1 wrong, 0 skipped. An unanswered question is skipped when you submit.</p>
+<p class="muted">Candidate-reported December 2026 format; not confirmed by Optiver.</p>
+<div class="actions"><button class="btn hot" data-act="nlgo">Start: 26 questions, 25 min</button></div></div>`;
   }
-  function nlStart() { N = { qs: OPT.numberLogicRun(NL_N), i: 0, res: [], current: null }; nlShow(); }
+  function nlStart() {
+    N = { qs: OPT.numberLogicRun(NL_N), i: 0, answers: Array(NL_N).fill(null) };
+    nlShow(); startTimer(NL_SEC, nlEnd);
+  }
   function nlShow() {
-    const q = N.qs[N.i], r = N.current;
+    const q = N.qs[N.i], selected = N.answers[N.i];
     app.innerHTML = `<div class="qbar"><button class="back" data-act="nlquit">✕</button><span>Question ${N.i + 1}/${NL_N} · level ${q.difficulty}</span><span id="timer" class="timer"></span></div>
-<div class="prog"><i style="width:${100 * (N.i + (r ? 1 : 0)) / NL_N}%"></i></div>
+<div class="prog"><i style="width:${100 * N.answers.filter(x => x !== null).length / NL_N}%"></i></div>
 <div class="card"><div class="q big nlseq">${q.terms.join(' · ')} · ?</div>
-${r ? `<div class="fb ${r.ok ? 'good' : 'bad'}"><b>${r.ok ? 'Correct' : 'Not quite'}</b>${r.timeout ? ' · time expired' : ''}<p>Answer: <b>${q.answer}</b></p><p class="muted">${esc(q.rule)}</p></div><div class="actions"><button class="btn hot" data-act="nlnext">${N.i + 1 === NL_N ? 'See results' : 'Next question →'}</button></div>`
-      : `<form id="nlf" autocomplete="off"><input id="nlans" inputmode="numeric" pattern="[0-9]*" aria-label="Next integer" placeholder="Next integer"><button class="btn hot">Submit</button></form><div id="nlerr" class="bad"></div>`}
-</div>`;
-    if (!r) { $('#nlans').focus(); startTimer(NL_SEC, () => nlSubmit(true)); }
+<div class="opts">${q.options.map((v, j) => `<button class="opt ${selected === j ? 'chosen' : ''}" data-nlpick="${j}"><kbd>${String.fromCharCode(65 + j)}</kbd>${v}</button>`).join('')}</div>
+<div class="row"><button class="btn" data-act="nlback" ${N.i === 0 ? 'disabled' : ''}>← Back</button><button class="btn" data-act="nlskip">Skip →</button></div>
+${N.i === NL_N - 1 ? '<div class="actions"><button class="btn hot" data-act="nlsave">Save and Submit</button></div>' : ''}</div>`;
   }
-  function nlSubmit(timeout) {
-    if (!N || N.current) return;
-    const raw = ($('#nlans') || {}).value || '';
-    const value = Number(raw.trim());
-    if (!timeout && (!/^\d+$/.test(raw.trim()) || !Number.isSafeInteger(value))) {
-      $('#nlerr').textContent = 'Enter a whole number.';
-      return;
-    }
-    const q = N.qs[N.i], ok = !timeout && value === q.answer;
-    N.current = { ok, timeout, value: timeout ? null : value };
-    N.res.push({ q, ...N.current });
-    stopTimer(); nlShow();
-  }
-  function nlNext() {
-    if (N.i + 1 === NL_N) return nlEnd();
-    N.i++; N.current = null; nlShow();
+  function nlMove(direction) {
+    N.i = Math.max(0, Math.min(NL_N - 1, N.i + direction));
+    nlShow();
   }
   function nlEnd() {
+    if (!N || N.done) return;
+    N.done = true;
     stopTimer();
-    const score = N.res.filter(r => r.ok).length, misses = N.res.filter(r => !r.ok);
-    S.nl.push({ d: U.today(), score, misses: misses.length }); touchStreak(); save();
-    app.innerHTML = `${back()}<div class="card result"><h2>${score}/${NL_N} correct</h2><p>${misses.length} missed.</p>
+    const { net, right, wrong, skipped } = OPT.numberLogicScore(N.qs, N.answers);
+    const misses = N.qs.map((q, i) => ({ q, answer: N.answers[i] })).filter(r => r.answer !== r.q.correct);
+    S.nl.push({ d: U.today(), net, right, wrong, skipped }); touchStreak(); save();
+    app.innerHTML = `${back()}<div class="card result"><h2>Net score: ${net}</h2><p>${right} right · ${wrong} wrong · ${skipped} skipped</p>
 <div class="actions"><button class="btn hot" data-act="nlgo">Another run</button><button class="btn" data-go="home">Home</button></div></div>
-${misses.length ? `<h3>Review missed questions</h3>${misses.map((r, i) => `<div class="miss"><b>${i + 1}. ${r.q.terms.join(' · ')} · ?</b><p>Answer: <b>${r.q.answer}</b>${r.timeout ? ' · time expired' : ` · your answer: ${r.value}`}</p><p class="muted">Rule: ${esc(r.q.rule)}</p></div>`).join('')}` : '<p class="good">Perfect run — no misses to review.</p>'}`;
+${misses.length ? `<h3>Review wrong and skipped questions</h3>${misses.map((r, i) => `<div class="miss"><b>${i + 1}. ${r.q.terms.join(' · ')} · ?</b><p>Answer: <b>${r.q.answer}</b>${r.answer === null ? ' · skipped' : ` · your answer: ${r.q.options[r.answer]}`}</p><p class="muted">Rule: ${esc(r.q.rule)}</p></div>`).join('')}` : '<p class="good">Perfect run — no misses to review.</p>'}`;
   }
 
   // ------------------------------------------------------------ events
@@ -608,6 +601,7 @@ ${misses.length ? `<h3>Review missed questions</h3>${misses.map((r, i) => `<div 
     if (t.dataset.pick !== undefined) return answer(t.dataset.pick);
     if (t.dataset.lpick !== undefined) return lessonAnswer(t.dataset.lpick);
     if (t.dataset.sim !== undefined) { M.pick[M.i] = +t.dataset.sim; return simShow(); }
+    if (t.dataset.nlpick !== undefined) { N.answers[N.i] = +t.dataset.nlpick; return nlShow(); }
     if (t.dataset.q !== undefined) { M.i = +t.dataset.q; return simShow(); }
     const act = t.dataset.act;
     if (act === 'next') advance();
@@ -644,7 +638,9 @@ ${misses.length ? `<h3>Review missed questions</h3>${misses.map((r, i) => `<div 
     else if (act === 'ivnext') { I.qs = [OPT.ivMake()]; I.i = 0; I.done = false; ivShow(); }
     else if (act === 'ivquit') { stopTimer(); I && I.timed && I.res.length ? ivEnd() : ivIntro(); }
     else if (act === 'nlgo') nlStart();
-    else if (act === 'nlnext') nlNext();
+    else if (act === 'nlback') nlMove(-1);
+    else if (act === 'nlskip') { N.answers[N.i] = null; nlMove(1); }
+    else if (act === 'nlsave') nlEnd();
     else if (act === 'nlquit') nlIntro();
     else if (act === 'backup') backup();
     else if (act === 'rconfirm') { S = PENDING; S.nl = S.nl || []; PENDING = null; save(); stats(); $('#rmsg') && ($('#rmsg').innerHTML = '<div class="fb good">Backup restored.</div>'); }

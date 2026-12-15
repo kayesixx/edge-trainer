@@ -1,5 +1,6 @@
 'use strict';
-// Optiver-style drills: Orderbooks, Intervals, and NumberLogic. NumberLogic is unconfirmed by Optiver.
+// Optiver-style drills: Orderbooks, Intervals, and NumberLogic. NumberLogic's 26-question, 25-minute
+// multiple-choice format is candidate-reported for Dec 2026 and unconfirmed by Optiver.
 // Formats are as candidates report them (QuantVault, simplytk, optprep, Dec 2026), not confirmed by Optiver.
 (function (g) {
   const { ri, pick, shuffle, lcm } = U;
@@ -166,8 +167,34 @@
   }
 
   // ================================================================ NUMBERLOGIC
-  const NL_FAMILIES = ['arithmetic', 'geometric', 'alternating', 'growingDifferences', 'powers', 'fibonacci', 'multiplyAdd', 'digitOperations'];
+  const NL_FAMILIES = ['arithmetic', 'geometric', 'alternating', 'growingDifferences', 'powers', 'fibonacci', 'recurrence', 'multiplyAdd', 'digitOperations'];
   const digitSum = n => String(n).split('').reduce((s, d) => s + Number(d), 0);
+  const nlNumber = n => Number.isSafeInteger(n);
+  function numberLogicOptions(family, terms, answer, p) {
+    const last = terms[terms.length - 1], prev = terms[terms.length - 2], before = terms[terms.length - 3] || 0;
+    let nearby;
+    if (family === 'arithmetic') nearby = [last + p.step - 1, last + p.step + 1, last + 2 * p.step, last + p.step * 2 - 1];
+    else if (family === 'geometric') nearby = [last * (p.factor - 1), last * (p.factor + 1), last + p.factor, last * p.factor + p.start];
+    else if (family === 'alternating') nearby = [last + (last - before), last + p.firstStep, last + p.secondStep, last + (last - before) + 1];
+    else if (family === 'growingDifferences') {
+      const recent = last - prev;
+      nearby = [last + recent, last + recent + p.differenceStep - 1, last + recent + p.differenceStep + 1, last + recent + 2 * p.differenceStep];
+    } else if (family === 'powers') nearby = [answer - 1, answer + 1, (p.start + terms.length - 1) ** p.power + p.offset, (p.start + terms.length + 1) ** p.power + p.offset];
+    else if (family === 'fibonacci') nearby = [last * 2, last + prev + 1, last + before, last * 2 + prev];
+    else if (family === 'recurrence') nearby = [last + prev, 3 * last + prev, 2 * last, 2 * last + prev + 1];
+    else if (family === 'multiplyAdd') nearby = [last * (p.factor - 1) + p.add, last * (p.factor + 1) + p.add, last * p.factor, last * p.factor + 2 * p.add];
+    else {
+      const sum = digitSum(last);
+      nearby = [last + sum, last + sum + p.extra - 1, last + sum + p.extra + 1, last + sum + 2 * p.extra];
+    }
+    const values = [];
+    for (const n of nearby.concat(Array.from({ length: 20 }, (_, i) => answer + (i % 2 ? -1 : 1) * (Math.floor(i / 2) + 1)))) {
+      if (nlNumber(n) && n !== answer && !values.includes(n)) values.push(n);
+      if (values.length === 4) break;
+    }
+    const options = shuffle([answer, ...values]);
+    return { options, correct: options.indexOf(answer) };
+  }
   function numberLogicMake(family, difficulty) {
     family = NL_FAMILIES.includes(family) ? family : pick(NL_FAMILIES);
     difficulty = difficulty >= 1 && difficulty <= 3 ? difficulty : ri(1, 3);
@@ -202,6 +229,11 @@
       rule = 'Add the previous two terms to get the next term.';
       terms = [params.first, params.second];
       while (terms.length < count) terms.push(terms[terms.length - 1] + terms[terms.length - 2]);
+    } else if (family === 'recurrence') {
+      params = { first: ri(1, 5) * difficulty, second: ri(2, 7) * difficulty, factor: 2 };
+      rule = `Multiply the previous term by ${params.factor}, then add the term before it.`;
+      terms = [params.first, params.second];
+      while (terms.length < count) terms.push(params.factor * terms[terms.length - 1] + terms[terms.length - 2]);
     } else if (family === 'multiplyAdd') {
       params = { start: ri(2, 12), factor: ri(2, difficulty + 1), add: ri(1, 5) * difficulty };
       rule = `Multiply by ${params.factor}, then add ${params.add}.`;
@@ -222,14 +254,22 @@
     else if (family === 'growingDifferences') answer = terms[terms.length - 1] + params.firstDifference + params.differenceStep * (terms.length - 1);
     else if (family === 'powers') answer = (params.start + terms.length) ** params.power + params.offset;
     else if (family === 'fibonacci') answer = terms[terms.length - 1] + terms[terms.length - 2];
+    else if (family === 'recurrence') answer = params.factor * terms[terms.length - 1] + terms[terms.length - 2];
     else if (family === 'multiplyAdd') answer = terms[terms.length - 1] * params.factor + params.add;
     else answer = terms[terms.length - 1] + digitSum(terms[terms.length - 1]) + params.extra;
-    return { family, difficulty, terms, answer, params, rule };
+    const { options, correct } = numberLogicOptions(family, terms, answer, params);
+    return { family, difficulty, terms, answer, params, rule, options, correct };
   }
-  function numberLogicRun(n = 20) {
+  function numberLogicRun(n = 26) {
     const tiers = shuffle(Array.from({ length: n }, (_, i) => i % 3 + 1));
     return tiers.map(tier => numberLogicMake(pick(NL_FAMILIES), tier));
   }
+  function numberLogicScore(questions, answers) {
+    const right = questions.filter((q, i) => answers[i] === q.correct).length;
+    const wrong = questions.filter((q, i) => answers[i] !== null && answers[i] !== q.correct).length;
+    const skipped = questions.length - right - wrong;
+    return { net: right - wrong, right, wrong, skipped };
+  }
 
-  g.OPT = { GOODS, board, check, IV, IV_KEYS, ivMake, ivScore, ivRun, NL_FAMILIES, numberLogicMake, numberLogicRun };
+  g.OPT = { GOODS, board, check, IV, IV_KEYS, ivMake, ivScore, ivRun, NL_FAMILIES, numberLogicMake, numberLogicRun, numberLogicScore };
 })(window);
