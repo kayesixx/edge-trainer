@@ -34,7 +34,7 @@
       const parts = ks.map(k => spreadCard(single(k, 1), v)), d = ri(1, 4);
       const sellParts = ks.reduce((s, k, j) => s + c[k] * parts[j].sell, 0), buyParts = ks.reduce((s, k, j) => s + c[k] * parts[j].buy, 0);
       const desc = ks.map(k => `${c[k]}×${GOODS[k]}`).join(' + ');
-      if (Math.random() < 0.5 && sellParts - d > 0) {
+      if (Math.random() < 0.5 && sellParts - d > 1) {
         const b = { c, buy: sellParts - d }; b.sell = Math.max(1, b.buy - ri(1, 3));
         arb = [b, ...parts]; sol = [1, ...ks.map(k => -c[k])];
         why = `The bundle (${desc}) costs ${b.buy}, but selling the parts one by one brings in ${sellParts}: +${d}.`;
