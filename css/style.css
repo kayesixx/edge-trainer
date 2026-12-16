@@ -89,3 +89,4 @@ label.btn{display:inline-block}
 .ivgrid.dg{grid-template-columns:repeat(6,1fr);font-size:1.8rem;max-width:280px}
 .ivgrid.coins span{border-radius:50%;background:var(--line);font-size:.75rem;padding:3px 0}.ivgrid.coins span.h{background:#3a3214;color:var(--hot)}
 .ivtab{border-collapse:collapse;margin:8px auto}.ivtab td,.ivtab th{border:1px solid var(--line);padding:4px 8px;text-align:center}
+.nlseq{font-size:clamp(1.05rem,5vw,2rem);line-height:1.6;overflow-wrap:anywhere}
