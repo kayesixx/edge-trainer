@@ -1,5 +1,5 @@
 'use strict';
-// Optiver-style drills: Orderbooks, Intervals, and NumberLogic. NumberLogic's 26-question, 25-minute
+// Optiver-style drills: Orderbooks, Intervals, NumberLogic and Beat the Odds. NumberLogic's 26-question, 25-minute
 // multiple-choice format is candidate-reported for Dec 2026 and unconfirmed by Optiver.
 // Formats are as candidates report them (QuantVault, simplytk, optprep, Dec 2026), not confirmed by Optiver.
 (function (g) {
@@ -271,5 +271,41 @@
     return { net: right - wrong, right, wrong, skipped };
   }
 
-  g.OPT = { GOODS, board, check, IV, IV_KEYS, ivMake, ivScore, ivRun, NL_FAMILIES, numberLogicMake, numberLogicRun, numberLogicScore };
+  // ================================================================ BEAT THE ODDS
+  const BO_SKILLS = [
+    'p_die', 'p_2dice', 'p_cards', 'p_coins', 'p_atleast',
+    'a_indep', 'a_urn2', 'a_incl', 'a_cards2', 'b_children', 'b_urns', 'b_test', 'b_dice', 'b_coin',
+    'e_die', 'e_bet', 'e_reroll', 'e_wait', 'e_max', 'e_lin',
+    'x_race', 'x_before', 'x_max', 'x_ruin', 'x_wait',
+    'mk_run', 'mk_bruin', 'mk_weather', 'mk_frog', 'mk_double',
+  ];
+  const BO_PROB_OPTIONS = [0.01, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.99];
+  function boOptions(q) {
+    const truth = U.val(q.ans), prob = q.kind === 'prob';
+    const step = prob ? 0.05 : Math.abs(truth) >= 50 ? 10 : Math.abs(truth) >= 10 ? 5 : Math.abs(truth) >= 2 ? 1 : Math.abs(truth) >= 0.5 ? 0.25 : 0.1;
+    const pool = prob ? BO_PROB_OPTIONS : Array.from({ length: 61 }, (_, i) => {
+      const x = (Math.round(truth / step) + i - 30) * step;
+      return Object.is(x, -0) ? 0 : Math.round(x * 1e8) / 1e8;
+    });
+    const gap = prob ? 0.005 : step * 0.1;
+    const targets = U.shuffle(pool);
+    for (const target of targets) {
+      const distance = Math.abs(target - truth);
+      const others = U.shuffle(pool.filter(x => x !== target && Math.abs(x - truth) >= distance + gap));
+      if (others.length < 4) continue;
+      const options = [target, ...others.slice(0, 4)].sort((a, b) => a - b);
+      const answer = options.indexOf(target);
+      const distances = options.map(x => Math.abs(x - truth)).sort((a, b) => a - b);
+      return { options, answer, margin: distances[1] - distances[0], gap };
+    }
+    throw new Error('Could not generate distinct closest-answer options');
+  }
+  function boMake() {
+    const q = CUR.make(pick(BO_SKILLS));
+    const { options, answer, margin, gap } = boOptions(q);
+    return { q, options, answer, margin, gap };
+  }
+  const boRun = n => Array.from({ length: n }, boMake);
+
+  g.OPT = { GOODS, board, check, IV, IV_KEYS, ivMake, ivScore, ivRun, NL_FAMILIES, numberLogicMake, numberLogicRun, numberLogicScore, boMake, boRun };
 })(window);

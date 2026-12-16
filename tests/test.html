@@ -200,6 +200,38 @@ UNITS.forEach(u => {
   for (let i = 0; i < 5; i++) { const q = OPT.IV.maxDice(), n = +q.text.match(/Roll (\d)/)[1]; let s = 0; for (let k = 0; k < 200000; k++) { let m = 0; for (let j = 0; j < n; j++) m = Math.max(m, d(6)); s += m; } Math.abs(s / 200000 - q.truth) < .03 || fails.push('iv mc max ' + n); }
   out.push(`optiver       ok  (${boards} boards, ${ivq} interval questions, ${nlq} NumberLogic questions)`);
 }
+// Beat the Odds: five sorted choices have one clearly closest answer; simulate curriculum questions.
+{
+  let samples = 0;
+  const units = new Set();
+  for (let i = 0; i < 300; i++) {
+    const item = OPT.boMake(), { q, options, answer, margin, gap } = item, truth = U.val(q.ans);
+    const distances = options.map(x => Math.abs(x - truth));
+    if (options.length !== 5 || new Set(options).size !== 5) fails.push('bo must have five distinct options');
+    if (options.some((x, j) => j && options[j - 1] >= x)) fails.push('bo options are not sorted');
+    if (answer !== distances.indexOf(Math.min(...distances)) || distances.filter(d => d === Math.min(...distances)).length !== 1) fails.push(`bo closest answer ${answer}: ${options} vs ${truth}`);
+    if (!(margin >= gap - 1e-10)) fails.push(`bo near-tie margin ${margin} < ${gap}`);
+    if (q.steps.some(s => /undefined|NaN/.test(s)) || /undefined|NaN/.test(q.text)) fails.push('bo malformed question');
+    const id = q.skill, unit = SK[id] && SK[id].unit;
+    if (!id || !Number.isFinite(truth) || !q.sim) fails.push('bo question lacks truth or simulation');
+    if (unit) units.add(unit);
+    let n = 0, sum = 0, sum2 = 0;
+    for (let k = 0; k < 20000; k++) {
+      const x = q.sim();
+      if (x === null) continue;
+      if (!Number.isFinite(x)) { fails.push('bo simulation returned nonfinite'); break; }
+      n++; sum += x; sum2 += x * x;
+    }
+    if (!n) fails.push('bo simulation produced no observations');
+    else {
+      const mean = sum / n, se = Math.sqrt(Math.max(0, sum2 / n - mean * mean) / n);
+      if (Math.abs(mean - truth) > 5 * se + Math.max(0.005, Math.abs(truth) * 0.005)) fails.push(`bo simulation ${mean.toFixed(4)} vs answer ${truth.toFixed(4)} (se ${se.toFixed(4)})`);
+      samples += n;
+    }
+  }
+  ['prob1', 'andor', 'cond', 'ev', 'adv', 'markov'].forEach(k => units.has(k) || fails.push('bo missing curriculum unit ' + k));
+  out.push(`beat odds     ok  (300 questions, ${samples} accepted simulation samples, six curriculum units)`);
+}
 // parser
 [['3/8', .375], ['37.5%', .375], ['£12', 12], ['-4', -4], ['1,200', 1200], ['.5', .5], ['−3', -3]].forEach(([s, v]) => Math.abs(U.parse(s) - v) < 1e-9 || fails.push('parse ' + s));
 document.getElementById('out').textContent = (fails.length ? 'FAILURES\n' + fails.join('\n') + '\n\n' : '') + out.join('\n') + `\n\n${Object.keys(SK).length} skills, ${checks} lesson checks`;
