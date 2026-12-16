@@ -125,14 +125,17 @@ ${pagesOf(u.id) ? `<button class="mode main lesbtn" data-go="lesson:${i}"><b>${l
 
   // ------------------------------------------------------------ step-by-step lesson
   let LZ = null;
+  const XL = { ob: { id: 'ob', name: 'Orderbooks' }, iv: { id: 'iv', name: 'Intervals' } };
+  const uOf = i => typeof i === 'string' ? XL[i] : UNITS[i];
+  const lesBack = i => typeof i === 'string' ? i : 'unit:' + i;
   function lesson(i, p) {
     stopTimer(); Z = null;
-    const u = UNITS[i], pages = LES[u.id] || [];
-    if (!pages.length) return unit(i);
+    const u = uOf(i), pages = LES[u.id] || [];
+    if (!pages.length) return typeof i === 'string' ? go(i) : unit(i);
     if (p === undefined) p = lesDone(u.id) ? 0 : Math.min(S.les[u.id] || 0, pages.length - 1);
     const pg = pages[p], q = pg.q, seen = (S.les[u.id] || 0) > p;
     LZ = { i, p, q, done: false };
-    app.innerHTML = `<div class="qbar"><button class="back" data-go="unit:${i}">✕ ${esc(u.name)}</button><span>Page ${p + 1} of ${pages.length}</span></div>
+    app.innerHTML = `<div class="qbar"><button class="back" data-go="${lesBack(i)}">✕ ${esc(u.name)}</button><span>Page ${p + 1} of ${pages.length}</span></div>
 <div class="prog"><i style="width:${100 * (p + 1) / pages.length}%"></i></div>
 <article class="lesson page"><h2>${esc(pg.t)}</h2>${pg.h}</article>
 ${q ? `<div class="card check"><div class="kicker">Your turn</div><div class="q">${esc(q.text)}</div>
@@ -145,7 +148,7 @@ ${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button cl
   }
   function lessonAnswer(input, shown) {
     if (!LZ || LZ.done) return;
-    const q = LZ.q, ok = !shown && U.check(q, input), u = UNITS[LZ.i];
+    const q = LZ.q, ok = !shown && U.check(q, input), u = uOf(LZ.i);
     LZ.done = true;
     if (ok && (S.les[u.id] || 0) <= LZ.p) S.xp += 5;
     S.les[u.id] = Math.max(S.les[u.id] || 0, LZ.p + 1);
@@ -159,10 +162,12 @@ ${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button cl
     $('#lfb [data-act=lnext]').focus();
   }
   function lessonNext() {
-    const u = UNITS[LZ.i];
+    const u = uOf(LZ.i);
     if (!LZ.q) { S.les[u.id] = Math.max(S.les[u.id] || 0, LZ.p + 1); save(); }
     if (LZ.p + 1 < pagesOf(u.id)) return lesson(LZ.i, LZ.p + 1);
-    const i = LZ.i; LZ = null; unit(i);
+    const i = LZ.i; LZ = null;
+    if (typeof i === 'string') { go(i); const c = document.querySelector('.card h2'); if (c) c.insertAdjacentHTML('afterend', '<div class="fb good"><b>Lesson complete.</b> Now do the untimed Practice until each pattern is instant, then a timed run.</div>'); return; }
+    unit(i);
     const top = document.querySelector('.lesbtn');
     if (top) top.insertAdjacentHTML('beforebegin', '<div class="fb good"><b>Lesson complete.</b> Now practise until it feels easy, then take the boss test.</div>');
   }
@@ -453,6 +458,7 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
 <li><b>Bundle vs parts:</b> a bundle is cheaper (or richer) than its parts bought or sold one by one.</li>
 <li><b>Ratios:</b> the same good in different lot sizes. Compare price per unit, then match the quantities.</li></ul>
 <p class="muted">Real test, as candidates report it: 20 boards in 8 minutes, a wrong submit costs 5 seconds, and you can skip.${best !== null ? ` Your best: ${best}/${OB_N}.` : ''}</p>
+<button class="mode main lesbtn" data-go="lesson:ob"><b>${lesDone('ob') ? 'Lesson done ✓ · read it again' : 'Learn it first: 6 short pages'}</b><span>The three patterns and a routine, each with a question · about 8 minutes</span></button>
 <div class="actions"><button class="btn hot" data-act="obgo">Timed run: 20 boards, 8 min</button><button class="btn" data-act="obprac">Practice (untimed, with answers)</button></div></div>`;
   }
   function obStart(timed) {
@@ -519,6 +525,7 @@ ${O.msg ? `<div class="fb ${O.msgOk ? 'good' : 'bad'}">${O.msg}</div>` : ''}
 <p><b>Scoring:</b> if the true answer is inside your range, you score <b>lower ÷ upper</b>; if it's outside, 0. So [40, 50] around 42 scores 80%, [30, 60] scores 50%, and [43, 50] scores 0.</p>
 <ul><li>Missing scores nothing, so don't go razor-thin unless you're sure.</li><li>Get a quick point estimate first, then set the width by how sure you are.</li><li>A lower bound of 0 always scores 0.</li></ul>
 <p class="muted">Real test, as candidates report it: 18 questions, 45–60 seconds each (reports differ; this uses 45).${best !== null ? ` Your best average: ${best}%.` : ''}</p>
+<button class="mode main lesbtn" data-go="lesson:iv"><b>${lesDone('iv') ? 'Lesson done ✓ · read it again' : 'Learn it first: 6 short pages'}</b><span>Scoring, how wide to go, and the three question types · about 8 minutes</span></button>
 <div class="actions"><button class="btn hot" data-act="ivgo">Timed run: 18 × 45 s</button><button class="btn" data-act="ivprac">Practice (untimed, feedback each time)</button></div></div>`;
   }
   function ivStart(timed) { I = { timed, qs: timed ? OPT.ivRun(IV_N) : [OPT.ivMake()], i: 0, res: [] }; ivShow(); }
@@ -729,7 +736,7 @@ ${L.res.map((r, j) => {
   function go(where) {
     if (!where) return;
     const [v, a] = where.split(':');
-    ({ home, unit: () => unit(+a), lesson: () => lesson(+a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, plan, stats }[v] || home)();
+    ({ home, unit: () => unit(+a), lesson: () => lesson(XL[a] ? a : +a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, plan, stats }[v] || home)();
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-go]'); if (!t) return;

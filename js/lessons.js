@@ -869,5 +869,111 @@ P(X < Y)       = 1/2 by symmetry</pre>`,
       q: MC('Expected number of rolls to see every face of a die. Which method fits best?', ['Split into stages and use linearity', 'Bayes\' rule', 'The normal distribution'], 0, 'Coupon collector: wait for each new face (6/6 + 6/5 + … + 6/1) and add the waits.') },
   ];
 
+
+  // ================================================================ Optiver: Orderbooks (drill lesson, not a unit)
+  L.ob = [
+    { t: 'What a board is', h: `
+<p>Each board shows a few <b>cards</b>. A card holds goods (one kind, or a bundle) and has two prices:</p>
+<ul><li><b>Buy for</b>: what you pay to buy that card's goods.</li><li><b>Sell for</b>: what the card pays you if you sell it those goods.</li></ul>
+<p>Buy for is always higher than Sell for <i>on the same card</i>, so you can't profit from one card alone. The profit comes from <b>two or more cards disagreeing</b>.</p>
+<p><b>The rule:</b> you must end <b>flat</b>: every good you sell, you also bought. Then whatever cash is left over is your profit. That's arbitrage: risk-free money from prices that don't line up.</p>
+<pre>Card A: 1🍎   Buy for 10   Sell for 8</pre>
+<p>Buy from A: you pay 10 and get an apple. Sell to A: you hand over an apple and get 8.</p>`,
+      q: Q('Card A: 1🍎 Buy for 10, Sell for 8. Card B: 1🍎 Buy for 15, Sell for 13. Buy one from A and sell it to B. Profit?', 3, 'int', 'Pay 10 at A, receive 13 at B: +3. You end with no apples, so you are flat.') },
+    { t: 'Pattern 1: a straight cross', h: `
+<p>Two cards hold <b>exactly the same goods</b>. If one card's <b>Sell for</b> is higher than another card's <b>Buy for</b>, the prices cross.</p>
+<pre>Card A: 2🍋   Buy for 20   Sell for 18
+Card C: 2🍋   Buy for 26   Sell for 23</pre>
+<p>Buy A (pay 20), sell to C (get 23): <b>+3</b>.</p>
+<p><b>How to spot it fast:</b> find two cards with identical contents, then compare the cheapest Buy for with the highest Sell for. If highest Sell for &gt; cheapest Buy for, that's your trade.</p>
+<p>Check this first on every board. It takes two seconds.</p>`,
+      q: Q('Card X: 1🍇 Buy 14 / Sell 12. Card Y: 1🍇 Buy 11 / Sell 9. Card Z: 1🍇 Buy 18 / Sell 16. What is the best profit from one grape?', 5, 'int', 'Cheapest Buy for is Y at 11. Highest Sell for is Z at 16. 16 − 11 = 5.') },
+    { t: 'Pattern 2: bundle vs parts', h: `
+<p>One card is a <b>bundle</b> (e.g. 2🍎 + 1🍐) and other cards sell the goods one at a time. Price the bundle using the single cards.</p>
+<pre>Bundle:  2🍎 + 1🍐   Buy for 25   Sell for 22
+1🍎      Buy for 11   Sell for 9
+1🍐      Buy for 8    Sell for 7</pre>
+<p><b>Way 1: buy the bundle, sell the parts.</b> Pay 25, sell 2 apples (2 × 9 = 18) and 1 pear (7): get 25. Profit 0. No good.</p>
+<p><b>Way 2: buy the parts, sell the bundle.</b> Pay 2 × 11 + 8 = 30, sell the bundle for 22. Loses 8.</p>
+<p>No arbitrage here: that's normal. Most cards are filler. When the bundle <i>is</i> mispriced, one of those two sums comes out positive.</p>
+<p><b>Remember to multiply by the quantity</b> in the bundle. Forgetting the "2×" is the classic mistake.</p>`,
+      q: Q('Bundle 3🍋 + 1🍇: Buy for 30. Singles: 🍋 Sell for 7, 🍇 Sell for 12. Buy the bundle and sell the parts. Profit?', 3, 'int', 'Parts sell for 3 × 7 + 12 = 33. Bundle costs 30. 33 − 30 = +3.') },
+    { t: 'Pattern 2 the other way', h: `
+<p>Sometimes the bundle card <b>pays a lot</b> to take a bundle off you. Then you buy the parts and sell them as a bundle.</p>
+<pre>Bundle:  1🍎 + 2🍐   Buy for 40   Sell for 37
+1🍎      Buy for 13
+1🍐      Buy for 11</pre>
+<p>Parts cost 13 + 2 × 11 = 35. The bundle card pays 37. <b>+2</b>.</p>
+<p>So for any bundle, work out two numbers: what the parts <b>sell</b> for, and what the parts <b>cost</b>. Compare them with the bundle's Buy for and Sell for.</p>`,
+      q: Q('Bundle 2🍎 + 2🍐 Sell for 50. Singles: 🍎 Buy for 12, 🍐 Buy for 11. Buy the parts and sell the bundle. Profit?', 4, 'int', 'Parts cost 2 × 12 + 2 × 11 = 46. Bundle pays 50. +4.') },
+    { t: 'Pattern 3: different lot sizes', h: `
+<p>The same good, sold in different sizes: a 2-apple card and a 3-apple card. Compare the price <b>per apple</b>.</p>
+<pre>Card P: 2🍎   Buy for 20   (10 per apple)
+Card Q: 3🍎   Sell for 33  (11 per apple)</pre>
+<p>Buying from P and selling to Q makes 1 per apple, but you can't sell 2 apples to a 3-apple card. <b>Match the quantities</b> using the lowest common multiple: 6 apples.</p>
+<p>Buy <b>3</b> of P (6 apples, pay 60). Sell <b>2</b> of Q (6 apples, get 66). <b>+6</b>.</p>
+<p>In the drill you enter a quantity per card: +3 on P, −2 on Q.</p>`,
+      q: Q('Card P: 2🍐 Buy for 14. Card Q: 5🍐 Sell for 40. Trade 10 pears each way. Profit?', 10, 'int', 'Buy 5 of P: 5 × 14 = 70. Sell 2 of Q: 2 × 40 = 80. 80 − 70 = +10 (7 vs 8 per pear, on 10 pears).') },
+    { t: 'Your routine for every board', h: `
+<ol><li><b>Same contents?</b> Look for two cards holding identical goods. Compare highest Sell for with lowest Buy for.</li>
+<li><b>A bundle?</b> Price it from the singles both ways (parts' Sell for total vs bundle Buy for; parts' Buy for total vs bundle Sell for).</li>
+<li><b>Same good, different sizes?</b> Price per unit, then trade in the lowest common multiple.</li>
+<li>Check you're <b>flat</b> before submitting. A wrong submit costs 5 seconds.</li></ol>
+<p><b>Speed:</b> 20 boards in 8 minutes is 24 seconds each. Any profitable trade scores; it doesn't have to be the biggest. If nothing jumps out in 30 seconds, skip.</p>
+<p>Next: do the untimed <b>Practice</b> until you can name the pattern instantly, then a timed run.</p>`,
+      q: MC('A board has a 2🍎+1🍋 card and single 🍎 and 🍋 cards, nothing else matching. Which pattern do you check?', ['Straight cross', 'Bundle vs parts', 'Different lot sizes'], 1, 'A bundle plus singles of its contents: price the bundle from the parts both ways.') },
+  ];
+
+  // ================================================================ Optiver: Intervals (drill lesson)
+  L.iv = [
+    { t: 'How Intervals is scored', h: `
+<p>Each question has one true number. You give a <b>lower</b> and an <b>upper</b> bound.</p>
+<ul><li>If the truth is inside your range: score = <b>lower ÷ upper</b>.</li><li>If it's outside: <b>0</b>.</li></ul>
+<pre>Truth 42.   [40, 50] → 40/50 = 80%
+            [30, 60] → 30/60 = 50%
+            [43, 50] → missed → 0%</pre>
+<p>So a tighter range scores more, but a miss scores nothing. The whole game is: <b>how sure am I?</b></p>`,
+      q: Q('The truth is 100 and you answer [80, 125]. What do you score, in %?', 64, 'int', '80 ÷ 125 = 0.64, so 64%.') },
+    { t: 'Width is about ratios, not gaps', h: `
+<p>Because the score is lower ÷ upper, what matters is the <b>ratio</b>, not the gap. [90, 110] and [900, 1100] both score about 82%.</p>
+<p>Useful rule: if you're about <b>±x%</b> unsure, the score is roughly <b>1 − 2x</b>.</p>
+<pre>±5%  → about 90%
+±10% → about 82%
+±20% → about 67%
+±50% → 33%</pre>
+<p>A lower bound of 0 always scores 0, so never put 0.</p>`,
+      q: MC('You think the answer is about 200 and you are fairly sure it is within 10%. Which range?', ['[100, 300]', '[180, 220]', '[199, 201]'], 1, '±10% around 200 is [180, 220], scoring about 82% when it hits. [199, 201] scores 99% but you would miss most of the time.') },
+    { t: 'Type 1: questions you can calculate', h: `
+<p>Some questions have an exact answer you can work out: dice, cards, coins. Work it out and go <b>tight</b>, about ±3%.</p>
+<p>Formulas that come up again and again:</p>
+<ul><li>At least one six in n rolls: <b>1 − (5/6)ⁿ</b>. (n = 4 → 51.8%)</li>
+<li>Waiting for something with chance p: <b>1/p</b> tries on average.</li>
+<li>Seeing every face of an n-sided die: <b>n × (1 + 1/2 + … + 1/n)</b>. (n = 6 → 14.7)</li>
+<li>Two dice, 36 outcomes: count the ones you want.</li>
+<li>Two heads in a row: 6 flips on average. 23 people: 50.7% share a birthday.</li></ul>`,
+      q: Q('Two fair dice: what is the chance (in %, rounded to the nearest whole number) the total is at least 10?', 17, 'int', 'Totals 10, 11, 12: 3 + 2 + 1 = 6 outcomes of 36 = 16.7%, about 17%. In the drill you would answer something like [16, 17.5].') },
+    { t: 'Type 2: estimate and count', h: `
+<p>Some questions give you too much to count in 45 seconds: a grid of shapes, 36 dice, ten 3-digit numbers. <b>Sample, then scale.</b></p>
+<ul><li><b>Grid of 100 shapes:</b> count 2 rows exactly, multiply by 5, then widen about ±15%.</li>
+<li><b>Dice grid of 36:</b> start at 36 × 3.5 = <b>126</b>. Glance at a row: lots of sixes? Shift up.</li>
+<li><b>Sum of ten numbers:</b> round each to the nearest 50 or 100 and add. ±5% usually covers it.</li>
+<li><b>Share of heads:</b> count one row, turn it into a %.</li></ul>`,
+      q: Q('In a 10 × 10 grid you count 7 circles in row 1 and 5 in row 2. What is your point estimate for the whole grid?', 60, 'int', '12 circles in 2 rows is 6 per row, × 10 rows = 60. Then answer about [51, 69].') },
+    { t: 'Type 3: patterns', h: `
+<p><b>Missing table value:</b> find the rule from the numbers given. Check the differences: if they're constant, it's a straight line (out = a × in + b). If the differences grow steadily, it has an in² in it.</p>
+<pre>in:  1  2  3  4
+out: 5  8 11 14   → +3 each time → out = 3 × in + 2</pre>
+<p><b>Noisy trend:</b> take the average of the first few points and the last few, work out the rise per step, and extend it.</p>`,
+      q: Q('in: 1, 2, 3, 4 → out: 5, 8, 11, 14. What is out when in = 12?', 38, 'int', 'out = 3 × in + 2, so 3 × 12 + 2 = 38.') },
+    { t: 'Your routine', h: `
+<ol><li>Read the question: <b>calculate</b>, <b>estimate</b> or <b>pattern</b>?</li>
+<li>Get a point estimate in about 25 seconds.</li>
+<li>Set the width: calculated → ±3%; estimated → ±10–15%; pattern → ±5%.</li>
+<li>Type lower, then upper. Never 0.</li></ol>
+<p>A solid score is <b>60–70%</b> on average. Missing two questions costs more than being a bit wide on all of them.</p>
+<p>Next: untimed <b>Practice</b>, then a timed run (18 × 45 s).</p>`,
+      q: MC('"Estimate the total of these ten numbers." Which type is it and how wide?', ['Calculate, ±3%', 'Estimate, about ±5–10%', 'Pattern, ±50%'], 1, 'You estimate by rounding, so give yourself roughly ±5–10%.') },
+  ];
+
   g.LESSONS = L;
 })(typeof window !== 'undefined' ? window : globalThis);

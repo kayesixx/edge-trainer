@@ -47,7 +47,7 @@ SPEED.forEach(id => SK[id] || fails.push('speed missing ' + id));
 UNITS.forEach(u => CUR.skillsOf(u.id).length || fails.push('unit ' + u.id + ' has no skills'));
 // lessons: every unit has pages, every check marks its own answer right, and simulations agree
 let checks = 0;
-UNITS.forEach(u => {
+UNITS.concat([{ id: 'ob' }, { id: 'iv' }]).forEach(u => {
   const pages = LESSONS[u.id];
   if (!pages || pages.length < 5) return fails.push('lesson ' + u.id + ' missing or short');
   pages.forEach((pg, k) => {
