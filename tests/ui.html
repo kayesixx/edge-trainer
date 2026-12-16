@@ -13,7 +13,7 @@ f.onload = async () => {
     w.location.reload();
     return;
   }
-  w.addEventListener('error', e => errs.push(e.message));
+  w.addEventListener('error', e => errs.push(`${e.message} @ ${e.filename}:${e.lineno}`));
   async function waitFor(predicate, what, timeoutMs = 2000) {
     const deadline = Date.now() + timeoutMs;
     while (!predicate()) {
@@ -100,20 +100,38 @@ f.onload = async () => {
       if (r < 4) click('[data-act=mmnext]');
     }
     has('Game over', 'market game over'); click('[data-go=home]');
-    click('[data-go=ob]'); has('Orderbooks (Optiver)', 'ob intro'); click('[data-act=obprac]'); has('Buy for', 'ob board');
-    click('[data-act=obsub]'); has('Pick at least one trade', 'ob empty submit'); click('[data-act=obskip]'); has('Answer:', 'ob show answer'); click('[data-act=obnext]'); has('Practice · solved', 'ob next board');
-    click('[data-act=obquit]'); click('[data-act=obgo]'); has('Board 1/20', 'ob timed');
-    for (let k = 0; k < 20; k++) click('[data-act=obskip]'); has('boards', 'ob run end'); click('[data-go=home]');
-    click('[data-go=iv]'); has('Intervals (Optiver)', 'iv intro'); click('[data-act=ivprac]');
+    click('[data-go=ob]'); has('Orderbooks (Optiver)', 'ob intro'); click('[data-act=obprac]'); has('Asks', 'ob book display'); has('Bids', 'ob book display');
+    click('[data-act=obskip]'); has('Answer', 'ob practice answer'); click('[data-act=obnext]'); has('Practice', 'ob next question');
+    const obType = d.querySelector('.card .kicker').textContent.trim().toLowerCase(), obQuestion = d.querySelector('.card .q').innerText;
+    const obSides = [...d.querySelectorAll('.obbook > div')].map(side => [...side.querySelectorAll('div:not(.obhead)')].map(row => [...row.children].map(cell => Number(cell.innerText))));
+    const asks = obSides[0], bids = obSides[1]; let obResponse;
+    if (obType === 'top') obResponse = { answer: /best bid/.test(obQuestion) ? bids[0][0] : asks[0][0] };
+    else if (obType === 'spread') obResponse = { answer: asks[0][0] - bids[0][0] };
+    else if (obType === 'mid') obResponse = { answer: (asks[0][0] + bids[0][0]) / 2 };
+    else if (obType === 'limit') {
+      const match = obQuestion.match(/limit (buy|sell) order is added at (\d+)/), price = Number(match[2]);
+      obResponse = { answer: match[1] === 'buy' ? Math.max(bids[0][0], price) : Math.min(asks[0][0], price) };
+    } else {
+      const match = obQuestion.match(/market (buy|sell) order requests (\d+) units/), levels = match[1] === 'buy' ? asks : bids;
+      let remaining = Number(match[2]), total = 0, quantity = 0;
+      for (const [price, size] of levels) { const fill = Math.min(remaining, size); quantity += fill; total += fill * price; remaining -= fill; if (!remaining) break; }
+      obResponse = { quantity, averagePrice: total / quantity };
+    }
+    if (obResponse.quantity !== undefined) { d.getElementById('obquantity').value = obResponse.quantity; d.getElementById('obaverage').value = obResponse.averagePrice; }
+    else d.getElementById('obanswer').value = obResponse.answer;
+    d.getElementById('obf').requestSubmit(); await waitFor(() => d.querySelector('#obfb .fb')?.innerText.includes('Correct'), 'orderbook answer feedback'); has('Correct', 'ob answer check');
+    click('[data-act=obnext]'); click('[data-act=obquit]'); click('[data-act=obgo]'); has('Question 1/20', 'ob timed'); has('15:00', 'ob round timer');
+    for (let k = 0; k < 20; k++) click('[data-act=obskip]'); has('correct', 'ob run end'); has('accuracy', 'ob accuracy'); has('seconds per question', 'ob speed stats'); click('[data-go=home]');
+    click('[data-go=iv]'); has('Intervals (Optiver)', 'iv intro'); has('40 generated questions', 'iv format'); click('[data-act=ivprac]');
     d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; d.getElementById('ivf').requestSubmit(); await waitFor(() => d.querySelector('#ivfb')?.innerText.includes('True answer'), 'interval practice feedback'); has('True answer', 'iv practice feedback');
-    click('[data-act=ivnext]'); click('[data-act=ivquit]'); click('[data-act=ivgo]'); has('Question 1/18', 'iv timed');
-    for (let k = 0; k < 18; k++) {
+    click('[data-act=ivnext]'); click('[data-act=ivquit]'); click('[data-act=ivgo]'); has('Question 1/40', 'iv timed'); has('15:00', 'iv round timer');
+    for (let k = 0; k < 40; k++) {
       const form = d.getElementById('ivf');
-      d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; form.requestSubmit();
-      if (k < 17) await waitFor(() => !form.isConnected && d.getElementById('ivf'), 'interval question to advance');
+      d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '1000000'; form.requestSubmit();
+      if (k < 39) await waitFor(() => !form.isConnected && d.getElementById('ivf'), 'interval question to advance');
       else await waitFor(() => d.body.innerText.includes('Average'), 'interval run result');
     }
-    has('Average', 'iv run end'); click('[data-go=home]');
+    has('Average', 'iv run end'); has('Calibration', 'iv calibration'); has('100% hit rate vs 90% target', 'iv calibration target'); click('[data-go=home]');
     click('[data-go=nl]'); has('NumberLogic (Optiver)', 'numberlogic intro'); has('25-minute clock', 'numberlogic format'); click('[data-act=nlgo]'); has('Question 1/26', 'numberlogic timed start');
     if (d.querySelectorAll('[data-nlpick]').length !== 5) throw new Error('numberlogic does not show five options');
     click('[data-act=nlskip]'); has('Question 2/26', 'numberlogic skip');
@@ -158,13 +176,13 @@ f.onload = async () => {
     has('1/15 exact orders', 'likelihood score'); has('Skipped', 'likelihood skip');
     const review = d.querySelector('details.miss'); if (!review) throw new Error('likelihood review missing'); review.open = true;
     has('Correct order and probability', 'likelihood review probabilities');
-    click('[data-go=stats]'); has('Likelihood list 1/15', 'likelihood stats history'); click('[data-go=home]');
+    click('[data-go=stats]'); has('Likelihood list 1/15', 'likelihood stats history'); has('Orderbooks 0/20', 'orderbook stats history'); has('0% accuracy', 'orderbook accuracy history'); click('[data-go=home]');
     click('[data-go=plan]'); has('Plan to the SIG OA', 'plan'); click('[data-act=ptick]'); if (!d.querySelector('.day.done')) throw new Error('plan tick');
     click('[data-go="lesson:0"]'); has('Page', 'plan task opens lesson');
     click('[data-go="unit:0"]'); click('[data-go=home]'); click('[data-go=stats]'); has('Weakest skills', 'stats'); has('Mock OAs', 'stats sims'); has('quote error', 'stats market'); has('Beat the Odds', 'stats beat odds'); has('NumberLogic', 'stats numberlogic'); has('25 skipped', 'stats NumberLogic metadata');
     click('[data-go=home]');
     const st = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
-    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.iv.length === 1 && st.nl.length === 1 && st.nl[0].skipped === 25 && st.nl[0].right + st.nl[0].wrong === 1 && st.nl[0].net === st.nl[0].right - st.nl[0].wrong && st.bo.length === 1 && st.bo[0].answered === 15 && st.bo[0].timeout === 1 && st.bo[0].skipped === 13 && st.bo[0].score === st.bo[0].correct - st.bo[0].wrong && st.lk.length === 1 && st.lk[0].score === 1 && st.lk[0].of === 15)) throw new Error('state not saved');
+    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.ob[0].of === 20 && Number.isFinite(st.ob[0].accuracy) && st.ob[0].avgSeconds >= 0 && st.iv.length === 1 && st.iv[0].of === 40 && st.iv[0].hitRate === 1 && st.iv[0].target === 0.9 && st.nl.length === 1 && st.nl[0].skipped === 25 && st.nl[0].right + st.nl[0].wrong === 1 && st.nl[0].net === st.nl[0].right - st.nl[0].wrong && st.bo.length === 1 && st.bo[0].answered === 15 && st.bo[0].timeout === 1 && st.bo[0].skipped === 13 && st.bo[0].score === st.bo[0].correct - st.bo[0].wrong && st.lk.length === 1 && st.lk[0].score === 1 && st.lk[0].of === 15)) throw new Error('state not saved');
     log.push('ok state ' + Object.keys(st.sk).length + ' skills, xp ' + st.xp);
   } catch (e) { errs.push(e.message); }
   document.getElementById('out').textContent = (errs.length ? 'ERRORS\n' + errs.join('\n') + '\n' : '') + log.join('\n');

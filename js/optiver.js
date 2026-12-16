@@ -71,6 +71,100 @@
     return { ok: true, net, profit, msg: `Arbitrage: +${profit}.` };
   }
 
+  // ================================================================ ORDER BOOK Q&A
+  const obStats = book => {
+    const bids = book.bids.slice().sort((a, b) => b.price - a.price);
+    const asks = book.asks.slice().sort((a, b) => a.price - b.price);
+    const bestBid = bids[0]?.price ?? null, bestAsk = asks[0]?.price ?? null;
+    return { bestBid, bestAsk, spread: bestAsk - bestBid, mid: (bestAsk + bestBid) / 2 };
+  };
+  function obFill(book, side, requested) {
+    if (!['buy', 'sell'].includes(side) || !Number.isSafeInteger(requested) || requested < 0) throw new RangeError('Invalid market order.');
+    const levels = (side === 'buy' ? book.asks : book.bids).slice()
+      .sort((a, b) => side === 'buy' ? a.price - b.price : b.price - a.price);
+    let remaining = requested, total = 0;
+    const fills = [];
+    for (const level of levels) {
+      const quantity = Math.min(remaining, level.size);
+      if (quantity > 0) {
+        fills.push({ price: level.price, quantity });
+        total += level.price * quantity;
+        remaining -= quantity;
+      }
+      if (!remaining) break;
+    }
+    const quantity = requested - remaining;
+    return { requested, quantity, remaining, total, averagePrice: quantity ? total / quantity : null, fills };
+  }
+  function obAddLimit(book, side, price, size) {
+    if (!['buy', 'sell'].includes(side) || !Number.isFinite(price) || price <= 0 || !Number.isSafeInteger(size) || size <= 0) throw new RangeError('Invalid limit order.');
+    const next = { bids: book.bids.map(x => ({ ...x })), asks: book.asks.map(x => ({ ...x })) };
+    const levels = side === 'buy' ? next.bids : next.asks;
+    const level = levels.find(x => x.price === price);
+    if (level) level.size += size;
+    else levels.push({ price, size });
+    levels.sort((a, b) => side === 'buy' ? b.price - a.price : a.price - b.price);
+    return next;
+  }
+  function obBook() {
+    const center = ri(30, 90), gap = ri(2, 6);
+    return {
+      bids: Array.from({ length: 3 }, (_, i) => ({ price: center - gap - i * ri(1, 3), size: ri(1, 8) })),
+      asks: Array.from({ length: 3 }, (_, i) => ({ price: center + i * ri(1, 3), size: ri(1, 8) })),
+    };
+  }
+  const OB_TYPES = ['top', 'spread', 'mid', 'market', 'limit'];
+  function obMake(type) {
+    type = OB_TYPES.includes(type) ? type : pick(OB_TYPES);
+    const book = obBook(), stats = obStats(book);
+    let text, answer, expected, why, fields = ['answer'];
+    if (type === 'top') {
+      const side = pick(['bid', 'ask']);
+      text = `What is the best ${side} in this order book?`;
+      answer = side === 'bid' ? stats.bestBid : stats.bestAsk;
+      why = `The best ${side} is the ${side === 'bid' ? 'highest bid' : 'lowest ask'}: ${answer}.`;
+    } else if (type === 'spread') {
+      text = 'What is the bid–ask spread?';
+      answer = stats.spread;
+      why = `Spread = best ask − best bid = ${stats.bestAsk} − ${stats.bestBid} = ${answer}.`;
+    } else if (type === 'mid') {
+      text = 'What is the midpoint of the best bid and best ask?';
+      answer = stats.mid;
+      why = `Mid = (${stats.bestBid} + ${stats.bestAsk}) / 2 = ${answer}.`;
+    } else if (type === 'market') {
+      const side = pick(['buy', 'sell']), requested = ri(2, 16);
+      expected = obFill(book, side, requested);
+      fields = ['quantity', 'averagePrice'];
+      text = `A market ${side} order requests ${requested} units. How many fill, and at what average price?`;
+      answer = { quantity: expected.quantity, averagePrice: expected.averagePrice };
+      why = `${expected.fills.map(x => `${x.quantity} × ${x.price}`).join(' + ') || 'No units'}; ${expected.quantity} filled and ${expected.remaining} remain unfilled. Average fill price = ${expected.averagePrice === null ? '—' : expected.averagePrice}.`;
+    } else {
+      const side = pick(['buy', 'sell']);
+      const price = side === 'buy'
+        ? stats.bestBid + ri(-3, stats.spread - 1)
+        : stats.bestAsk - ri(1, stats.spread - 1);
+      const next = obStats(obAddLimit(book, side, price, ri(1, 8)));
+      const key = side === 'buy' ? 'bestBid' : 'bestAsk';
+      text = `A limit ${side} order is added at ${price}. What is the new best ${side === 'buy' ? 'bid' : 'ask'}?`;
+      answer = next[key];
+      why = `The best ${side} is now ${answer}; the new spread is ${next.spread}.`;
+    }
+    const ladder = levels => levels.slice().sort((a, b) => b.price - a.price)
+      .map(x => ({ price: x.price, size: x.size }));
+    return {
+      type, text, answer, why, fields,
+      book: { bids: ladder(book.bids), asks: book.asks.slice().sort((a, b) => a.price - b.price) },
+      expected,
+    };
+  }
+  function obScore(q, response) {
+    const close = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) < 1e-8;
+    return q.type === 'market'
+      ? close(Number(response.quantity), q.answer.quantity) && close(Number(response.averagePrice), q.answer.averagePrice)
+      : close(Number(response.answer), q.answer);
+  }
+  const obRun = n => Array.from({ length: n }, () => obMake());
+
   // ================================================================ INTERVALS
   const pct = x => Math.round(x * 10000) / 100;
   const C2 = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; };
@@ -154,6 +248,24 @@
       const ys = Array.from({ length: 10 }, (_, i) => Math.round(a + b * (i + 1) + (Math.random() - 0.5) * 2 * Math.abs(b)));
       return { text: `A noisy series is shown for t = 1 to 10. Estimate the underlying value at t = ${T}.`, vis: `<div class="ivnums">${ys.map((y, i) => `t${i + 1}: ${y}`).join('   ')}</div>`, truth: Math.round((a + b * T) * 100) / 100, why: `Underlying line: ${a} + ${b}·t. Fit by eye from the first and last few points, then extend.` };
     },
+    population() {
+      const households = ri(12000, 48000), sample = [2, 2, 2, 3, 3, 4], average = sample.reduce((a, b) => a + b, 0) / sample.length;
+      return { text: `A town has ${households.toLocaleString()} households. A sample suggests ${average.toFixed(1)} people per household. Estimate the population.`, truth: households * average, why: `${households.toLocaleString()} × ${average.toFixed(1)} = ${(households * average).toLocaleString()} people.` };
+    },
+    distance() {
+      const speed = ri(35, 95), hours = ri(1, 5), minutes = ri(5, 55);
+      const distance = speed * (hours + minutes / 60);
+      return { text: `A car travels at ${speed} km/h for ${hours} h ${minutes} min. Estimate the distance in km.`, truth: Math.round(distance * 100) / 100, why: `${speed} × (${hours} + ${minutes}/60) = ${distance.toFixed(2)} km.` };
+    },
+    dates() {
+      const start = Date.UTC(2026, ri(0, 10), ri(1, 28)), days = ri(12, 180), end = start + days * 86400000;
+      return { text: `How many days are between ${new Date(start).toISOString().slice(0, 10)} and ${new Date(end).toISOString().slice(0, 10)}?`, truth: days, why: `Subtract the dates: ${days} days.` };
+    },
+    quantities() {
+      const cases = ri(18, 75), units = ri(8, 24), damaged = ri(1, 8);
+      const total = cases * units - damaged;
+      return { text: `A shipment has ${cases} cases of ${units} items each. ${damaged} items are damaged. Estimate the usable quantity.`, truth: total, why: `${cases} × ${units} − ${damaged} = ${total} usable items.` };
+    },
   };
   const IV_KEYS = Object.keys(IV);
   const ivMake = k => Object.assign({ key: k }, IV[k || pick(IV_KEYS)]());
@@ -161,9 +273,10 @@
     if (!(Number.isFinite(lo) && Number.isFinite(hi)) || lo > hi || lo <= 0 || hi <= 0) return 0;
     return lo <= t && t <= hi ? lo / hi : 0;
   }
-  function ivRun(n) {
-    const keys = shuffle(IV_KEYS.concat(IV_KEYS)).slice(0, n);
-    return keys.map(k => ivMake(k));
+  function ivRun(n = 40) {
+    const keys = [];
+    while (keys.length < n) keys.push(...shuffle(IV_KEYS));
+    return keys.slice(0, n).map(k => ivMake(k));
   }
 
   // ================================================================ NUMBERLOGIC
@@ -421,5 +534,5 @@
   const likelihoodMake = key => LIKELIHOOD[key || pick(LIKELIHOOD_KEYS)]();
   const likelihoodRun = n => Array.from({ length: n }, (_, i) => likelihoodMake(LIKELIHOOD_KEYS[i % LIKELIHOOD_KEYS.length]));
 
-  g.OPT = { GOODS, board, check, IV, IV_KEYS, ivMake, ivScore, ivRun, NL_FAMILIES, numberLogicMake, numberLogicRun, numberLogicScore, boMake, boRun, LIKELIHOOD_KEYS, likelihoodMake, likelihoodRun };
+  g.OPT = { GOODS, board, check, obStats, obFill, obAddLimit, obMake, obScore, obRun, IV, IV_KEYS, ivMake, ivScore, ivRun, NL_FAMILIES, numberLogicMake, numberLogicRun, numberLogicScore, boMake, boRun, LIKELIHOOD_KEYS, likelihoodMake, likelihoodRun };
 })(window);

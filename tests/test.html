@@ -124,7 +124,33 @@ UNITS.forEach(u => {
     const one = b.sol.map((x, j) => j === b.sol.findIndex(y => y) ? x : 0);
     if (b.sol.filter(Boolean).length > 1 && OPT.check(b, one).ok) { fails.push('ob half trade accepted'); break; }
   }
+  const book = { bids: [{ price: 99, size: 5 }, { price: 98, size: 4 }], asks: [{ price: 101, size: 3 }, { price: 102, size: 4 }] };
+  const bookTop = OPT.obStats(book);
+  (bookTop.bestBid === 99 && bookTop.bestAsk === 101 && bookTop.spread === 2 && bookTop.mid === 100) || fails.push('orderbook best prices/spread/mid');
+  const buyTwo = OPT.obFill(book, 'buy', 2);
+  (buyTwo.quantity === 2 && buyTwo.remaining === 0 && buyTwo.averagePrice === 101) || fails.push('orderbook buy within one level');
+  const buyFive = OPT.obFill(book, 'buy', 5);
+  (buyFive.quantity === 5 && buyFive.fills[0].quantity === 3 && buyFive.fills[1].quantity === 2 && buyFive.averagePrice === 101.4) || fails.push('orderbook buy partial level');
+  const sellSix = OPT.obFill(book, 'sell', 6);
+  (sellSix.quantity === 6 && sellSix.fills[0].price === 99 && sellSix.averagePrice === 593 / 6) || fails.push('orderbook sell across levels');
+  const overfill = OPT.obFill(book, 'buy', 20);
+  (overfill.quantity === 7 && overfill.remaining === 13 && overfill.averagePrice === 711 / 7) || fails.push('orderbook partial market fill');
+  const improvedBid = OPT.obAddLimit(book, 'buy', 100, 2), improvedAsk = OPT.obAddLimit(book, 'sell', 100, 2);
+  (OPT.obStats(improvedBid).bestBid === 100 && OPT.obStats(improvedBid).spread === 1 && OPT.obStats(book).bestBid === 99) || fails.push('orderbook limit bid effect');
+  (OPT.obStats(improvedAsk).bestAsk === 100 && OPT.obStats(improvedAsk).spread === 1) || fails.push('orderbook limit ask effect');
+  const qFill = { type: 'market', answer: { quantity: 5, averagePrice: 101.4 } };
+  (OPT.obScore(qFill, qFill.answer) && !OPT.obScore(qFill, { quantity: 5, averagePrice: 101 })) || fails.push('orderbook market answer scoring');
+  for (const type of ['top', 'spread', 'mid', 'market', 'limit']) {
+    const q = OPT.obMake(type);
+    if (q.type !== type || !q.text || !q.why || q.book.bids.length !== 3 || q.book.asks.length !== 3) fails.push(`orderbook ${type} question generation`);
+    else if (type === 'market' ? !OPT.obScore(q, q.answer) : !OPT.obScore(q, { answer: q.answer })) fails.push(`orderbook ${type} answer scoring`);
+  }
+  const bookRun = OPT.obRun(50);
+  if (bookRun.length !== 50 || bookRun.some(q => !['top', 'spread', 'mid', 'market', 'limit'].includes(q.type))) fails.push('orderbook random run generation');
+  out.push('orderbook maths ok (best prices, spread, mid, partial fills, limit effects, scoring)');
   [[30, 60, 42, .5], [40, 50, 42, .8], [43, 50, 42, 0], [0, 50, 42, 0], [42, 42, 42, 1], [50, 40, 42, 0]].forEach(([l, h, t, w]) => Math.abs(OPT.ivScore(l, h, t) - w) < 1e-9 || fails.push(`ivScore ${l},${h},${t}`));
+  const ivRun = OPT.ivRun(40);
+  if (ivRun.length !== 40 || new Set(ivRun.map(q => q.key)).size !== OPT.IV_KEYS.length) fails.push('interval 40-question run or question-family coverage');
   let ivq = 0;
   for (const k of OPT.IV_KEYS) for (let i = 0; i < 300; i++) {
     const q = OPT.ivMake(k); ivq++;

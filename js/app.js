@@ -73,8 +73,8 @@
  <button class="mode" data-go="speed"><b>80 in 8</b><span>Mental maths sprint, 8 minutes, −1 for a wrong answer</span></button>
  <button class="mode" data-go="sim"><b>Mock OA</b><span>23 minutes · 10 sections · multiple choice</span></button>
  <button class="mode" data-go="market"><b>Market game</b><span>Quote a bid and ask on three dice. Don't get picked off</span></button>
- <button class="mode" data-go="ob"><b>Optiver: Orderbooks</b><span>Spot the arbitrage · 20 boards in 8 min</span></button>
- <button class="mode" data-go="iv"><b>Optiver: Intervals</b><span>Give a range · score = lower ÷ upper</span></button>
+ <button class="mode" data-go="ob"><b>Optiver: Orderbooks</b><span>Read the book · 20 questions, 15 min</span></button>
+ <button class="mode" data-go="iv"><b>Optiver: Intervals</b><span>Estimate 40 ranges · 15 min</span></button>
  <button class="mode" data-go="nl"><b>Optiver: NumberLogic</b><span>Number patterns · 26 questions, 25 min</span></button>
  <button class="mode" data-go="bo"><b>Optiver: Beat the Odds</b><span>Probability and EV · 15 questions, 90 s each</span></button>
  <button class="mode" data-go="lik"><b>Optiver: Likelihood list</b><span>Rank three outcomes · 15 questions, 90 s each</span></button>
@@ -415,7 +415,7 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
 <h3>80 in 8</h3>${sp.length ? `${spark(sp)}<p class="muted">Best ${Math.max(...sp)} · last ${sp[sp.length - 1]} · ${sp.length} runs. Aim for 40+, then 60+.</p>` : '<p class="muted">No runs yet.</p>'}
 <h3>Mock OAs</h3>${S.sims.length ? `<table class="sec">${S.sims.slice(-8).reverse().map(m => { const lo = m.per ? m.per.indexOf(Math.min(...m.per)) : -1; return `<tr><td>${niceDate(m.d)}</td><td><b>${m.score}/${m.of}</b></td><td class="muted">${lo >= 0 ? 'weakest: ' + esc(SECTIONS[lo][0]) : ''}</td></tr>`; }).join('')}</table>` : '<p class="muted">No mock OAs yet.</p>'}
 <h3>Market game</h3>${S.mm.length ? `<table class="sec">${S.mm.slice(-8).reverse().map(m => `<tr><td>${niceDate(m.d)}</td><td><b>${m.pnl >= 0 ? '+' : ''}${m.pnl}</b></td><td class="muted">quote error ${m.err}</td></tr>`).join('')}</table>` : '<p class="muted">No games yet.</p>'}
-<h3>Optiver drills</h3>${S.ob.length || S.iv.length || S.nl.length || S.bo.length || S.lk.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/20</b></td><td class="muted">${r.wrong} wrong submits</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}${S.nl.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td>${r.net === undefined ? `<td><b>NumberLogic ${r.score}/20</b></td><td class="muted">${r.misses} missed</td>` : `<td><b>NumberLogic ${r.net}/26</b></td><td class="muted">${r.right} right · ${r.wrong} wrong · ${r.skipped} skipped</td>`}</tr>`).join('')}${S.bo.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Beat the Odds ${r.score} points</b></td><td class="muted">+${r.correct} · −${r.wrong} · ${r.skipped || 0} skipped · ${r.timeout || 0} timed out</td></tr>`).join('')}${S.lk.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Likelihood list ${r.score}/${r.of}</b></td><td class="muted">${r.skipped} skipped</td></tr>`).join('')}</table>` : '<p class="muted">No Optiver drill runs yet.</p>'}
+<h3>Optiver drills</h3>${S.ob.length || S.iv.length || S.nl.length || S.bo.length || S.lk.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/${r.of || 20}</b></td><td class="muted">${r.accuracy === undefined ? `${r.wrong} wrong submits` : `${Math.round(r.accuracy * 100)}% accuracy · ${r.avgSeconds.toFixed(1)} s/question`}</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}${S.nl.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td>${r.net === undefined ? `<td><b>NumberLogic ${r.score}/20</b></td><td class="muted">${r.misses} missed</td>` : `<td><b>NumberLogic ${r.net}/26</b></td><td class="muted">${r.right} right · ${r.wrong} wrong · ${r.skipped} skipped</td>`}</tr>`).join('')}${S.bo.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Beat the Odds ${r.score} points</b></td><td class="muted">+${r.correct} · −${r.wrong} · ${r.skipped || 0} skipped · ${r.timeout || 0} timed out</td></tr>`).join('')}${S.lk.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Likelihood list ${r.score}/${r.of}</b></td><td class="muted">${r.skipped} skipped</td></tr>`).join('')}</table>` : '<p class="muted">No Optiver drill runs yet.</p>'}
 <h3>By unit</h3>${UNITS.map(u => `<details class="miss"><summary><b>${esc(u.name)}</b> <small>${S.passed[u.id] ? `boss ${S.passed[u.id]}/10 · ` : ''}mastery ${Math.round(mastery(u.id) * 100)}%</small></summary>
 <table class="sec">${skillsOf(u.id).map(id => { const k = S.sk[id]; return `<tr><td>${esc(SK[id].name)}</td><td>${k ? k.a : 0} done</td><td>${k ? pct(k.c / k.a) : '—'} all · ${pct(acc(id))} last 10</td></tr>`; }).join('')}</table></details>`).join('')}
 <h3>Backup</h3><p class="muted">Progress lives in this browser only. Download a backup to move it to another device or keep it safe.</p>
@@ -441,76 +441,75 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
   // ------------------------------------------------------------ Optiver: Orderbooks
   const OPT = window.OPT;
   let O = null;
-  const OB_N = 20, OB_SEC = 8 * 60, OB_PEN = 5;
-  const goodsHtml = c => c.map((q, k) => q ? `<span class="gd">${q}${OPT.GOODS[k]}</span>` : '').join('');
+  const OB_N = 20, OB_SEC = 15 * 60;
   function obIntro() {
     stopTimer(); O = null;
     const best = S.ob.length ? Math.max(...S.ob.map(r => r.score)) : null;
     app.innerHTML = `${back()}<div class="card"><h2>Orderbooks (Optiver)</h2>
-<p>Each board has cards. A card holds one good or a bundle, with a <b>Buy for</b> price (you pay that to buy it) and a <b>Sell for</b> price (you get that for selling it to the card).</p>
-<p><b>Your job:</b> pick quantities so that every good nets to zero (everything you sell, you also bought) and you finish in profit. <b>Any</b> profitable arbitrage scores; it doesn't have to be the biggest.</p>
-<ul><li><b>Straight cross:</b> the same goods sell on one card for more than they cost on another.</li>
-<li><b>Bundle vs parts:</b> a bundle is cheaper (or richer) than its parts bought or sold one by one.</li>
-<li><b>Ratios:</b> the same good in different lot sizes. Compare price per unit, then match the quantities.</li></ul>
-<p class="muted">Real test, as candidates report it: 20 boards in 8 minutes, a wrong submit costs 5 seconds, and you can skip.${best !== null ? ` Your best: ${best}/${OB_N}.` : ''}</p>
-<div class="actions"><button class="btn hot" data-act="obgo">Timed run: 20 boards, 8 min</button><button class="btn" data-act="obprac">Practice (untimed, with answers)</button></div></div>`;
+<p>Read the bids and asks, then answer questions about the best prices, spread, midpoint, market-order fills, and new limit orders.</p>
+<p><b>Market orders:</b> buys fill against asks from lowest to highest; sells fill against bids from highest to lowest. Large orders can fill only partially.</p>
+<p class="muted">Timed round: ${OB_N} questions in 15 minutes. Your result saves accuracy and average time per question.${best !== null ? ` Your best: ${best}/${OB_N}.` : ''}</p>
+<div class="actions"><button class="btn hot" data-act="obgo">Timed run: 20 questions, 15 min</button><button class="btn" data-act="obprac">Practice (untimed, with answers)</button></div></div>`;
   }
   function obStart(timed) {
-    O = { timed, i: 0, solved: 0, wrong: 0, skipped: 0, b: OPT.board(timed ? 1 : OPT_level()), q: [], msg: '', end: Date.now() + OB_SEC * 1000 };
-    O.q = O.b.cards.map(() => 0);
-    if (timed) { stopTimer(); tick = setInterval(obTick, 250); }
+    O = { timed, qs: timed ? OPT.obRun(OB_N) : [OPT.obMake()], i: 0, res: [], startedAt: Date.now(), questionAt: Date.now() };
     obShow();
-  }
-  function OPT_level() { return U.ri(1, 4); }
-  const obLevel = i => i < 6 ? 1 : i < 12 ? 2 : i < 16 ? 3 : 4;
-  function obTick() {
-    const left = Math.ceil((O.end - Date.now()) / 1000), el = $('#timer');
-    if (el) { el.textContent = clock(left); el.classList.toggle('low', left <= 60); }
-    if (left <= 0) { stopTimer(); obEnd(); }
+    if (timed) startTimer(OB_SEC, obEnd);
   }
   function obNext() {
     O.i++;
     if (O.timed && O.i >= OB_N) return obEnd();
-    O.b = OPT.board(O.timed ? obLevel(O.i) : OPT_level()); O.q = O.b.cards.map(() => 0); O.msg = ''; obShow();
+    if (!O.timed) { O.i = 0; O.qs = [OPT.obMake()]; }
+    O.questionAt = Date.now(); O.done = false; obShow();
   }
   function obShow() {
-    const b = O.b, r = OPT.check(b, O.q);
-    app.innerHTML = `<div class="qbar"><button class="back" data-act="obquit">✕</button><span>${O.timed ? `Board ${O.i + 1}/${OB_N} · solved ${O.solved}` : `Practice · solved ${O.solved}`}</span>${O.timed ? '<span id="timer" class="timer"></span>' : '<span></span>'}</div>
-<div class="obcards">${b.cards.map((c, i) => { const n = O.q[i]; return `<div class="obc ${n > 0 ? 'buy' : n < 0 ? 'sell' : ''}"><div class="obg">${goodsHtml(c.c)}</div>
-<div class="obp"><span>Buy for <b>${c.buy}</b></span><span>Sell for <b>${c.sell}</b></span></div>
-<div class="obq"><button class="btn sm" data-act="obm" data-i="${i}">−</button><span>${n > 0 ? 'buy ' + n : n < 0 ? 'sell ' + -n : '—'}</span><button class="btn sm" data-act="obp" data-i="${i}">+</button></div></div>`; }).join('')}</div>
-<p class="center muted">Net: ${OPT.GOODS.map((gd, k) => `${gd} ${r.net[k] > 0 ? '+' : ''}${r.net[k]}`).join(' · ')}</p>
-${O.msg ? `<div class="fb ${O.msgOk ? 'good' : 'bad'}">${O.msg}</div>` : ''}
-<div class="actions"><button class="btn hot" data-act="obsub">Submit</button><button class="btn" data-act="obreset">Reset</button><button class="btn" data-act="obskip">${O.timed ? 'Skip' : 'Show answer'}</button></div>`;
-    if (O.timed) obTick();
+    const q = O.qs[O.i], rows = levels => levels.map(x => `<div><span>${x.price}</span><span>${x.size}</span></div>`).join('');
+    app.innerHTML = `<div class="qbar"><button class="back" data-act="obquit">✕</button><span>${O.timed ? `Question ${O.i + 1}/${OB_N}` : 'Practice'}</span>${O.timed ? '<span id="timer" class="timer"></span>' : '<span></span>'}</div>
+<div class="obbook"><div><b>Asks</b><div class="obhead"><span>Price</span><span>Size</span></div>${rows(q.book.asks)}</div><div><b>Bids</b><div class="obhead"><span>Price</span><span>Size</span></div>${rows(q.book.bids)}</div></div>
+<div class="card"><p class="kicker">${esc(q.type)}</p><p class="q">${esc(q.text)}</p>
+<form id="obf" autocomplete="off">${q.type === 'market'
+      ? `<label>Filled quantity<input id="obquantity" inputmode="decimal" required></label><label>Average price<input id="obaverage" inputmode="decimal" required></label>`
+      : `<label>Answer<input id="obanswer" inputmode="decimal" required></label>`}<button class="btn hot">Submit</button></form>
+<div id="oberr" class="bad"></div><div id="obfb"></div>
+<div class="row"><button class="link" data-act="obskip">Skip</button></div></div>`;
   }
-  function obSubmit() {
-    const r = OPT.check(O.b, O.q);
-    if (r.ok) {
-      O.solved++; touchStreak();
-      if (O.timed) return obNext();
-      O.msgOk = true; O.msg = `${esc(r.msg)} <p class="muted">${esc(O.b.why)}</p><button class="btn hot" data-act="obnext">Next board</button>`;
-      O.locked = true; return obShow();
+  function obSubmit(skip = false) {
+    if (!O || O.done) return;
+    const q = O.qs[O.i];
+    const value = id => { const raw = $(id).value.trim(); return raw === '' ? NaN : Number(raw); };
+    const response = q.type === 'market'
+      ? { quantity: value('#obquantity'), averagePrice: value('#obaverage') }
+      : { answer: value('#obanswer') };
+    if (!skip && Object.values(response).some(x => !Number.isFinite(x))) { $('#oberr').textContent = 'Enter a number in every answer field.'; return; }
+    const correct = !skip && OPT.obScore(q, response);
+    O.done = true;
+    O.res.push({ q, response, correct, skipped: skip, elapsed: Date.now() - O.questionAt });
+    if (O.timed) {
+      if (correct) touchStreak();
+      return obNext();
     }
-    O.wrong++; O.msgOk = false; O.msg = esc(r.msg) + (O.timed ? ` (−${OB_PEN}s)` : '');
-    if (O.timed) O.end -= OB_PEN * 1000;
-    obShow();
-  }
-  function obSkip() {
-    if (O.timed) { O.skipped++; return obNext(); }
-    O.q = O.b.sol.slice(); O.msgOk = false; O.msg = `Answer: ${esc(O.b.why)} <button class="btn hot" data-act="obnext">Next board</button>`; obShow();
+    touchStreak(); save();
+    const answer = q.type === 'market'
+      ? `${q.answer.quantity} filled at average price ${q.answer.averagePrice}`
+      : q.answer;
+    $('#obfb').innerHTML = `<div class="fb ${correct ? 'good' : 'bad'}"><b>${correct ? 'Correct' : skip ? 'Answer' : 'Not quite'}</b>${correct ? '' : ` · answer: <b>${answer}</b>`}<p>${esc(q.why)}</p><button class="btn hot" data-act="obnext">Next question</button></div>`;
   }
   function obEnd() {
     stopTimer();
-    S.ob.push({ d: U.today(), score: O.solved, wrong: O.wrong }); S.xp += O.solved * 5; touchStreak(); save();
-    app.innerHTML = `${back()}<div class="card result"><h2>${O.solved}/${OB_N} boards</h2><p>${O.wrong} wrong submits (−${O.wrong * OB_PEN}s) · ${O.skipped} skipped</p>
-<p class="muted">Rule of thumb: scan for a straight cross first (same goods, Sell for on one card above Buy for on another), then bundles, then lot sizes. Skip anything that takes over 30 seconds.</p>
+    if (!O || O.finished) return;
+    O.finished = true;
+    const correct = O.res.filter(r => r.correct).length, wrong = O.res.filter(r => !r.correct && !r.skipped).length;
+    const skipped = O.res.filter(r => r.skipped).length, answered = O.res.length - skipped;
+    const seconds = Math.round((Date.now() - O.startedAt) / 1000), accuracy = answered ? correct / answered : 0;
+    S.ob.push({ d: U.today(), score: correct, of: OB_N, wrong, skipped, answered, accuracy, seconds, avgSeconds: O.res.length ? seconds / O.res.length : 0 });
+    S.xp += correct * 5; touchStreak(); save();
+    app.innerHTML = `${back()}<div class="card result"><h2>${correct}/${OB_N} correct</h2><p>${wrong} wrong · ${skipped} skipped · ${Math.round(accuracy * 100)}% accuracy</p><p>Average ${O.res.length ? (seconds / O.res.length).toFixed(1) : '—'} seconds per question.</p>
 <div class="actions"><button class="btn hot" data-act="obgo">Another run</button><button class="btn" data-act="obprac">Practice</button></div></div>`;
   }
 
   // ------------------------------------------------------------ Optiver: Intervals
   let I = null;
-  const IV_N = 18, IV_SEC = 45;
+  const IV_N = 40, IV_TARGET = 0.9, IV_SEC = 15 * 60;
   function ivIntro() {
     stopTimer(); I = null;
     const best = S.iv.length ? Math.max(...S.iv.map(r => r.score)) : null;
@@ -518,10 +517,14 @@ ${O.msg ? `<div class="fb ${O.msgOk ? 'good' : 'bad'}">${O.msg}</div>` : ''}
 <p>Each question asks for a number you can't compute exactly in time. Give a <b>lower</b> and an <b>upper</b> bound.</p>
 <p><b>Scoring:</b> if the true answer is inside your range, you score <b>lower ÷ upper</b>; if it's outside, 0. So [40, 50] around 42 scores 80%, [30, 60] scores 50%, and [43, 50] scores 0.</p>
 <ul><li>Missing scores nothing, so don't go razor-thin unless you're sure.</li><li>Get a quick point estimate first, then set the width by how sure you are.</li><li>A lower bound of 0 always scores 0.</li></ul>
-<p class="muted">Real test, as candidates report it: 18 questions, 45–60 seconds each (reports differ; this uses 45).${best !== null ? ` Your best average: ${best}%.` : ''}</p>
-<div class="actions"><button class="btn hot" data-act="ivgo">Timed run: 18 × 45 s</button><button class="btn" data-act="ivprac">Practice (untimed, feedback each time)</button></div></div>`;
+<p class="muted">Timed round: ${IV_N} generated questions in 15 minutes. The end-of-round calibration target is 90% of true values inside your ranges.${best !== null ? ` Your best average: ${best}%.` : ''}</p>
+<div class="actions"><button class="btn hot" data-act="ivgo">Timed run: 40 questions, 15 min</button><button class="btn" data-act="ivprac">Practice (untimed, feedback each time)</button></div></div>`;
   }
-  function ivStart(timed) { I = { timed, qs: timed ? OPT.ivRun(IV_N) : [OPT.ivMake()], i: 0, res: [] }; ivShow(); }
+  function ivStart(timed) {
+    I = { timed, qs: timed ? OPT.ivRun(IV_N) : [OPT.ivMake()], i: 0, res: [], startedAt: Date.now() };
+    ivShow();
+    if (timed) startTimer(IV_SEC, ivEnd);
+  }
   function ivShow() {
     const q = I.qs[I.i];
     app.innerHTML = `<div class="qbar"><button class="back" data-act="ivquit">✕</button><span>${I.timed ? `Question ${I.i + 1}/${IV_N}` : `Practice · ${I.res.length} done`}</span>${I.timed ? '<span id="timer" class="timer"></span>' : '<span></span>'}</div>
@@ -529,7 +532,6 @@ ${O.msg ? `<div class="fb ${O.msgOk ? 'good' : 'bad'}">${O.msg}</div>` : ''}
 <form id="ivf" autocomplete="off" class="quote"><label>Lower<input id="ivlo" inputmode="decimal"></label><label>Upper<input id="ivhi" inputmode="decimal"></label><button class="btn hot">Submit</button></form>
 <div id="iverr" class="bad"></div><div class="row"><button class="link" data-act="ivskip">Skip</button></div><div id="ivfb"></div></div>`;
     $('#ivlo').focus();
-    if (I.timed) startTimer(IV_SEC, () => ivSubmit(true));
   }
   function ivSubmit(timeout) {
     if (I.done) return;
@@ -537,15 +539,19 @@ ${O.msg ? `<div class="fb ${O.msgOk ? 'good' : 'bad'}">${O.msg}</div>` : ''}
     if (!timeout && Number.isFinite(lo) && Number.isFinite(hi) && lo > hi) { $('#iverr').textContent = 'Lower has to be at or below upper.'; return; }
     const sc = OPT.ivScore(lo, hi, q.truth);
     I.res.push({ q, lo, hi, sc });
-    if (I.timed) { stopTimer(); I.i++; return I.i >= IV_N ? ivEnd() : ivShow(); }
+    if (I.timed) { I.i++; return I.i >= IV_N ? ivEnd() : ivShow(); }
     I.done = true; touchStreak(); save();
     $('#ivfb').innerHTML = `<div class="fb ${sc > 0 ? 'good' : 'bad'}"><p>True answer <b>${q.truth}</b> · your range ${Number.isFinite(lo) ? lo : '—'} to ${Number.isFinite(hi) ? hi : '—'} · score <b>${Math.round(sc * 100)}%</b></p><p class="muted">${esc(q.why)}</p><button class="btn hot" data-act="ivnext">Next</button></div>`;
   }
   function ivEnd() {
     stopTimer();
+    if (!I || I.finished) return;
+    I.finished = true;
     const avg = Math.round(100 * I.res.reduce((a, r) => a + r.sc, 0) / I.res.length), miss = I.res.filter(r => r.sc === 0).length;
-    S.iv.push({ d: U.today(), score: avg, miss }); S.xp += Math.round(avg / 2); touchStreak(); save();
+    const hits = I.res.filter(r => r.sc > 0).length, hitRate = I.res.length ? hits / I.res.length : 0;
+    S.iv.push({ d: U.today(), score: avg, miss, hits, of: I.res.length, hitRate, target: IV_TARGET }); S.xp += Math.round(avg / 2); touchStreak(); save();
     app.innerHTML = `${back()}<div class="card result"><h2>Average ${avg}%</h2><p>${miss} of ${I.res.length} missed or skipped (scored 0).</p>
+<p><b>Calibration:</b> ${Math.round(hitRate * 100)}% hit rate vs ${Math.round(IV_TARGET * 100)}% target (${Math.round((hitRate - IV_TARGET) * 100)} percentage points).</p>
 <p class="muted">${miss > 5 ? 'Too many misses: widen your ranges. A sure 60% beats a risky 0.' : avg < 50 ? 'You are mostly inside, so tighten your ranges around a better point estimate.' : 'Good balance. Work on sharper point estimates to tighten further.'}</p>
 <div class="actions"><button class="btn hot" data-act="ivgo">Another run</button><button class="btn" data-act="ivprac">Practice</button></div></div>
 ${I.res.map((r, j) => `<details class="miss"><summary>${j + 1}. ${Math.round(r.sc * 100)}% · ${esc(r.q.text.slice(0, 70))}${r.q.text.length > 70 ? '…' : ''}</summary><p>True <b>${r.q.truth}</b> · you said ${Number.isFinite(r.lo) ? r.lo : '—'} to ${Number.isFinite(r.hi) ? r.hi : '—'}</p><p class="muted">${esc(r.q.why)}</p></details>`).join('')}`;
@@ -764,12 +770,9 @@ ${L.res.map((r, j) => {
     else if (act === 'ptick') { const d = t.dataset.d; if (S.plan[d]) delete S.plan[d]; else { S.plan[d] = true; S.xp += 10; touchStreak(); } save(); plan(); }
     else if (act === 'obgo') obStart(true);
     else if (act === 'obprac') obStart(false);
-    else if (act === 'obp' || act === 'obm') { if (O.locked) return; const i = +t.dataset.i; O.q[i] = Math.max(-9, Math.min(9, O.q[i] + (act === 'obp' ? 1 : -1))); O.msg = ''; obShow(); }
-    else if (act === 'obsub') { if (!O.locked) obSubmit(); }
-    else if (act === 'obreset') { if (!O.locked) { O.q = O.b.cards.map(() => 0); O.msg = ''; obShow(); } }
-    else if (act === 'obskip') { if (!O.locked) { if (!O.timed) O.locked = true; obSkip(); } }
-    else if (act === 'obnext') { O.locked = false; obNext(); }
-    else if (act === 'obquit') { stopTimer(); O && O.timed && O.i > 0 ? obEnd() : obIntro(); }
+    else if (act === 'obskip') obSubmit(true);
+    else if (act === 'obnext') obNext();
+    else if (act === 'obquit') { stopTimer(); O && O.timed && O.res.length ? obEnd() : obIntro(); }
     else if (act === 'ivgo') ivStart(true);
     else if (act === 'ivprac') ivStart(false);
     else if (act === 'ivskip') { if (I.timed || !I.done) ivSubmit(true); }
@@ -797,6 +800,7 @@ ${L.res.map((r, j) => {
   document.addEventListener('submit', e => {
     e.preventDefault();
     if (e.target.id === 'mmf') return marketQuote();
+    if (e.target.id === 'obf') return obSubmit();
     if (e.target.id === 'ivf') return ivSubmit(false);
     if (e.target.id === 'nlf') return nlSubmit(false);
     if (e.target.id === 'lf') { const v = $('#lans').value; if (v.trim() !== '') lessonAnswer(v); return; }
