@@ -14,8 +14,8 @@
   // ------------------------------------------------------------ state
   let S = load();
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.les = s.les || {}; s.mm = s.mm || []; s.plan = s.plan || {}; s.ob = s.ob || []; s.iv = s.iv || []; s.nl = s.nl || []; s.bo = s.bo || []; s.lk = s.lk || []; return s; } } catch (e) { /* fresh start */ }
-    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false, les: {}, mm: [], plan: {}, ob: [], iv: [], nl: [], bo: [], lk: [] };
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.les = s.les || {}; s.mm = s.mm || []; s.plan = s.plan || {}; s.ob = s.ob || []; s.iv = s.iv || []; s.nl = s.nl || []; s.bo = s.bo || []; s.lk = s.lk || []; s.sig = s.sig || []; return s; } } catch (e) { /* fresh start */ }
+    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false, les: {}, mm: [], plan: {}, ob: [], iv: [], nl: [], bo: [], lk: [], sig: [] };
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
   function touchStreak() {
@@ -78,6 +78,8 @@
  <button class="mode" data-go="nl"><b>Optiver: NumberLogic</b><span>Number patterns · 26 questions, 25 min</span></button>
  <button class="mode" data-go="bo"><b>Optiver: Beat the Odds</b><span>Probability and EV · 15 questions, 90 s each</span></button>
  <button class="mode" data-go="lik"><b>Optiver: Likelihood list</b><span>Rank three outcomes · 15 questions, 90 s each</span></button>
+ <h3 class="mode-heading">SIG probability drills</h3>
+ <button class="mode" data-go="sig"><b>SIG Probability Drill Pack</b><span>Five topics · 10 questions, 90 seconds each</span></button>
  <button class="mode" data-go="plan"><b>Plan to the OA</b><span>${esc(planToday().label)}</span></button>
  <button class="mode" data-go="stats"><b>Stats</b><span>Accuracy by skill, history, backup</span></button>
 </div>
@@ -407,6 +409,12 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
     stopTimer();
     const all = Object.values(S.sk), att = all.reduce((a, k) => a + k.a, 0), cor = all.reduce((a, k) => a + k.c, 0);
     const weak = Object.keys(S.sk).filter(id => SK[id] && S.sk[id].r.length >= 3).sort((a, b) => acc(a) - acc(b)).slice(0, 5);
+    const sigTopics = SIG.TOPICS.map(topic => {
+      const attempts = S.sig.reduce((n, r) => n + (r.topics[topic]?.total || 0), 0);
+      const correct = S.sig.reduce((n, r) => n + (r.topics[topic]?.right || 0), 0);
+      return { topic, attempts, correct, accuracy: attempts ? correct / attempts : null };
+    }).filter(t => t.attempts);
+    const weakSig = sigTopics.slice().sort((a, b) => a.accuracy - b.accuracy)[0];
     const sp = S.speed.map(s => s.score), r = rank();
     app.innerHTML = `${back()}<h2>Stats</h2>
 <div class="stats"><div><b>${att}</b><span>questions answered</span></div><div><b>${att ? pct(cor / att) : '—'}</b><span>overall accuracy</span></div>
@@ -416,6 +424,7 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
 <h3>Mock OAs</h3>${S.sims.length ? `<table class="sec">${S.sims.slice(-8).reverse().map(m => { const lo = m.per ? m.per.indexOf(Math.min(...m.per)) : -1; return `<tr><td>${niceDate(m.d)}</td><td><b>${m.score}/${m.of}</b></td><td class="muted">${lo >= 0 ? 'weakest: ' + esc(SECTIONS[lo][0]) : ''}</td></tr>`; }).join('')}</table>` : '<p class="muted">No mock OAs yet.</p>'}
 <h3>Market game</h3>${S.mm.length ? `<table class="sec">${S.mm.slice(-8).reverse().map(m => `<tr><td>${niceDate(m.d)}</td><td><b>${m.pnl >= 0 ? '+' : ''}${m.pnl}</b></td><td class="muted">quote error ${m.err}</td></tr>`).join('')}</table>` : '<p class="muted">No games yet.</p>'}
 <h3>Optiver drills</h3>${S.ob.length || S.iv.length || S.nl.length || S.bo.length || S.lk.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/20</b></td><td class="muted">${r.wrong} wrong submits</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}${S.nl.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td>${r.net === undefined ? `<td><b>NumberLogic ${r.score}/20</b></td><td class="muted">${r.misses} missed</td>` : `<td><b>NumberLogic ${r.net}/26</b></td><td class="muted">${r.right} right · ${r.wrong} wrong · ${r.skipped} skipped</td>`}</tr>`).join('')}${S.bo.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Beat the Odds ${r.score} points</b></td><td class="muted">+${r.correct} · −${r.wrong} · ${r.skipped || 0} skipped · ${r.timeout || 0} timed out</td></tr>`).join('')}${S.lk.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Likelihood list ${r.score}/${r.of}</b></td><td class="muted">${r.skipped} skipped</td></tr>`).join('')}</table>` : '<p class="muted">No Optiver drill runs yet.</p>'}
+<h3>SIG probability</h3>${sigTopics.length ? `<p>${weakSig ? `Weakest topic: <b>${esc(weakSig.topic)}</b> (${pct(weakSig.accuracy)} across ${weakSig.attempts} questions).` : ''}</p><table class="sec">${sigTopics.map(t => `<tr><td>${esc(t.topic)}</td><td><b>${pct(t.accuracy)}</b></td><td class="muted">${t.correct}/${t.attempts}</td></tr>`).join('')}</table><p class="muted">${S.sig.length} runs recorded.</p>` : '<p class="muted">No SIG probability runs yet.</p>'}
 <h3>By unit</h3>${UNITS.map(u => `<details class="miss"><summary><b>${esc(u.name)}</b> <small>${S.passed[u.id] ? `boss ${S.passed[u.id]}/10 · ` : ''}mastery ${Math.round(mastery(u.id) * 100)}%</small></summary>
 <table class="sec">${skillsOf(u.id).map(id => { const k = S.sk[id]; return `<tr><td>${esc(SK[id].name)}</td><td>${k ? k.a : 0} done</td><td>${k ? pct(k.c / k.a) : '—'} all · ${pct(acc(id))} last 10</td></tr>`; }).join('')}</table></details>`).join('')}
 <h3>Backup</h3><p class="muted">Progress lives in this browser only. Download a backup to move it to another device or keep it safe.</p>
@@ -658,6 +667,61 @@ ${B.res.map((r, j) => {
     }).join('')}`;
   }
 
+  // ------------------------------------------------------------ SIG probability drills
+  let SG = null;
+  const SIG_N = 10, SIG_SEC = 90;
+  function sigIntro() {
+    stopTimer(); SG = null;
+    const best = S.sig.length ? Math.max(...S.sig.map(r => r.right)) : null;
+    app.innerHTML = `${back()}<div class="card"><h2>SIG Probability Drill Pack</h2>
+<p>Practise conditional probability, Bayes’ theorem, expected value, dice and cards, and counting. Every question has an exact answer and a worked solution.</p>
+<p>Each run selects <b>10 questions</b>, two from each topic, with <b>90 seconds per question</b>. Enter a number, decimal, or fraction.</p>
+${best !== null ? `<p class="muted">Best run: ${best}/${SIG_N} correct.</p>` : ''}
+<div class="actions"><button class="btn hot" data-act="siggo">Start drill</button></div></div>`;
+  }
+  function sigStart() { SG = { qs: SIG.run(), i: 0, res: [] }; sigShow(); }
+  function sigShow() {
+    const q = SG.qs[SG.i];
+    app.innerHTML = `<div class="qbar"><button class="back" data-act="sigquit">✕</button><span>Question ${SG.i + 1}/${SIG_N} · ${esc(q.topic)}</span><span id="timer" class="timer"></span></div>
+<div class="prog"><i style="width:${100 * SG.i / SIG_N}%"></i></div><div class="card">
+<p class="q" id="sigq">${esc(q.text)}</p><form id="sigf" data-question="${q.id}" autocomplete="off"><input id="sigans" inputmode="text" placeholder="e.g. 3/8 or 0.375" autofocus><button class="btn hot">Submit</button></form>
+<div class="row"><button class="link" data-act="sigSkip">Skip</button></div><div id="sigfb"></div></div>`;
+    $('#sigans').focus();
+    startTimer(SIG_SEC, () => sigAnswer('', 'timeout'));
+  }
+  function sigAnswer(input, status = 'submit') {
+    if (!SG || SG.done) return;
+    SG.done = true; stopTimer();
+    const q = SG.qs[SG.i], correct = status === 'submit' && U.check(q, input);
+    SG.res.push({ q, correct, status, given: input });
+    const answer = U.fmt(q.ans, q.ans instanceof U.Frac ? 'frac' : 'num', true);
+    const given = status === 'timeout' ? 'Timed out' : status === 'skip' ? 'Skipped' : esc(input);
+    $('#sigfb').innerHTML = `<div class="fb ${correct ? 'good' : 'bad'}"><b>${correct ? 'Correct' : 'Answer'}</b><p>Your answer: ${given} · true answer: <b>${esc(answer)}</b></p><p class="muted">${esc(q.why)}</p><button class="btn hot" data-act="sigNext">Next question</button></div>`;
+  }
+  function sigNext() {
+    SG.i++;
+    if (SG.i >= SG.qs.length) return sigEnd();
+    SG.done = false; sigShow();
+  }
+  function sigEnd() {
+    stopTimer();
+    const topics = {};
+    for (const topic of SIG.TOPICS) {
+      const rows = SG.res.filter(r => r.q.topic === topic);
+      topics[topic] = { right: rows.filter(r => r.correct).length, total: rows.length };
+    }
+    const right = SG.res.filter(r => r.correct).length;
+    const wrong = SG.res.filter(r => r.status === 'submit' && !r.correct).length;
+    const skipped = SG.res.filter(r => r.status !== 'submit').length;
+    S.sig.push({ d: U.today(), right, wrong, skipped, topics });
+    S.xp += right * 5; if (SG.res.length) touchStreak(); save();
+    app.innerHTML = `${back()}<div class="card result"><h2>${right}/${SG.res.length} correct</h2><p>${wrong} wrong · ${skipped} skipped or timed out.</p>
+<table class="sec">${SIG.TOPICS.map(topic => `<tr><td>${esc(topic)}</td><td><b>${topics[topic].right}/${topics[topic].total}</b></td></tr>`).join('')}</table>
+<div class="actions"><button class="btn hot" data-act="siggo">Another run</button><button class="btn" data-go="stats">Stats</button></div></div>
+${SG.res.map((r, i) => `<details class="miss"><summary>${i + 1}. ${r.correct ? 'Correct ✓' : r.status === 'submit' ? 'Incorrect' : r.status === 'timeout' ? 'Timed out' : 'Skipped'} · ${esc(r.q.topic)}</summary>
+<p><b>${esc(r.q.text)}</b></p><p>Answer: <b>${esc(U.fmt(r.q.ans, r.q.ans instanceof U.Frac ? 'frac' : 'num', true))}</b></p><p class="muted">${esc(r.q.why)}</p></details>`).join('')}`;
+  }
+
   // ------------------------------------------------------------ Optiver: Likelihood list
   let L = null;
   const LIK_N = 15, LIK_SEC = 90;
@@ -729,7 +793,7 @@ ${L.res.map((r, j) => {
   function go(where) {
     if (!where) return;
     const [v, a] = where.split(':');
-    ({ home, unit: () => unit(+a), lesson: () => lesson(+a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, plan, stats }[v] || home)();
+    ({ home, unit: () => unit(+a), lesson: () => lesson(+a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, sig: sigIntro, plan, stats }[v] || home)();
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-go]'); if (!t) return;
@@ -790,8 +854,12 @@ ${L.res.map((r, j) => {
     else if (act === 'likskip') likelihoodSubmit(true);
     else if (act === 'likquit') likelihoodQuit();
     else if (act === 'likagain') likelihoodStart();
+    else if (act === 'siggo') sigStart();
+    else if (act === 'sigNext') sigNext();
+    else if (act === 'sigSkip') sigAnswer('', 'skip');
+    else if (act === 'sigquit') { stopTimer(); SG && SG.res.length ? sigEnd() : sigIntro(); }
     else if (act === 'backup') backup();
-    else if (act === 'rconfirm') { S = PENDING; S.nl = S.nl || []; S.bo = S.bo || []; S.lk = S.lk || []; PENDING = null; save(); stats(); $('#rmsg') && ($('#rmsg').innerHTML = '<div class="fb good">Backup restored.</div>'); }
+    else if (act === 'rconfirm') { S = PENDING; S.nl = S.nl || []; S.bo = S.bo || []; S.lk = S.lk || []; S.sig = S.sig || []; PENDING = null; save(); stats(); $('#rmsg') && ($('#rmsg').innerHTML = '<div class="fb good">Backup restored.</div>'); }
     else if (act === 'rcancel') { PENDING = null; $('#rmsg').innerHTML = ''; }
   });
   document.addEventListener('submit', e => {
@@ -799,6 +867,7 @@ ${L.res.map((r, j) => {
     if (e.target.id === 'mmf') return marketQuote();
     if (e.target.id === 'ivf') return ivSubmit(false);
     if (e.target.id === 'nlf') return nlSubmit(false);
+    if (e.target.id === 'sigf') return sigAnswer($('#sigans').value);
     if (e.target.id === 'lf') { const v = $('#lans').value; if (v.trim() !== '') lessonAnswer(v); return; }
     const v = $('#ans').value; if (v.trim() === '') return; answer(v);
   });

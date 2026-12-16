@@ -159,12 +159,26 @@ f.onload = async () => {
     const review = d.querySelector('details.miss'); if (!review) throw new Error('likelihood review missing'); review.open = true;
     has('Correct order and probability', 'likelihood review probabilities');
     click('[data-go=stats]'); has('Likelihood list 1/15', 'likelihood stats history'); click('[data-go=home]');
+    click('[data-go=sig]'); has('SIG Probability Drill Pack', 'SIG intro'); click('[data-act=siggo]'); has('Question 1/10', 'SIG timed run'); has('1:30', 'SIG question timer');
+    for (let k = 0; k < 10; k++) {
+      const form = d.getElementById('sigf'), qid = +form.dataset.question, q = w.SIG.questions.find(x => x.id === qid);
+      if (!q) throw new Error('SIG run question is missing from the bank');
+      if (k === 1) click('[data-act=sigSkip]');
+      else {
+        d.getElementById('sigans').value = k === 0 ? String(w.U.val(q.ans) + 100) : w.U.fmt(q.ans, q.ans instanceof w.U.Frac ? 'frac' : 'num');
+        form.requestSubmit();
+      }
+      await waitFor(() => d.querySelector('#sigfb .fb'), 'SIG worked solution');
+      has('true answer', `SIG answer ${k + 1}`);
+      click('[data-act=sigNext]');
+    }
+    has('8/10 correct', 'SIG run score'); click('[data-go=stats]'); has('SIG probability', 'SIG topic stats'); has('Weakest topic:', 'SIG weakest topic'); click('[data-go=home]');
     click('[data-go=plan]'); has('Plan to the SIG OA', 'plan'); click('[data-act=ptick]'); if (!d.querySelector('.day.done')) throw new Error('plan tick');
     click('[data-go="lesson:0"]'); has('Page', 'plan task opens lesson');
     click('[data-go="unit:0"]'); click('[data-go=home]'); click('[data-go=stats]'); has('Weakest skills', 'stats'); has('Mock OAs', 'stats sims'); has('quote error', 'stats market'); has('Beat the Odds', 'stats beat odds'); has('NumberLogic', 'stats numberlogic'); has('25 skipped', 'stats NumberLogic metadata');
     click('[data-go=home]');
     const st = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
-    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.iv.length === 1 && st.nl.length === 1 && st.nl[0].skipped === 25 && st.nl[0].right + st.nl[0].wrong === 1 && st.nl[0].net === st.nl[0].right - st.nl[0].wrong && st.bo.length === 1 && st.bo[0].answered === 15 && st.bo[0].timeout === 1 && st.bo[0].skipped === 13 && st.bo[0].score === st.bo[0].correct - st.bo[0].wrong && st.lk.length === 1 && st.lk[0].score === 1 && st.lk[0].of === 15)) throw new Error('state not saved');
+    if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.iv.length === 1 && st.nl.length === 1 && st.nl[0].skipped === 25 && st.nl[0].right + st.nl[0].wrong === 1 && st.nl[0].net === st.nl[0].right - st.nl[0].wrong && st.bo.length === 1 && st.bo[0].answered === 15 && st.bo[0].timeout === 1 && st.bo[0].skipped === 13 && st.bo[0].score === st.bo[0].correct - st.bo[0].wrong && st.lk.length === 1 && st.lk[0].score === 1 && st.lk[0].of === 15 && st.sig.length === 1 && st.sig[0].right === 8 && st.sig[0].wrong === 1 && st.sig[0].skipped === 1 && Object.values(st.sig[0].topics).every(x => x.total === 2))) throw new Error('state not saved');
     log.push('ok state ' + Object.keys(st.sk).length + ' skills, xp ' + st.xp);
   } catch (e) { errs.push(e.message); }
   document.getElementById('out').textContent = (errs.length ? 'ERRORS\n' + errs.join('\n') + '\n' : '') + log.join('\n');
