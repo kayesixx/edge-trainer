@@ -14,8 +14,8 @@
   // ------------------------------------------------------------ state
   let S = load();
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.les = s.les || {}; s.mm = s.mm || []; s.plan = s.plan || {}; s.ob = s.ob || []; s.iv = s.iv || []; s.nl = s.nl || []; s.bo = s.bo || []; return s; } } catch (e) { /* fresh start */ }
-    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false, les: {}, mm: [], plan: {}, ob: [], iv: [], nl: [], bo: [] };
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.les = s.les || {}; s.mm = s.mm || []; s.plan = s.plan || {}; s.ob = s.ob || []; s.iv = s.iv || []; s.nl = s.nl || []; s.bo = s.bo || []; s.lk = s.lk || []; return s; } } catch (e) { /* fresh start */ }
+    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false, les: {}, mm: [], plan: {}, ob: [], iv: [], nl: [], bo: [], lk: [] };
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
   function touchStreak() {
@@ -75,8 +75,9 @@
  <button class="mode" data-go="market"><b>Market game</b><span>Quote a bid and ask on three dice. Don't get picked off</span></button>
  <button class="mode" data-go="ob"><b>Optiver: Orderbooks</b><span>Spot the arbitrage · 20 boards in 8 min</span></button>
  <button class="mode" data-go="iv"><b>Optiver: Intervals</b><span>Give a range · score = lower ÷ upper</span></button>
- <button class="mode" data-go="nl"><b>Optiver: NumberLogic</b><span>Number patterns · 20 questions, 30 s each</span></button>
+ <button class="mode" data-go="nl"><b>Optiver: NumberLogic</b><span>Number patterns · 26 questions, 25 min</span></button>
  <button class="mode" data-go="bo"><b>Optiver: Beat the Odds</b><span>Probability and EV · 15 questions, 90 s each</span></button>
+ <button class="mode" data-go="lik"><b>Optiver: Likelihood list</b><span>Rank three outcomes · 15 questions, 90 s each</span></button>
  <button class="mode" data-go="plan"><b>Plan to the OA</b><span>${esc(planToday().label)}</span></button>
  <button class="mode" data-go="stats"><b>Stats</b><span>Accuracy by skill, history, backup</span></button>
 </div>
@@ -414,7 +415,7 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
 <h3>80 in 8</h3>${sp.length ? `${spark(sp)}<p class="muted">Best ${Math.max(...sp)} · last ${sp[sp.length - 1]} · ${sp.length} runs. Aim for 40+, then 60+.</p>` : '<p class="muted">No runs yet.</p>'}
 <h3>Mock OAs</h3>${S.sims.length ? `<table class="sec">${S.sims.slice(-8).reverse().map(m => { const lo = m.per ? m.per.indexOf(Math.min(...m.per)) : -1; return `<tr><td>${niceDate(m.d)}</td><td><b>${m.score}/${m.of}</b></td><td class="muted">${lo >= 0 ? 'weakest: ' + esc(SECTIONS[lo][0]) : ''}</td></tr>`; }).join('')}</table>` : '<p class="muted">No mock OAs yet.</p>'}
 <h3>Market game</h3>${S.mm.length ? `<table class="sec">${S.mm.slice(-8).reverse().map(m => `<tr><td>${niceDate(m.d)}</td><td><b>${m.pnl >= 0 ? '+' : ''}${m.pnl}</b></td><td class="muted">quote error ${m.err}</td></tr>`).join('')}</table>` : '<p class="muted">No games yet.</p>'}
-<h3>Optiver drills</h3>${S.ob.length || S.iv.length || S.nl.length || S.bo.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/20</b></td><td class="muted">${r.wrong} wrong submits</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}${S.nl.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td>${r.net === undefined ? `<td><b>NumberLogic ${r.score}/20</b></td><td class="muted">${r.misses} missed</td>` : `<td><b>NumberLogic ${r.net}/26</b></td><td class="muted">${r.right} right · ${r.wrong} wrong · ${r.skipped} skipped</td>`}</tr>`).join('')}${S.bo.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Beat the Odds ${r.score} points</b></td><td class="muted">+${r.correct} · −${r.wrong} · ${r.skipped || 0} skipped · ${r.timeout || 0} timed out</td></tr>`).join('')}</table>` : '<p class="muted">No Optiver drill runs yet.</p>'}
+<h3>Optiver drills</h3>${S.ob.length || S.iv.length || S.nl.length || S.bo.length || S.lk.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/20</b></td><td class="muted">${r.wrong} wrong submits</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}${S.nl.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td>${r.net === undefined ? `<td><b>NumberLogic ${r.score}/20</b></td><td class="muted">${r.misses} missed</td>` : `<td><b>NumberLogic ${r.net}/26</b></td><td class="muted">${r.right} right · ${r.wrong} wrong · ${r.skipped} skipped</td>`}</tr>`).join('')}${S.bo.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Beat the Odds ${r.score} points</b></td><td class="muted">+${r.correct} · −${r.wrong} · ${r.skipped || 0} skipped · ${r.timeout || 0} timed out</td></tr>`).join('')}${S.lk.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Likelihood list ${r.score}/${r.of}</b></td><td class="muted">${r.skipped} skipped</td></tr>`).join('')}</table>` : '<p class="muted">No Optiver drill runs yet.</p>'}
 <h3>By unit</h3>${UNITS.map(u => `<details class="miss"><summary><b>${esc(u.name)}</b> <small>${S.passed[u.id] ? `boss ${S.passed[u.id]}/10 · ` : ''}mastery ${Math.round(mastery(u.id) * 100)}%</small></summary>
 <table class="sec">${skillsOf(u.id).map(id => { const k = S.sk[id]; return `<tr><td>${esc(SK[id].name)}</td><td>${k ? k.a : 0} done</td><td>${k ? pct(k.c / k.a) : '—'} all · ${pct(acc(id))} last 10</td></tr>`; }).join('')}</table></details>`).join('')}
 <h3>Backup</h3><p class="muted">Progress lives in this browser only. Download a backup to move it to another device or keep it safe.</p>
@@ -657,6 +658,73 @@ ${B.res.map((r, j) => {
     }).join('')}`;
   }
 
+  // ------------------------------------------------------------ Optiver: Likelihood list
+  let L = null;
+  const LIK_N = 15, LIK_SEC = 90;
+  function likelihoodIntro() {
+    stopTimer(); L = null;
+    const best = S.lk.length ? Math.max(...S.lk.map(r => r.score / r.of * 100)) : null;
+    app.innerHTML = `${back()}<div class="card"><h2>Likelihood list (Optiver)</h2>
+<p>Each question gives a scenario and three possible outcomes. Tap them in order from <b>most</b> to <b>least likely</b>.</p>
+<p><b>Scoring:</b> one point for the exact order only. There are no deductions for a wrong or skipped question.</p>
+<p class="muted">Candidates report about 15 questions with 90 seconds each. Optiver has not confirmed this format.${best !== null ? ` Your best score: ${Math.round(best)}%.` : ''}</p>
+<div class="actions"><button class="btn hot" data-act="likgo">Start run: 15 × 90 s</button></div></div>`;
+  }
+  function likelihoodStart() {
+    L = { qs: OPT.likelihoodRun(LIK_N), i: 0, order: [], res: [] };
+    likelihoodShow();
+  }
+  function likelihoodShow() {
+    const q = L.qs[L.i];
+    if (!L.deadline) L.deadline = Date.now() + LIK_SEC * 1000;
+    app.innerHTML = `<div class="qbar"><button class="back" data-act="likquit">✕</button><span>Question ${L.i + 1}/${LIK_N} · score ${L.res.filter(r => r.ok).length}</span><span id="timer" class="timer"></span></div>
+<div class="card"><p class="q">${esc(q.text)}</p>${q.vis || ''}
+<p class="muted">Tap the outcomes in your ranking order. Tap a chosen outcome again to remove it.</p>
+<div class="opts">${q.outcomes.map((o, i) => { const rank = L.order.indexOf(i); return `<button class="opt ${rank >= 0 ? 'chosen' : ''}" data-likpick="${i}"><kbd>${rank >= 0 ? rank + 1 : '·'}</kbd>${esc(o.text)}</button>`; }).join('')}</div>
+<p class="muted">${L.order.length}/3 ranked</p><div class="actions"><button class="btn hot" data-act="liksubmit" ${L.order.length === 3 ? '' : 'disabled'}>Submit</button><button class="btn" data-act="likskip">Skip</button></div></div>`;
+    startTimer(Math.max(0, (L.deadline - Date.now()) / 1000), () => likelihoodSubmit());
+  }
+  function likelihoodPick(i) {
+    if (!L) return;
+    const at = L.order.indexOf(i);
+    if (at >= 0) L.order.splice(at, 1);
+    else if (L.order.length < 3) L.order.push(i);
+    likelihoodShow();
+  }
+  function likelihoodSubmit(skip = false) {
+    if (!L) return;
+    if (!skip && L.order.length !== 3) return;
+    stopTimer();
+    const q = L.qs[L.i], order = skip ? [] : L.order.slice();
+    const ok = order.length === 3 && order.every((v, j) => v === q.answer[j]);
+    L.res.push({ q, order, ok, skip });
+    L.i++;
+    if (L.i >= L.qs.length) return likelihoodEnd();
+    L.order = [];
+    L.deadline = 0;
+    likelihoodShow();
+  }
+  function likelihoodQuit() {
+    stopTimer();
+    if (L && L.res.length) likelihoodEnd();
+    else likelihoodIntro();
+  }
+  function likelihoodEnd() {
+    stopTimer();
+    const score = L.res.filter(r => r.ok).length, skipped = L.res.filter(r => r.skip).length;
+    S.lk.push({ d: U.today(), score, of: L.res.length, skipped });
+    S.xp += score * 5; if (L.res.length) touchStreak(); save();
+    app.innerHTML = `${back()}<div class="card result"><h2>${score}/${L.res.length} exact orders</h2><p>${skipped} skipped · no marks deducted for incorrect orders.</p>
+<div class="actions"><button class="btn hot" data-act="likagain">Another run</button><button class="btn" data-go="stats">Stats</button></div></div>
+${L.res.map((r, j) => {
+      const correct = r.q.answer.map(i => r.q.outcomes[i]);
+      const given = r.order.map(i => r.q.outcomes[i].text).join(' → ');
+      return `<details class="miss"><summary>${j + 1}. ${r.ok ? 'Exact order ✓' : r.skip ? 'Skipped' : 'Not exact'} · ${esc(r.q.text.slice(0, 70))}${r.q.text.length > 70 ? '…' : ''}</summary>
+<p>${esc(r.q.text)}</p>${r.q.vis || ''}<p>Correct order and probability:</p><ol>${correct.map(o => `<li>${esc(o.text)} — ${(o.p * 100).toFixed(2)}%</li>`).join('')}</ol>
+<p class="muted">Your order: ${given ? esc(given) : '—'}</p></details>`;
+    }).join('')}`;
+  }
+
   // ------------------------------------------------------------ events
   function go(where) {
     if (!where) return;
@@ -665,9 +733,11 @@ ${B.res.map((r, j) => {
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-go]'); if (!t) return;
+    if (t.dataset.go === 'lik') return likelihoodIntro();
     if (t.dataset.go !== undefined) return go(t.dataset.go);
     if (t.dataset.pick !== undefined) return answer(t.dataset.pick);
     if (t.dataset.lpick !== undefined) return lessonAnswer(t.dataset.lpick);
+    if (t.dataset.likpick !== undefined) return likelihoodPick(+t.dataset.likpick);
     if (t.dataset.sim !== undefined) { M.pick[M.i] = +t.dataset.sim; return simShow(); }
     if (t.dataset.nlpick !== undefined) { N.answers[N.i] = +t.dataset.nlpick; return nlShow(); }
     if (t.dataset.q !== undefined) { M.i = +t.dataset.q; return simShow(); }
@@ -715,8 +785,13 @@ ${B.res.map((r, j) => {
     else if (act === 'boSubmit') boSubmit();
     else if (act === 'boSkip') boAnswer(null, 'skip');
     else if (t.dataset.boChoice !== undefined) boSelect(+t.dataset.boChoice);
+    else if (act === 'likgo') likelihoodStart();
+    else if (act === 'liksubmit') likelihoodSubmit();
+    else if (act === 'likskip') likelihoodSubmit(true);
+    else if (act === 'likquit') likelihoodQuit();
+    else if (act === 'likagain') likelihoodStart();
     else if (act === 'backup') backup();
-    else if (act === 'rconfirm') { S = PENDING; S.nl = S.nl || []; S.bo = S.bo || []; PENDING = null; save(); stats(); $('#rmsg') && ($('#rmsg').innerHTML = '<div class="fb good">Backup restored.</div>'); }
+    else if (act === 'rconfirm') { S = PENDING; S.nl = S.nl || []; S.bo = S.bo || []; S.lk = S.lk || []; PENDING = null; save(); stats(); $('#rmsg') && ($('#rmsg').innerHTML = '<div class="fb good">Backup restored.</div>'); }
     else if (act === 'rcancel') { PENDING = null; $('#rmsg').innerHTML = ''; }
   });
   document.addEventListener('submit', e => {
