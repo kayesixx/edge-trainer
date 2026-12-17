@@ -14,8 +14,8 @@
   // ------------------------------------------------------------ state
   let S = load();
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.les = s.les || {}; s.mm = s.mm || []; s.plan = s.plan || {}; s.ob = s.ob || []; s.iv = s.iv || []; s.nl = s.nl || []; s.bo = s.bo || []; s.lk = s.lk || []; return s; } } catch (e) { /* fresh start */ }
-    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false, les: {}, mm: [], plan: {}, ob: [], iv: [], nl: [], bo: [], lk: [] };
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { s.les = s.les || {}; s.mm = s.mm || []; s.plan = s.plan || {}; s.ob = s.ob || []; s.iv = s.iv || []; s.nl = s.nl || []; s.bo = s.bo || []; s.lk = s.lk || []; s.sig = s.sig || []; return s; } } catch (e) { /* fresh start */ }
+    return { v: 1, xp: 0, streak: { last: null, n: 0 }, passed: {}, sk: {}, speed: [], sims: [], unlockAll: false, les: {}, mm: [], plan: {}, ob: [], iv: [], nl: [], bo: [], lk: [], sig: [] };
   }
   const save = () => localStorage.setItem(KEY, JSON.stringify(S));
   function touchStreak() {
@@ -72,6 +72,7 @@
  <button class="mode" data-go="daily"><b>Daily mix</b><span>12 questions, weighted to your weak spots</span></button>
  <button class="mode" data-go="speed"><b>80 in 8</b><span>Mental maths sprint, 8 minutes, −1 for a wrong answer</span></button>
  <button class="mode" data-go="sim"><b>Mock OA</b><span>23 minutes · 10 sections · multiple choice</span></button>
+ <button class="mode" data-go="sig"><b>SIG mock (23 min)</b><span>10 original questions · one continuous sitting</span></button>
  <button class="mode" data-go="market"><b>Market game</b><span>Quote a bid and ask on three dice. Don't get picked off</span></button>
  <button class="mode" data-go="ob"><b>Optiver: Orderbooks</b><span>Spot the arbitrage · 20 boards in 8 min</span></button>
  <button class="mode" data-go="iv"><b>Optiver: Intervals</b><span>Give a range · score = lower ÷ upper</span></button>
@@ -317,6 +318,86 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
 <p class="muted">Your weakest sections are where your next Daily mix and practice should go.</p><div class="actions"><button class="btn hot" data-act="simagain">Another mock</button></div></div>${review(miss)}`;
   }
 
+  // ------------------------------------------------------------ SIG mock OA
+  const SIG = window.SIGMOCK;
+  const SIG_SEC = 23 * 60;
+  let SM = null;
+  function sigIntro() {
+    stopTimer(); SM = null;
+    const last = S.sig[S.sig.length - 1];
+    app.innerHTML = `${back()}<div class="card"><h2>SIG mock (23 min)</h2>
+<p>One question from each of <b>10 sections</b>, in random order, on one continuous <b>23-minute</b> clock. There is no pause control. Skip questions and return to them using the number grid; unanswered questions count as incorrect. The mock submits automatically when time expires.</p>
+<p>Bring pen, paper and a calculator. This is original practice material based on the public description of the assessment, not an official or copied test.</p>
+${last ? `<p class="muted">Last result: ${last.score}/10 · ${clock(last.time)} used.</p>` : ''}
+<button class="btn hot" data-act="sigstart">Start the clock</button></div>`;
+  }
+  function sigStart() {
+    SM = { qs: SIG.run(), answers: Array(10).fill(null), i: 0, t0: Date.now() };
+    sigShow();
+    startTimer(SIG_SEC, sigEnd);
+  }
+  function sigShow() {
+    const q = SM.qs[SM.i], selected = SM.answers[SM.i];
+    app.innerHTML = `<div class="qbar"><span>Section: ${esc(q.sectionName)}</span><span>Question ${SM.i + 1}/${SM.qs.length}</span><span id="timer" class="timer"></span></div>
+<div class="grid">${SM.qs.map((x, j) => `<button class="g ${SM.answers[j] !== null ? 'done' : ''} ${j === SM.i ? 'here' : ''}" data-sigq="${j}" aria-label="Question ${j + 1}${SM.answers[j] !== null ? ', answered' : ', unanswered'}">${j + 1}</button>`).join('')}</div>
+<div class="card"><div class="q">${esc(q.text)}</div>
+${q.choices ? `<div class="opts">${q.choices.map((o, j) => `<button class="opt ${selected === o ? 'chosen' : ''}" data-sigchoice="${j}"><kbd>${j + 1}</kbd>${esc(o)}</button>`).join('')}</div>`
+      : `<form id="siganswer" autocomplete="off"><input id="sigans" inputmode="decimal" placeholder="Answer" value="${esc(selected == null ? '' : selected)}"><button class="btn">Save answer</button></form>`}
+<div class="row"><button class="btn" data-act="sigprev" ${SM.i === 0 ? 'disabled' : ''}>← Prev</button><button class="btn" data-act="sigskip">Skip</button><button class="btn" data-act="signext">${SM.i === SM.qs.length - 1 ? 'Finish mock' : 'Next →'}</button></div></div>`;
+  }
+  function sigMove(i) {
+    const input = $('#sigans');
+    if (input) SM.answers[SM.i] = input.value.trim() ? input.value.trim() : null;
+    SM.i = Math.max(0, Math.min(SM.qs.length - 1, i));
+    sigShow();
+  }
+  function sigSkip() {
+    SM.answers[SM.i] = null;
+    const input = $('#sigans');
+    if (input) input.value = '';
+    if (SM.i < SM.qs.length - 1) sigMove(SM.i + 1);
+    else sigShow();
+  }
+  function sigSaveAnswer(value) {
+    if (!SM) return;
+    SM.answers[SM.i] = value.trim() ? value.trim() : null;
+    sigShow();
+  }
+  function sigSectionStats() {
+    return SIG.SECTIONS.map(section => {
+      const outcomes = S.sig.flatMap(mock => mock.sections || []).filter(result => result.id === section.id);
+      return { id: section.id, name: section.name, correct: outcomes.filter(result => result.correct).length, total: outcomes.length };
+    });
+  }
+  function sigEnd() {
+    stopTimer();
+    if (!SM || SM.finished) return;
+    SM.finished = true;
+    const input = $('#sigans');
+    if (input) SM.answers[SM.i] = input.value.trim() ? input.value.trim() : null;
+    const outcomes = SM.qs.map((q, i) => ({ q, given: SM.answers[i], ok: SIG.check(q, SM.answers[i]) }));
+    const score = outcomes.filter(result => result.ok).length;
+    const time = Math.min(SIG_SEC, Math.max(0, Math.round((Date.now() - SM.t0) / 1000)));
+    const sections = outcomes.map(result => ({ id: result.q.section, correct: result.ok, answered: result.given !== null }));
+    S.sig.push({ d: U.today(), score, time, sections });
+    S.xp += score * 5; touchStreak(); save();
+    const history = sigSectionStats(), weakest = history.slice().sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
+    app.innerHTML = `${back()}<div class="card result"><h2>${score}/10</h2><p>${clock(time)} used · ${outcomes.filter(result => result.given === null).length} unanswered</p>
+<table class="sec"><thead><tr><th>Section</th><th>This mock</th><th>All mocks</th></tr></thead><tbody>${SIG.SECTIONS.map(section => {
+      const current = outcomes.find(result => result.q.section === section.id);
+      const past = history.find(result => result.id === section.id);
+      return `<tr><td>${esc(section.name)}</td><td>${current.ok ? '1/1' : '0/1'}</td><td>${past.correct}/${past.total} (${Math.round(100 * past.correct / past.total)}%)</td></tr>`;
+    }).join('')}</tbody></table>
+<p>Weakest section across all mocks: <b>${esc(weakest.name)}</b> (${Math.round(100 * weakest.correct / weakest.total)}%).</p>
+<div class="actions"><button class="btn hot" data-act="sigagain">Another SIG mock</button><button class="btn" data-go="home">Home</button></div></div>
+${outcomes.filter(result => !result.ok).map(result => {
+      const answer = result.q.choices ? result.q.answer : String(result.q.answer);
+      return `<details class="miss"><summary>${esc(result.q.sectionName)} · ${esc(result.q.text)}</summary>
+<p>Your answer: <b>${esc(result.given == null ? 'Skipped' : result.given)}</b> · Correct answer: <b>${esc(answer)}</b></p>
+<p>${esc(result.q.solution)}</p></details>`;
+    }).join('')}`;
+  }
+
   // ------------------------------------------------------------ market-making game
   const MM = window.MM;
   let G = null;
@@ -412,13 +493,14 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
     stopTimer();
     const all = Object.values(S.sk), att = all.reduce((a, k) => a + k.a, 0), cor = all.reduce((a, k) => a + k.c, 0);
     const weak = Object.keys(S.sk).filter(id => SK[id] && S.sk[id].r.length >= 3).sort((a, b) => acc(a) - acc(b)).slice(0, 5);
-    const sp = S.speed.map(s => s.score), r = rank();
+    const sp = S.speed.map(s => s.score), r = rank(), sigStats = sigSectionStats();
     app.innerHTML = `${back()}<h2>Stats</h2>
 <div class="stats"><div><b>${att}</b><span>questions answered</span></div><div><b>${att ? pct(cor / att) : '—'}</b><span>overall accuracy</span></div>
 <div><b>${Object.keys(S.passed).length}/${UNITS.length}</b><span>bosses beaten</span></div><div><b>${S.xp}</b><span>XP · ${esc(r.name)}</span></div></div>
 <h3>Weakest skills</h3>${weak.length ? `<div class="skills">${weak.map(id => `<button class="chip" data-go="drill:${id}">${esc(SK[id].name)}<small>${pct(acc(id))}</small></button>`).join('')}</div><p class="muted">Last 10 attempts. Tap one to drill it.</p>` : '<p class="muted">Answer at least 3 questions of a skill to see it here.</p>'}
 <h3>80 in 8</h3>${sp.length ? `${spark(sp)}<p class="muted">Best ${Math.max(...sp)} · last ${sp[sp.length - 1]} · ${sp.length} runs. Aim for 40+, then 60+.</p>` : '<p class="muted">No runs yet.</p>'}
 <h3>Mock OAs</h3>${S.sims.length ? `<table class="sec">${S.sims.slice(-8).reverse().map(m => { const lo = m.per ? m.per.indexOf(Math.min(...m.per)) : -1; return `<tr><td>${niceDate(m.d)}</td><td><b>${m.score}/${m.of}</b></td><td class="muted">${lo >= 0 ? 'weakest: ' + esc(SECTIONS[lo][0]) : ''}</td></tr>`; }).join('')}</table>` : '<p class="muted">No mock OAs yet.</p>'}
+<h3>SIG mocks</h3>${S.sig.length ? `<table class="sec">${S.sig.slice(-8).reverse().map(m => { const low = (m.sections || []).find(x => !x.correct), section = low && SIG.SECTIONS.find(x => x.id === low.id); return `<tr><td>${niceDate(m.d)}</td><td><b>${m.score}/10</b></td><td class="muted">${clock(m.time)} · ${section ? 'weakest: ' + esc(section.name) : ''}</td></tr>`; }).join('')}</table><p class="muted">${sigStats.map(x => `${esc(x.name)} ${x.correct}/${x.total}`).join(' · ')}</p>` : '<p class="muted">No SIG mocks yet.</p>'}
 <h3>Market game</h3>${S.mm.length ? `<table class="sec">${S.mm.slice(-8).reverse().map(m => `<tr><td>${niceDate(m.d)}</td><td><b>${m.pnl >= 0 ? '+' : ''}${m.pnl}</b></td><td class="muted">quote error ${m.err}</td></tr>`).join('')}</table>` : '<p class="muted">No games yet.</p>'}
 <h3>Optiver drills</h3>${S.ob.length || S.iv.length || S.nl.length || S.bo.length || S.lk.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/20</b></td><td class="muted">${r.wrong} wrong submits</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}${S.nl.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td>${r.net === undefined ? `<td><b>NumberLogic ${r.score}/20</b></td><td class="muted">${r.misses} missed</td>` : `<td><b>NumberLogic ${r.net}/26</b></td><td class="muted">${r.right} right · ${r.wrong} wrong · ${r.skipped} skipped</td>`}</tr>`).join('')}${S.bo.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Beat the Odds ${r.score} points</b></td><td class="muted">+${r.correct} · −${r.wrong} · ${r.skipped || 0} skipped · ${r.timeout || 0} timed out</td></tr>`).join('')}${S.lk.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Likelihood list ${r.score}/${r.of}</b></td><td class="muted">${r.skipped} skipped</td></tr>`).join('')}</table>` : '<p class="muted">No Optiver drill runs yet.</p>'}
 <h3>By unit</h3>${UNITS.map(u => `<details class="miss"><summary><b>${esc(u.name)}</b> <small>${S.passed[u.id] ? `boss ${S.passed[u.id]}/10 · ` : ''}mastery ${Math.round(mastery(u.id) * 100)}%</small></summary>
@@ -736,7 +818,7 @@ ${L.res.map((r, j) => {
   function go(where) {
     if (!where) return;
     const [v, a] = where.split(':');
-    ({ home, unit: () => unit(+a), lesson: () => lesson(XL[a] ? a : +a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, plan, stats }[v] || home)();
+    ({ home, unit: () => unit(+a), lesson: () => lesson(XL[a] ? a : +a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, sig: sigIntro, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, plan, stats }[v] || home)();
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-go]'); if (!t) return;
@@ -745,6 +827,8 @@ ${L.res.map((r, j) => {
     if (t.dataset.pick !== undefined) return answer(t.dataset.pick);
     if (t.dataset.lpick !== undefined) return lessonAnswer(t.dataset.lpick);
     if (t.dataset.likpick !== undefined) return likelihoodPick(+t.dataset.likpick);
+    if (t.dataset.sigchoice !== undefined) { const q = SM.qs[SM.i]; SM.answers[SM.i] = q.choices[+t.dataset.sigchoice]; return sigShow(); }
+    if (t.dataset.sigq !== undefined) return sigMove(+t.dataset.sigq);
     if (t.dataset.sim !== undefined) { M.pick[M.i] = +t.dataset.sim; return simShow(); }
     if (t.dataset.nlpick !== undefined) { N.answers[N.i] = +t.dataset.nlpick; return nlShow(); }
     if (t.dataset.q !== undefined) { M.i = +t.dataset.q; return simShow(); }
@@ -764,6 +848,11 @@ ${L.res.map((r, j) => {
     else if (act === 'simprev') { M.i--; simShow(); }
     else if (act === 'simend') simEnd();
     else if (act === 'simagain') startSim();
+    else if (act === 'sigstart') sigStart();
+    else if (act === 'sigprev') sigMove(SM.i - 1);
+    else if (act === 'sigskip') sigSkip();
+    else if (act === 'signext') { if (SM.i === SM.qs.length - 1) sigEnd(); else sigMove(SM.i + 1); }
+    else if (act === 'sigagain') sigStart();
     else if (act === 'mmgo') marketStart();
     else if (act === 'mmnext') { G.R = MM.newRound(); G.last = ''; marketShow(); }
     else if (act === 'mmquit') { G = null; home(); }
@@ -798,7 +887,7 @@ ${L.res.map((r, j) => {
     else if (act === 'likquit') likelihoodQuit();
     else if (act === 'likagain') likelihoodStart();
     else if (act === 'backup') backup();
-    else if (act === 'rconfirm') { S = PENDING; S.nl = S.nl || []; S.bo = S.bo || []; S.lk = S.lk || []; PENDING = null; save(); stats(); $('#rmsg') && ($('#rmsg').innerHTML = '<div class="fb good">Backup restored.</div>'); }
+    else if (act === 'rconfirm') { S = PENDING; S.nl = S.nl || []; S.bo = S.bo || []; S.lk = S.lk || []; S.sig = S.sig || []; PENDING = null; save(); stats(); $('#rmsg') && ($('#rmsg').innerHTML = '<div class="fb good">Backup restored.</div>'); }
     else if (act === 'rcancel') { PENDING = null; $('#rmsg').innerHTML = ''; }
   });
   document.addEventListener('submit', e => {
@@ -806,6 +895,7 @@ ${L.res.map((r, j) => {
     if (e.target.id === 'mmf') return marketQuote();
     if (e.target.id === 'ivf') return ivSubmit(false);
     if (e.target.id === 'nlf') return nlSubmit(false);
+    if (e.target.id === 'siganswer') { sigSaveAnswer($('#sigans').value); return; }
     if (e.target.id === 'lf') { const v = $('#lans').value; if (v.trim() !== '') lessonAnswer(v); return; }
     const v = $('#ans').value; if (v.trim() === '') return; answer(v);
   });
