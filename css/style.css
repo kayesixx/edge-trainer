@@ -15,6 +15,7 @@ h2{font-size:1.25rem;margin:24px 0 10px}h3{margin:18px 0 8px}
 .stats b{display:block;font-size:1.4rem}.stats span{font-size:.72rem;color:var(--mut)}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mode{all:unset;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.mode-heading{grid-column:1/-1;margin:8px 0 0}
 .mode b{display:block}.mode span{font-size:.85rem;color:var(--mut)}
 .mode.main{grid-column:1/-1;background:linear-gradient(135deg,#123b2c,#131c2e);border-color:var(--acc)}
 .mode:hover,.unit:not(.locked):hover{border-color:var(--acc)}

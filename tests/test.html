@@ -6,6 +6,7 @@
 <script src="../js/market.js"></script>
 <script src="../js/plan.js"></script>
 <script src="../js/optiver.js"></script>
+<script src="../js/sig.js"></script>
 <script>
 // For every skill: generate many questions, check structure, marking and multiple-choice options,
 // then compare the stated answer with the average of a random simulation of the same situation.
@@ -255,6 +256,21 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }]).forEach(u => {
 }
 // parser
 [['3/8', .375], ['37.5%', .375], ['£12', 12], ['-4', -4], ['1,200', 1200], ['.5', .5], ['−3', -3]].forEach(([s, v]) => Math.abs(U.parse(s) - v) < 1e-9 || fails.push('parse ' + s));
+// SIG probability bank: coverage, exact answer calculations, and worked solutions.
+{
+  const counts = Object.fromEntries(SIG.TOPICS.map(topic => [topic, 0]));
+  if (SIG.questions.length < 60) fails.push(`SIG has only ${SIG.questions.length} questions`);
+  SIG.questions.forEach(q => {
+    counts[q.topic] = (counts[q.topic] || 0) + 1;
+    if (!q.text || q.ans == null || !q.why || typeof q.solve !== 'function' || !(q.tol > 0)) { fails.push(`SIG question ${q.id} missing text, answer, tolerance, or solution`); return; }
+    if (!Number.isFinite(U.val(q.ans)) || Math.abs(U.val(q.solve()) - U.val(q.ans)) > 1e-10) fails.push(`SIG question ${q.id} answer does not match its calculation`);
+    if (!U.check(q, U.fmt(q.ans, q.ans instanceof U.Frac ? 'frac' : 'num'))) fails.push(`SIG question ${q.id} rejects its own answer`);
+  });
+  SIG.TOPICS.forEach(topic => counts[topic] === 12 || fails.push(`SIG ${topic} has ${counts[topic]} questions instead of 12`));
+  const run = SIG.run(), perTopic = Object.fromEntries(SIG.TOPICS.map(topic => [topic, run.filter(q => q.topic === topic).length]));
+  if (run.length !== 10 || new Set(run.map(q => q.id)).size !== 10 || Object.values(perTopic).some(n => n !== 2)) fails.push('SIG run is not 10 unique questions with two per topic');
+  out.push(`SIG probability ok (${SIG.questions.length} questions, ${SIG.TOPICS.length} topics, ${run.length}-question run)`);
+}
 document.getElementById('out').textContent = (fails.length ? 'FAILURES\n' + fails.join('\n') + '\n\n' : '') + out.join('\n') + `\n\n${Object.keys(SK).length} skills, ${checks} lesson checks`;
 document.title = fails.length ? 'FAIL ' + fails.length : 'PASS';
 </script>
