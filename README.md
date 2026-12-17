@@ -25,6 +25,10 @@ Answers can be typed as fractions (`3/8`), decimals (`0.375`) or percentages (`3
 
 `tests/test.html` generates 300 questions of every type, checks the marking and the multiple-choice options, and for every probability or expected-value question **simulates the situation up to 40,000 times** to confirm the stated answer independently of the formula. Beat the Odds simulates 300 curriculum questions 20,000 times each and verifies that five distinct, sorted options have one clearly closest answer. The suite also checks the market game by simulation: quoting fair value ±1 has to be profitable, and quoting off-centre or too tight has to lose. `tests/ui.html` clicks through every mode. Run both with `tests/run.sh` (headless Chrome) or open them in a browser.
 
+## PWA checks
+
+Run `npm ci` and `npx playwright install chromium`, then `npm run test:pwa` to verify offline reloads. Run `npm run test:lighthouse` to check PWA audits; it starts a local server automatically.
+
 ## Tech
 
 Plain HTML, CSS and JavaScript with no build step. Progress is stored in `localStorage`. It works offline as a PWA.
