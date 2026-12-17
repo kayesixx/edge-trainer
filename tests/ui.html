@@ -100,11 +100,11 @@ f.onload = async () => {
       if (r < 4) click('[data-act=mmnext]');
     }
     has('Game over', 'market game over'); click('[data-go=home]');
-    click('[data-go=ob]'); has('Orderbooks (Optiver)', 'ob intro'); click('[data-act=obprac]'); has('Buy for', 'ob board');
+    click('[data-go=ob]'); has('Orderbooks (Optiver)', 'ob intro'); click('[data-go="lesson:ob"]'); has('What a board is', 'orderbooks lesson route'); click('[data-go=ob]'); click('[data-act=obprac]'); has('Buy for', 'ob board');
     click('[data-act=obsub]'); has('Pick at least one trade', 'ob empty submit'); click('[data-act=obskip]'); has('Answer:', 'ob show answer'); click('[data-act=obnext]'); has('Practice · solved', 'ob next board');
     click('[data-act=obquit]'); click('[data-act=obgo]'); has('Board 1/20', 'ob timed');
     for (let k = 0; k < 20; k++) click('[data-act=obskip]'); has('boards', 'ob run end'); click('[data-go=home]');
-    click('[data-go=iv]'); has('Intervals (Optiver)', 'iv intro'); click('[data-act=ivprac]');
+    click('[data-go=iv]'); has('Intervals (Optiver)', 'iv intro'); click('[data-go="lesson:iv"]'); has('How Intervals is scored', 'intervals lesson route'); click('[data-go=iv]'); click('[data-act=ivprac]');
     d.getElementById('ivlo').value = '1'; d.getElementById('ivhi').value = '100000'; d.getElementById('ivf').requestSubmit(); await waitFor(() => d.querySelector('#ivfb')?.innerText.includes('True answer'), 'interval practice feedback'); has('True answer', 'iv practice feedback');
     click('[data-act=ivnext]'); click('[data-act=ivquit]'); click('[data-act=ivgo]'); has('Question 1/18', 'iv timed');
     for (let k = 0; k < 18; k++) {
