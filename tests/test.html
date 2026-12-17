@@ -263,13 +263,13 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }]).forEach(u => {
     if (section.questions.length < 8) fails.push(`SIG section ${section.id} has fewer than 8 questions`);
     section.questions.forEach(q => {
       if (!q.text || !q.solution) fails.push(`SIG ${section.id} question missing prompt or solution`);
-      if (q.choices) {
+      if (Array.isArray(q.choices)) {
         if (!q.choices.includes(q.answer) || !sigCheck(q, q.answer) || sigCheck(q, q.choices.find(x => x !== q.answer))) fails.push(`SIG ${section.id} choice answer invalid`);
-      } else {
+      } else if (typeof q.compute === 'function') {
         const computed = q.compute();
         if (!Number.isFinite(q.answer) || !Number.isFinite(computed) || Math.abs(q.answer - computed) > q.tolerance) fails.push(`SIG ${section.id} computed answer mismatch: ${q.text} (${q.answer} vs ${computed})`);
         if (!(q.tolerance > 0) || !sigCheck(q, String(q.answer)) || sigCheck(q, String(q.answer + q.tolerance * 2))) fails.push(`SIG ${section.id} numeric marking invalid: ${q.text}`);
-      }
+      } else fails.push(`SIG ${section.id} question has no answer validation: ${q.text}`);
     });
   });
   for (let i = 0; i < 100; i++) {
