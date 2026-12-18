@@ -165,6 +165,16 @@ f.onload = async () => {
     click('[data-go=home]');
     const st = JSON.parse(w.localStorage.getItem('edge-trainer-v1'));
     if (!(st.sims.length === 1 && Object.keys(st.sk).length > 10 && st.les.mental >= 9 && st.mm.length === 1 && Object.keys(st.plan).length === 1 && st.ob.length === 1 && st.iv.length === 1 && st.nl.length === 1 && st.nl[0].skipped === 25 && st.nl[0].right + st.nl[0].wrong === 1 && st.nl[0].net === st.nl[0].right - st.nl[0].wrong && st.bo.length === 1 && st.bo[0].answered === 15 && st.bo[0].timeout === 1 && st.bo[0].skipped === 13 && st.bo[0].score === st.bo[0].correct - st.bo[0].wrong && st.lk.length === 1 && st.lk[0].score === 1 && st.lk[0].of === 15)) throw new Error('state not saved');
+    for (const k of ['bo', 'nl', 'lik']) {
+      click(`[data-go=${k}]`); click(`[data-go="lesson:${k}"]`); has('Page 1 of 7', k + ' lesson opens');
+      for (let p = 0; p < 7; p++) { click('[data-act=lshow]'); click('#lfb [data-act=lnext]'); }
+      has('Lesson complete', k + ' lesson finished'); has('Lesson done', k + ' lesson marked done'); click('[data-go=home]');
+    }
+    click('[data-go=lik]'); click('[data-act=likgo]'); click('[data-likpick="0"]');
+    const likNow = w.Date.now.bind(w.Date); w.Date.now = () => likNow() + 91000;
+    await waitFor(() => d.body.innerText.includes('Question 2/15'), 'unfinished likelihood ranking to time out');
+    w.Date.now = likNow; has('Question 2/15', 'likelihood timeout with an unfinished ranking moves on');
+    click('[data-act=likquit]'); click('[data-go=home]');
     log.push('ok state ' + Object.keys(st.sk).length + ' skills, xp ' + st.xp);
   } catch (e) { errs.push(e.message); }
   document.getElementById('out').textContent = (errs.length ? 'ERRORS\n' + errs.join('\n') + '\n' : '') + log.join('\n');

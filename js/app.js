@@ -125,7 +125,7 @@ ${pagesOf(u.id) ? `<button class="mode main lesbtn" data-go="lesson:${i}"><b>${l
 
   // ------------------------------------------------------------ step-by-step lesson
   let LZ = null;
-  const XL = { ob: { id: 'ob', name: 'Orderbooks' }, iv: { id: 'iv', name: 'Intervals' } };
+  const XL = { ob: { id: 'ob', name: 'Orderbooks' }, iv: { id: 'iv', name: 'Intervals' }, bo: { id: 'bo', name: 'Beat the Odds' }, nl: { id: 'nl', name: 'NumberLogic' }, lik: { id: 'lik', name: 'Likelihood list' } };
   const uOf = i => typeof i === 'string' ? XL[i] : UNITS[i];
   const lesBack = i => typeof i === 'string' ? i : 'unit:' + i;
   function lesson(i, p) {
@@ -166,7 +166,7 @@ ${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button cl
     if (!LZ.q) { S.les[u.id] = Math.max(S.les[u.id] || 0, LZ.p + 1); save(); }
     if (LZ.p + 1 < pagesOf(u.id)) return lesson(LZ.i, LZ.p + 1);
     const i = LZ.i; LZ = null;
-    if (typeof i === 'string') { go(i); const c = document.querySelector('.card h2'); if (c) c.insertAdjacentHTML('afterend', '<div class="fb good"><b>Lesson complete.</b> Now do the untimed Practice until each pattern is instant, then a timed run.</div>'); return; }
+    if (typeof i === 'string') { go(i); const c = document.querySelector('.card h2'); if (c) c.insertAdjacentHTML('afterend', '<div class="fb good"><b>Lesson complete.</b> ' + (i === 'ob' || i === 'iv' ? 'Now do the untimed Practice until each pattern is instant, then a timed run.' : 'Now do a timed run and read every miss in the review.') + '</div>'); return; }
     unit(i);
     const top = document.querySelector('.lesbtn');
     if (top) top.insertAdjacentHTML('beforebegin', '<div class="fb good"><b>Lesson complete.</b> Now practise until it feels easy, then take the boss test.</div>');
@@ -567,6 +567,7 @@ ${I.res.map((r, j) => `<details class="miss"><summary>${j + 1}. ${Math.round(r.s
 <p>Choose the next number in each sequence. This timed test has <b>26 questions on one 25-minute clock</b>, five choices per question, and Back and Skip controls so you can return to questions before submitting.</p>
 <p><b>Scoring:</b> +1 correct, −1 wrong, 0 skipped. An unanswered question is skipped when you submit.</p>
 <p class="muted">Candidate-reported December 2026 format; not confirmed by Optiver.</p>
+<button class="mode main lesbtn" data-go="lesson:nl"><b>${lesDone('nl') ? 'Lesson done ✓ · read it again' : 'Learn it first: 7 short pages'}</b><span>The gap trick, zigzags and a five-step routine · about 9 minutes</span></button>
 <div class="actions"><button class="btn hot" data-act="nlgo">Start: 26 questions, 25 min</button></div></div>`;
   }
   function nlStart() {
@@ -608,6 +609,7 @@ ${misses.length ? `<h3>Review wrong and skipped questions</h3>${misses.map((r, i
 <p>15 probability or expected-value questions, each with <b>90 seconds</b> and five round-valued options. Choose the closest answer; you cannot return to a question after submitting or skipping it.</p>
 <p><b>Scoring:</b> +1 correct, −1 wrong, 0 skipped or timed out. Selecting an option is not a submission: use <b>Submit</b> before time runs out.</p>
 <p class="muted">Reported as the December 2026 candidate format (simplytk, TraderMaths, QuantVault); <b>not confirmed by Optiver</b>.${best !== null ? ` Your best: ${best} points.` : ''}</p>
+<button class="mode main lesbtn" data-go="lesson:bo"><b>${lesDone('bo') ? 'Lesson done ✓ · read it again' : 'Learn it first: 7 short pages'}</b><span>When to skip, the midpoint trick and the four question types · about 9 minutes</span></button>
 <div class="actions"><button class="btn hot" data-act="bogo">Start: 15 questions</button></div></div>`;
   }
   function boStart() { B = { qs: OPT.boRun(BO_N), i: 0, res: [], selected: null }; boShow(); }
@@ -675,6 +677,7 @@ ${B.res.map((r, j) => {
 <p>Each question gives a scenario and three possible outcomes. Tap them in order from <b>most</b> to <b>least likely</b>.</p>
 <p><b>Scoring:</b> one point for the exact order only. There are no deductions for a wrong or skipped question.</p>
 <p class="muted">Candidates report about 15 questions with 90 seconds each. Optiver has not confirmed this format.${best !== null ? ` Your best score: ${Math.round(best)}%.` : ''}</p>
+<button class="mode main lesbtn" data-go="lesson:lik"><b>${lesDone('lik') ? 'Lesson done ✓ · read it again' : 'Learn it first: 7 short pages'}</b><span>How to rank without calculating · about 9 minutes</span></button>
 <div class="actions"><button class="btn hot" data-act="likgo">Start run: 15 × 90 s</button></div></div>`;
   }
   function likelihoodStart() {
@@ -689,7 +692,7 @@ ${B.res.map((r, j) => {
 <p class="muted">Tap the outcomes in your ranking order. Tap a chosen outcome again to remove it.</p>
 <div class="opts">${q.outcomes.map((o, i) => { const rank = L.order.indexOf(i); return `<button class="opt ${rank >= 0 ? 'chosen' : ''}" data-likpick="${i}"><kbd>${rank >= 0 ? rank + 1 : '·'}</kbd>${esc(o.text)}</button>`; }).join('')}</div>
 <p class="muted">${L.order.length}/3 ranked</p><div class="actions"><button class="btn hot" data-act="liksubmit" ${L.order.length === 3 ? '' : 'disabled'}>Submit</button><button class="btn" data-act="likskip">Skip</button></div></div>`;
-    startTimer(Math.max(0, (L.deadline - Date.now()) / 1000), () => likelihoodSubmit());
+    startTimer(Math.max(0, (L.deadline - Date.now()) / 1000), () => likelihoodSubmit(L.order.length !== 3));
   }
   function likelihoodPick(i) {
     if (!L) return;
@@ -736,11 +739,10 @@ ${L.res.map((r, j) => {
   function go(where) {
     if (!where) return;
     const [v, a] = where.split(':');
-    ({ home, unit: () => unit(+a), lesson: () => lesson(XL[a] ? a : +a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, plan, stats }[v] || home)();
+    ({ home, unit: () => unit(+a), lesson: () => lesson(XL[a] ? a : +a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, lik: likelihoodIntro, plan, stats }[v] || home)();
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-go]'); if (!t) return;
-    if (t.dataset.go === 'lik') return likelihoodIntro();
     if (t.dataset.go !== undefined) return go(t.dataset.go);
     if (t.dataset.pick !== undefined) return answer(t.dataset.pick);
     if (t.dataset.lpick !== undefined) return lessonAnswer(t.dataset.lpick);

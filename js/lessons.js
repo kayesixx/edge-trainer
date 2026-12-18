@@ -975,5 +975,184 @@ out: 5  8 11 14   → +3 each time → out = 3 × in + 2</pre>
       q: MC('"Estimate the total of these ten numbers." Which type is it and how wide?', ['Calculate, ±3%', 'Estimate, about ±5–10%', 'Pattern, ±50%'], 1, 'You estimate by rounding, so give yourself roughly ±5–10%.') },
   ];
 
+  // ================================================================ Optiver: Beat the Odds (drill lesson)
+  L.bo = [
+    { t: 'How it is scored, and when to skip', h: `
+<p>Each question has five round-number options. You pick the one <b>closest</b> to the true answer. Right is +1, wrong is −1, skip is 0.</p>
+<p>So what is a guess worth?</p>
+<pre>Blind guess (1 in 5):    0.2 − 0.8 = −0.6
+Down to two options:     0.5 − 0.5 =  0
+70% sure:                0.7 − 0.3 = +0.4</pre>
+<p><b>The rule:</b> answer when you're more than 50% sure. Otherwise skip. Skipping is free; a blind guess costs you.</p>
+<p>And always press <b>Submit</b>: ticking an option and running out of time scores 0.</p>`,
+      q: Q('You answer 10 questions, each with a 70% chance of being right, and skip the other 5. What is your expected score?', 4, 'int', 'Expect 7 right and 3 wrong: 7 − 3 = +4. Skips add nothing.') },
+    { t: 'You only need the closest option', h: `
+<p>The options are spaced out, so you rarely need the exact answer. Find the two options around your estimate, then their <b>midpoint</b>. Which side are you on?</p>
+<pre>Options: 0.20   0.35   0.60
+Midpoint of 0.20 and 0.35 = 0.275</pre>
+<p>If the truth is above 0.275 (and below 0.475), it's 0.35. Knowing "about 0.3" is enough.</p>
+<p><b>Read the options before you calculate.</b> They tell you how exact you need to be.</p>`,
+      q: MC('You work out 11/36. The options are 0.10, 0.25, 0.40, 0.55 and 0.80. Which is closest?', ['0.25', '0.40', '0.55'], 0, '11/36 is just under 12/36 = 0.333, about 0.306. The midpoint of 0.25 and 0.40 is 0.325, so you are on the 0.25 side.') },
+    { t: '"At least one": flip it', h: `
+<p>When you see <b>at least one</b>, work out the chance of <b>none</b> and take it from 1.</p>
+<pre>At least one six in 4 rolls
+= 1 − (5/6)⁴ = 1 − 0.48 = 0.52</pre>
+<p>Useful powers: (5/6)² ≈ 0.69, (5/6)³ ≈ 0.58, (5/6)⁴ ≈ 0.48, (5/6)⁶ ≈ 0.33. And ½³ = 0.125, ½⁵ ≈ 0.03.</p>
+<p><b>The trap:</b> adding the chances. 4 rolls is not 4/6. Adding counts the double sixes twice.</p>`,
+      q: Q('Three fair dice are rolled. Probability of at least one six?', F(91, 216), 'prob', 'None: (5/6)³ = 125/216 ≈ 0.58. So at least one is 91/216 ≈ 0.42.', { sim: () => (die() === 6 || die() === 6 || die() === 6) ? 1 : 0 }) },
+    { t: 'Expected value: three shortcuts', h: `
+<ul><li><b>Weigh it:</b> each payout × its chance, added up, minus the cost to play.</li>
+<li><b>Waiting:</b> if something happens with chance p each try, it takes <b>1/p</b> tries on average. A six takes 6 rolls.</li>
+<li><b>Choosing to go again:</b> work out what a fresh go is worth, and only go again if you're below it.</li></ul>
+<pre>Roll a die, get £ the number. One reroll allowed.
+A fresh roll is worth 3.5, so keep 4, 5, 6.
+½ × 5 + ½ × 3.5 = 4.25</pre>`,
+      q: Q('You pay £3 to roll a die. A six pays £12, a five pays £6, anything else pays nothing. What is your average profit per game, in £?', 0, 'int', '12/6 + 6/6 = 2 + 1 = 3 coming back on average. 3 − 3 = 0: a fair game.', { sim: () => { const d = die(); return (d === 6 ? 12 : d === 5 ? 6 : 0) - 3; } }) },
+    { t: '"Given that": imagine 1,000 people', h: `
+<p>For a test, a faulty machine or a mystery coin, don't reach for a formula. Picture a crowd and count.</p>
+<pre>1% are ill. The test catches 90%. False alarms: 9%.
+Of 1,000 people:
+ 10 ill   → 9 positive
+ 990 well → about 89 positive
+Ill, given positive: 9 ÷ 98 ≈ 0.09</pre>
+<p>When something is rare, most of the positives are false alarms. If your gut says 0.90, that's the trap.</p>`,
+      q: Q('10% of machines are faulty. The alarm goes off for 90% of faulty ones and 10% of good ones. The alarm goes off. Probability the machine is faulty?', F(1, 2), 'prob', 'Of 100 machines: 10 faulty → 9 alarms. 90 good → 9 alarms. So 9 out of 18 = 1/2.', { sim: () => { const f = uni() < 0.1, a = uni() < (f ? 0.9 : 0.1); return a ? (f ? 1 : 0) : null; } }) },
+    { t: 'Races: ignore the rounds where nothing happens', h: `
+<p><b>"A before B":</b> only the rolls that decide it matter.</p>
+<pre>Two dice: a total of 7 before a total of 4?
+7 has 6 ways, 4 has 3 ways → 6 ÷ (6 + 3) = 2/3</pre>
+<p><b>Taking turns:</b> going first is an edge. If each go wins with chance p, the first player wins with chance <b>1 ÷ (2 − p)</b>.</p>
+<pre>Coin, first head wins: 1 ÷ 1.5 = 2/3</pre>
+<p>Sanity check: the first player is always above 0.5, and only just above it when p is small.</p>`,
+      q: Q('You and a friend take turns rolling a die. The first six wins and you go first. Probability you win?', F(6, 11), 'prob', 'p = 1/6, so 1 ÷ (2 − 1/6) = 1 ÷ (11/6) = 6/11 ≈ 0.55.', { sim: () => { let me = true; while (die() !== 6) me = !me; return me ? 1 : 0; } }) },
+    { t: 'Your 90 seconds', h: `
+<ol><li><b>0–15 s:</b> read it, look at the options, name the type: at least one, expected value, given that, or a race.</li>
+<li><b>15–60 s:</b> do a rough sum. Round as you go.</li>
+<li><b>At 60 s:</b> do you have a side of a midpoint? If yes, submit. If not, skip.</li></ol>
+<p><b>Quick sanity checks:</b> is it above or below a half? Does it beat the single-try chance? Is the average between the smallest and largest payout?</p>
+<p>You can't go back, so let each question go once it's done.</p>`,
+      q: MC('65 seconds have gone. You have ruled out two options and have no idea between the other three. What do you do?', ['Guess one of the three', 'Skip', 'Keep working until the clock runs out'], 1, 'A one-in-three guess is worth 1/3 − 2/3 = −1/3. Skipping is worth 0.') },
+  ];
+
+  // ================================================================ Optiver: NumberLogic (drill lesson)
+  L.nl = [
+    { t: 'The clock and the scoring', h: `
+<p>26 sequences on <b>one 25-minute clock</b>. Right is +1, wrong is −1, skip is 0. You can go back.</p>
+<p>That's about 58 seconds each, but they aren't equally hard. So go round <b>twice</b>:</p>
+<ol><li><b>First pass:</b> take everything you can see within 45 seconds. Skip the rest.</li>
+<li><b>Second pass:</b> use the time left on the skips.</li></ol>
+<p>With five options, a blind guess loses 0.6 of a mark on average. Leave it blank.</p>`,
+      q: Q('You get 18 right, 4 wrong and skip 4. What is your net score?', 14, 'int', '18 − 4 = 14. The skips cost nothing.') },
+    { t: 'First move: write the differences', h: `
+<p>Always start by writing the gap between each pair of terms.</p>
+<pre>3   5   9   15   23
+  +2  +4  +6   +8
+next gap +10 → 33</pre>
+<ul><li><b>Gaps all the same:</b> add that number.</li>
+<li><b>Gaps grow by a fixed amount:</b> carry on the gaps.</li>
+<li><b>Gaps multiply:</b> next page.</li></ul>`,
+      q: Q('4, 7, 12, 19, 28, ?', 39, 'int', 'Gaps are 3, 5, 7, 9, so the next gap is 11. 28 + 11 = 39.') },
+    { t: 'Gaps that multiply: "times, then add"', h: `
+<p>If each gap is the last gap <b>times the same number</b>, the rule is "multiply by that number, then add something".</p>
+<pre>3   7   15   31
+  +4  +8  +16
+gaps double, so × 2
+3 × 2 = 6, and you need 7 → then + 1
+31 × 2 + 1 = 63</pre>
+<p><b>Shortcut:</b> you don't even need the "+ 1". The next gap is 32, and 31 + 32 = 63.</p>
+<p>If the terms themselves multiply by the same number (5, 15, 45), there's nothing to add.</p>`,
+      q: Q('4, 14, 44, 134, ?', 404, 'int', 'Gaps are 10, 30, 90, so the next is 270. 134 + 270 = 404. (The rule is × 3, then + 2.)') },
+    { t: 'Zigzags: two sequences in one', h: `
+<p>If the numbers go up and down, or the gaps make no sense, read <b>every other term</b>.</p>
+<pre>3   10   5   14   7   18   ?
+3 · 5 · 7 · ?      → + 2 → 9
+10 · 14 · 18       → + 4</pre>
+<p>Check <b>whose turn it is</b>. Here the next term belongs to the first sequence, so it's 9, not 22. The other sequence's answer is a trap to watch for.</p>`,
+      q: Q('2, 20, 6, 17, 10, 14, ?', 14, 'int', 'Odd places: 2, 6, 10, next 14 (+4). Even places: 20, 17, 14 (−3). The next term is an odd place, so 14.') },
+    { t: 'Built from the terms before', h: `
+<p>If the gaps look like the sequence itself, each term is made from the two before it.</p>
+<pre>2   5   7   12   19   → 12 + 19 = 31
+(each term = the two before it added)</pre>
+<p>If it grows faster, by a bit over × 2 each time, try <b>double the last, plus the one before</b>:</p>
+<pre>1   2   5   12   29   → 2 × 29 + 12 = 70</pre>
+<p>Test the rule on <b>two</b> terms before you trust it.</p>`,
+      q: Q('3, 4, 11, 26, 63, ?', 152, 'int', '2 × 4 + 3 = 11, 2 × 11 + 4 = 26, 2 × 26 + 11 = 63. So 2 × 63 + 26 = 152.') },
+    { t: 'Near squares, near cubes, and digits', h: `
+<p><b>Squares and cubes:</b> compare with the lists you know.</p>
+<pre>1 4 9 16 25 36 49 64 81 100
+1 8 27 64 125 216 343 512
+6 11 18 27 38   → squares + 2 → 49 + 2 = 51</pre>
+<p><b>Digit sums:</b> the gaps are small and jump about with no pattern. Try adding the number's own digits.</p>
+<pre>23   28   38   49   → 23 + (2+3) = 28
+                      38 + (3+8) = 49
+                      49 + (4+9) = 62</pre>
+<p>Sometimes a fixed extra is added on top as well.</p>`,
+      q: Q('7, 26, 63, 124, ?', 215, 'int', 'One less than the cubes 8, 27, 64, 125. Next is 216 − 1 = 215.') },
+    { t: 'Your routine', h: `
+<ol><li><b>Zigzag?</b> Read every other term.</li>
+<li><b>Write the gaps.</b> Same, growing steadily, or multiplying?</li>
+<li><b>Near squares or cubes?</b></li>
+<li><b>The two terms before?</b> Add them, or double the last and add.</li>
+<li><b>Small, jumpy gaps?</b> Add the digits.</li></ol>
+<p>Nothing after 45 seconds? Skip and come back.</p>
+<p>The wrong options sit close to the right one, so do the last sum <b>carefully</b>: an answer that's off by one still costs a mark.</p>`,
+      q: MC('The gaps in a sequence are 5, 10, 20, 40. What kind of rule is it?', ['Add a fixed number', 'Multiply by 2, perhaps then add', 'Two sequences in one', 'Digit sums'], 1, 'The gaps double, so each term is 2 × the last, possibly plus a fixed number.') },
+  ];
+
+  // ================================================================ Optiver: Likelihood list (drill lesson)
+  L.lik = [
+    { t: 'You are ranking, not calculating', h: `
+<p>Three outcomes. Put them in order from most to least likely. You score a point only for the <b>exact order</b>, and (as candidates report it) there's nothing off for a wrong one.</p>
+<p>So <b>always put an order in</b>, even a guess. And don't work out exact chances: you only need to know which is bigger.</p>
+<p>Start with the easy end. One outcome is often nearly certain or nearly impossible. Place it, and only one comparison is left.</p>`,
+      q: Q('Three outcomes and you guess the order blind. Probability you get it exactly right?', F(1, 6), 'prob', '3 × 2 × 1 = 6 possible orders, and one is right. If you can place one outcome for certain, it goes up to 1/2.') },
+    { t: 'Words that make things likely or unlikely', h: `
+<ul><li><b>"At least one"</b> over many tries: usually very likely. One six in 20 rolls is about 97%.</li>
+<li><b>"Exactly k"</b>: smaller than it feels. Even exactly 5 heads in 10 flips is only about 25%.</li>
+<li><b>"All" or "none"</b> over many tries: tiny.</li>
+<li><b>"A and B"</b> can never beat A alone. <b>"A or B"</b> is never less than A alone.</li></ul>`,
+      q: MC('A fair coin is flipped 10 times. Which is the most likely?', ['Exactly 5 heads', 'At least 1 head', 'All 10 the same'], 1, 'At least 1 head is about 99.9%. Exactly 5 is about 25%. All the same is about 0.2%.') },
+    { t: '"Exactly k": find the middle', h: `
+<p>For "exactly k" questions, work out the <b>expected number</b>: tries × chance. The closer k is to it, the likelier it is.</p>
+<pre>20 rolls, counting sixes: 20 ÷ 6 ≈ 3.3 expected
+Exactly 2 → 1.3 away → about 20%
+Exactly 5 → 1.7 away → about 13%</pre>
+<p>When two are almost the same distance away, the chances are close too. Pick one and move on.</p>`,
+      q: MC('A fair coin is flipped 12 times. Order these from most to least likely: exactly 4, exactly 6, exactly 9 heads.', ['6, 4, 9', '4, 6, 9', '6, 9, 4'], 0, 'Expect 6. Then 4 is 2 away and 9 is 3 away. (About 23%, 12% and 5%.)') },
+    { t: 'Cards: count out of 52', h: `
+<p>For one card, don't use fractions. Just <b>count the cards</b>.</p>
+<pre>Red: 26     A suit: 13     Picture card (J Q K): 12
+An ace: 4   Red picture card: 6   Ace of spades: 1</pre>
+<p><b>"Or":</b> add the two, then take off the cards you counted twice.<br>King or heart: 4 + 13 − 1 (the king of hearts) = 16.</p>
+<p><b>"And":</b> only the cards that are both.</p>`,
+      q: Q('How many of the 52 cards are a picture card (J, Q, K) or a spade?', 22, 'int', '12 + 13 − 3 (the J, Q and K of spades) = 22.') },
+    { t: 'Tests: before, positive, negative', h: `
+<p>A common set: does someone have the condition <b>before testing</b>, <b>given a positive</b>, or <b>given a negative</b>?</p>
+<p>If the test is any good (it picks up ill people more often than it wrongly flags healthy ones), the order never changes:</p>
+<pre>given a positive
+  &gt; before testing
+  &gt; given a negative</pre>
+<p>A positive pushes the chance up and a negative pushes it down. No arithmetic needed.</p>
+<p><b>Check the wording:</b> "ill, given positive" is not the same as "positive, given ill".</p>`,
+      q: MC('5% have a condition. The test catches 80% of cases and has a 10% false-positive rate. Which is the least likely?', ['Has it, given a positive', 'Has it, before testing', 'Has it, given a negative'], 2, 'A negative pushes it below the starting 5% (to about 1%). A positive pushes it up (to about 30%).') },
+    { t: 'Tables and plots', h: `
+<p><b>League tables</b> (3 points for a win, 1 each for a draw): turn each match result into final points, then see who is top.</p>
+<pre>A 67, B 67, C 69 points.
+Last match: A v B.
+A wins 50% → A on 70, champion
+Draw   30% → C on 69, champion
+B wins 20% → B on 70, champion</pre>
+<p>C isn't even playing and is still second likeliest.</p>
+<p><b>Plots:</b> count the dots in each region. More dots, more likely.</p>`,
+      q: MC('Same table, but now A wins 25%, a draw is 35% and B wins 40%. What is the order for champion?', ['B, C, A', 'B, A, C', 'C, B, A'], 0, 'B 40%, C wins on a draw 35%, A 25%.') },
+    { t: 'Your routine', h: `
+<ol><li><b>Place the extreme:</b> nearly certain at the top, or nearly impossible at the bottom.</li>
+<li><b>Compare the other two:</b> count the cards, find the expected number, or use positive &gt; before &gt; negative.</li>
+<li><b>Check the direction.</b> Most likely goes first.</li>
+<li><b>Submit all three</b> before 90 seconds, even if you're guessing.</li></ol>
+<p>Most of these take 20–30 seconds. Use the spare time to re-read the wording, because "at least", "exactly" and "given" are where marks go.</p>`,
+      q: MC('80 seconds have gone. You are sure which is most likely but not about the other two. What do you do?', ['Skip it', 'Submit, guessing the last two', 'Keep calculating'], 1, 'There is no penalty, and the guess is right half the time.') },
+  ];
+
   g.LESSONS = L;
 })(typeof window !== 'undefined' ? window : globalThis);

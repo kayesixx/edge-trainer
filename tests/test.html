@@ -47,7 +47,7 @@ SPEED.forEach(id => SK[id] || fails.push('speed missing ' + id));
 UNITS.forEach(u => CUR.skillsOf(u.id).length || fails.push('unit ' + u.id + ' has no skills'));
 // lessons: every unit has pages, every check marks its own answer right, and simulations agree
 let checks = 0;
-UNITS.concat([{ id: 'ob' }, { id: 'iv' }]).forEach(u => {
+UNITS.concat([{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik' }]).forEach(u => {
   const pages = LESSONS[u.id];
   if (!pages || pages.length < 5) return fails.push('lesson ' + u.id + ' missing or short');
   pages.forEach((pg, k) => {
@@ -100,7 +100,7 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }]).forEach(u => {
 }
 // plan: consecutive days to the deadline, every task routes somewhere real
 {
-  const ROUTES = /^(lesson|boss|unit):(\d+)$|^(speed|daily|sim|market|ob|iv)$/;
+  const ROUTES = /^(lesson|boss|unit):(\d+)$|^lesson:(?:ob|iv|bo|nl|lik)$|^(speed|daily|sim|market|ob|iv|bo|nl|lik)$/;
   PLAN.forEach((p, i) => {
     if (i && U.daysBetween(PLAN[i - 1].date, p.date) !== 1) fails.push('plan gap before ' + p.date);
     p.tasks.forEach(([label, go]) => { const m = go.match(ROUTES); if (!m || (m[2] && +m[2] >= UNITS.length)) fails.push(`plan ${p.date} bad route ${go}`); });
