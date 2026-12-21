@@ -22,7 +22,7 @@
     ['2026-12-18', 'Optiver: Beat the Odds', [S, ['Beat the Odds lesson', 'lesson:bo'], ['Beat the Odds run', 'bo'], ['Orderbooks run', 'ob'], ['Intervals run', 'iv']]],
     ['2026-12-19', 'Optiver: NumberLogic + Likelihood list', [S, ['NumberLogic lesson', 'lesson:nl'], ['NumberLogic run', 'nl'], ['Likelihood list lesson', 'lesson:lik'], ['Likelihood list run', 'lik']]],
     ['2026-12-20', 'Catch-up + Optiver warm-up', [S, D, ['Orderbooks run', 'ob'], ['Intervals run', 'iv']], 'Pass any boss you have not beaten yet. Sit the Optiver OA today or tomorrow (closes Mon 21 Dec 22:59 UK).'],
-    ['2026-12-21', 'Optiver deadline', [S, ['Intervals run', 'iv'], B(6, 'Expected Value')], 'Optiver closes 22:59 UK tonight. If it is not done, do it first.'],
+    ['2026-12-21', 'Moving day: light', [S, B(6, 'Expected Value')], 'Optiver skipped. Everything now points at the SIG OA on 2 Jan.'],
     ['2026-12-22', 'Trading lesson', [S, L(8, 'Distributions & Variance'), L(9, 'Trading & Betting')]],
     ['2026-12-23', 'Trading boss + market game', [S, B(8, 'Distributions & Variance'), B(9, 'Trading & Betting'), ['Market game: 5 rounds', 'market']]],
     ['2026-12-24', 'Light day: sequences', [S, B(7, 'Sequences & Patterns')]],
