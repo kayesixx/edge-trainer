@@ -1,0 +1,15 @@
+{
+  "name": "edge-trainer",
+  "private": true,
+  "scripts": {
+    "test:pwa": "playwright test",
+    "test:lighthouse": "lhci autorun"
+  },
+  "devDependencies": {
+    "@lhci/cli": "0.17.0",
+    "@playwright/test": "1.66.0"
+  },
+  "overrides": {
+    "lighthouse": "11.4.0"
+  }
+}

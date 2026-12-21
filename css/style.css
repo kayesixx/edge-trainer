@@ -28,7 +28,7 @@ footer{margin-top:28px;text-align:center;font-size:.85rem}
 .link{all:unset;cursor:pointer;color:var(--mut);text-decoration:underline}
 .back{all:unset;cursor:pointer;color:var(--mut);padding:4px 0}
 .lesson{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px 14px;margin-top:10px}
-.lesson pre{background:#0a101c;border-radius:8px;padding:10px;overflow-x:auto;font-size:.88rem}
+.lesson pre{background:#0a101c;border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.88rem}
 .lesson li{margin:6px 0}
 .kicker{color:var(--acc);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;margin-top:12px}
 .skills{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
