@@ -25,7 +25,7 @@
     ['2026-12-21', 'Moving day: light', [S, B(6, 'Expected Value')], 'Optiver skipped. Everything now points at the SIG OA on 2 Jan.'],
     ['2026-12-22', 'Trading lesson', [S, L(8, 'Distributions & Variance'), L(9, 'Trading & Betting')]],
     ['2026-12-23', 'Trading boss + first full paper', [S, B(8, 'Distributions & Variance'), B(9, 'Trading & Betting')], 'Then a 23-minute paper by hand.'],
-    ['2026-12-24', 'Light day: sequences', [S, B(7, 'Sequences & Patterns')]],
+    ['2026-12-24', 'Light day: sequences', [S, B(7, 'Sequences & Patterns'), ['See it: Bayes (2 min)', 'pic:5-6'], ['See it: expected value (2 min)', 'pic:6-1']]],
     ['2026-12-25', 'Christmas: rest', [], 'Day off.'],
     ['2026-12-26', 'Rest', []],
     ['2026-12-27', 'Rest', []],

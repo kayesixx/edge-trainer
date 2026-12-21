@@ -93,3 +93,14 @@ label.btn{display:inline-block}
 .nlseq{font-size:clamp(1.05rem,5vw,2rem);line-height:1.6;overflow-wrap:anywhere}
 .bo-option{justify-content:flex-start}
 .bo-clock{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0}.bo-clock i{display:block;width:100%;height:100%;background:var(--hot);transition:width .25s linear}
+/* pictures inside lessons (js/pics.js) */
+.pic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px 14px;margin-top:10px}
+.pic svg{display:block;width:100%;background:#0a101c;border-radius:8px;margin-top:8px}.pic svg text{font-size:12px}
+.pic .muted{margin:6px 0 0;font-size:.85rem}.pica{margin:12px 0}.pica b{color:var(--acc);font-size:1.5rem}
+.pic label{display:block;margin-top:10px;font-weight:600}.pic output{float:right;color:var(--acc)}
+.pic input[type=range]{display:block;width:100%;height:44px;padding:0;margin:0;accent-color:var(--acc)}
+.pic select{display:block;width:100%;min-height:44px;margin-top:4px;font:inherit;background:#0a101c;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.pict{margin:10px 0 0}.faces{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.faces i{display:grid;place-items:center;aspect-ratio:1;border-radius:10px;border:1px solid var(--line);font:700 1.3rem system-ui;opacity:.25}
+.faces .in{opacity:1;background:var(--line)}.faces .want{opacity:1;background:var(--acc);color:#04130c}
+.picbtn{display:block;margin-top:10px}
