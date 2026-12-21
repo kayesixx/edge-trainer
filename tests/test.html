@@ -3,6 +3,7 @@
 <script src="../js/util.js"></script>
 <script src="../js/curriculum.js"></script>
 <script src="../js/lessons.js"></script>
+<script src="../js/pics.js"></script>
 <script src="../js/market.js"></script>
 <script src="../js/plan.js"></script>
 <script src="../js/optiver.js"></script>
@@ -104,7 +105,7 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik
   const ROUTES = /^(lesson|boss|unit):(\d+)$|^lesson:(?:ob|iv|bo|nl|lik)$|^(speed|daily|sim|sig|market|ob|iv|bo|nl|lik)$/;
   PLAN.forEach((p, i) => {
     if (i && U.daysBetween(PLAN[i - 1].date, p.date) !== 1) fails.push('plan gap before ' + p.date);
-    p.tasks.forEach(([label, go]) => { const m = go.match(ROUTES); if (!m || (m[2] && +m[2] >= UNITS.length)) fails.push(`plan ${p.date} bad route ${go}`); });
+    p.tasks.forEach(([label, go]) => { const pic = go.match(/^pic:(\d+)-(\d+)$/); if (pic) { const u = UNITS[+pic[1]], pg = u && LESSONS[u.id][+pic[2]]; if (!pg || !PIC.get(u.id, pg.t)) fails.push(`plan ${p.date} has no picture at ${go}`); return; } const m = go.match(ROUTES); if (!m || (m[2] && +m[2] >= UNITS.length)) fails.push(`plan ${p.date} bad route ${go}`); });
   });
   PLAN[PLAN.length - 1].date === '2027-01-03' || fails.push('plan does not end on the deadline');
   for (let n = 0; n < 12; n++) PLAN.some(p => p.tasks.some(x => x[1] === 'boss:' + n)) || fails.push('plan has no boss for unit ' + (n + 1));
@@ -285,6 +286,21 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik
     if (qs.length !== 10 || new Set(ids).size !== 10 || sigSections.some(s => !ids.includes(s.id))) fails.push('SIG mock run must return one question from each of 10 sections');
   }
   out.push(`SIG mock      ok  (${sigSections.length} sections, ${sigSections.reduce((n, s) => n + s.questions.length, 0)} questions, 100 distinct-section runs)`);
+}
+{ // Lesson pictures: every one belongs to a real page, and its numbers match brute force or simulation.
+  const near = (a, b, tol, what) => { if (!(Math.abs(a - b) <= tol)) fails.push(`picture ${what}: ${a} vs ${b}`); }, PM = PIC.M, R = 40000;
+  let n = 0;
+  for (const u in PIC.PICS) for (const t in PIC.PICS[u]) { n++;
+    if (!(LESSONS[u] || []).some(p => p.t === t)) fails.push(`picture has no lesson page: ${u} / ${t}`);
+    const P = PIC.PICS[u][t]; P.ctl.forEach((c, j) => [c.min ?? 0, c.max ?? (c.opts || c.steps).length - 1].forEach(v => { const r = P.draw(P.ctl.map((d, k) => k === j ? v : d.val)); if (/NaN|Infinity|undefined/.test(r.join(' '))) fails.push(`picture ${t} breaks at ${v}`); })); }
+  if (n !== 6) fails.push('expected 6 pictures, got ' + n);
+  near(PM.left(1).length, 3, 0, 'even faces'); near(PM.crowd(2, 5).p, 20 / 69, 1e-12, 'Bayes example'); near(PM.crowd(2, 1).p, 20 / 29.8, 1e-12, 'Bayes 1% alarms');
+  near(PM.ev(.3), .2, 1e-9, 'EV example'); if (!(PM.ev(.28) < 0 && PM.ev(.29) > 0)) fails.push('EV flips at the wrong chance');
+  near(PM.sd(100), 5, 0, 'sd 100'); near(PM.sd(400), 10, 0, 'sd 400');
+  if (!(PM.after100(.2) > 1 && PM.after100(.4) < 1)) fails.push('Kelly claim'); for (let f = 0; f < .8; f += .01) if (PM.after100(f) > PM.after100(.2) + 1e-9) fails.push('Kelly peak not at 20%');
+  let s2 = 0; for (let i = 0; i < R; i++) { let h = 0; for (let k = 0; k < 100; k++) h += Math.random() < .5; s2 += (h - 50) ** 2; } near(Math.sqrt(s2 / R), PM.sd(100), .12, 'sd simulation');
+  for (const p of [.45, .5, .6]) { let w = 0; for (let i = 0; i < R; i++) { let x = 5; while (x > 0 && x < 10) x += Math.random() < p ? 1 : -1; w += x === 10; } near(w / R, PM.reach(p, 5, 10), .015, 'walk simulation ' + p); }
+  out.push(`pictures      ok  (${n})`);
 }
 document.getElementById('out').textContent = (fails.length ? 'FAILURES\n' + fails.join('\n') + '\n\n' : '') + out.join('\n') + `\n\n${Object.keys(SK).length} skills, ${checks} lesson checks`;
 document.title = fails.length ? 'FAIL ' + fails.length : 'PASS';

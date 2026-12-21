@@ -78,7 +78,15 @@ f.onload = async () => {
     click('[data-go=home]'); click('[data-go="unit:9"]'); click('[data-go="lesson:9"]'); click('[data-lpick="2"]'); has('Correct', 'choice check');
     click('[data-go="unit:9"]'); click('[data-go=home]'); click('[data-go="unit:14"]');
     click('[data-go^="drill:"]'); for (let i = 0; i < 10; i++) await answerOne(true); has('correct', 'drill');
-    click('[data-go=home]'); click('[data-go=daily]'); for (let i = 0; i < 12; i++) await answerOne(true); has('correct', 'daily');
+    for (const [u, k, txt] of [[5, 0, '1/6'], [5, 6, '29%'], [6, 1, '+£0.20'], [8, 5, 'sd 5'], [9, 8, '£7.49'], [12, 2, '50%']]) {
+      const b = d.createElement('button'); b.dataset.go = `pic:${u}-${k}`; d.body.append(b); b.click(); b.remove();
+      if (!d.querySelector('.pica b')?.textContent.includes(txt)) throw new Error(`picture ${u}-${k}: ${d.querySelector('.pica b')?.textContent}`);
+      const c = d.getElementById('pic0'), was = d.querySelector('.pica').textContent; c.value = c.tagName === 'SELECT' ? '1' : c.max; c.dispatchEvent(new w.Event('input', { bubbles: true }));
+      if (d.querySelector('.pica').textContent === was) throw new Error(`picture ${u}-${k} did not move`);
+      if (d.documentElement.scrollWidth > w.innerWidth) throw new Error(`picture ${u}-${k} is too wide`);
+    }
+    log.push('ok lesson pictures');
+    click('[data-go^="unit:"], [data-go=home]'); if (d.querySelector('[data-go=home]')) click('[data-go=home]'); click('[data-go=daily]'); for (let i = 0; i < 12; i++) await answerOne(true); has('correct', 'daily');
     click('[data-go=home]'); click('[data-go=speed]'); has('80 in 8', 'speed');
     for (let i = 0; i < 5; i++) await answerOne(false);
     click('[data-act=skip]'); has('score', 'speed score');

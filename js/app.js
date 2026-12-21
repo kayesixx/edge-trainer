@@ -115,6 +115,7 @@
 <div class="kicker">Unit ${i + 1} · ${esc(u.tag)}</div><h2>${esc(u.name)}</h2>
 ${pagesOf(u.id) ? `<button class="mode main lesbtn" data-go="lesson:${i}"><b>${lesDone(u.id) ? 'Lesson done ✓ · read it again' : (S.les[u.id] ? `Continue the lesson: page ${S.les[u.id] + 1} of ${pagesOf(u.id)}` : 'Start the lesson')}</b><span>${pagesOf(u.id)} short pages, each with a question · about ${lesMins(u.id)} minutes</span><i class="bar"><i style="width:${Math.round(100 * Math.min(1, (S.les[u.id] || 0) / pagesOf(u.id)))}%"></i></i></button>` : ''}
 <details class="lesson cheat" ${pagesOf(u.id) ? '' : 'open'}><summary><b>Cheat sheet</b> <small>the whole unit on one page</small></summary>${u.lesson}</details>
+${picsOf(u.id).filter(([, p]) => (S.les[u.id] || 0) > p).map(([t, p]) => `<button class="mode picbtn" data-go="pic:${i}-${p}"><b>See it: ${esc(t)}</b><span>A picture you can move · 2 minutes</span></button>`).join('')}
 <div class="skills">${skillsOf(u.id).map(id => { const a = acc(id); return `<button class="chip" data-go="drill:${id}">${esc(SK[id].name)}<small>${a === null ? 'new' : Math.round(a * 100) + '%'}</small></button>`; }).join('')}</div>
 <div class="actions">
  <button class="btn" data-go="practice:${i}">Practice (10, with hints)</button>
@@ -122,6 +123,7 @@ ${pagesOf(u.id) ? `<button class="mode main lesbtn" data-go="lesson:${i}"><b>${l
 </div>`;
     window.scrollTo(0, 0);
   }
+  const picsOf = id => (LES[id] || []).map((pg, p) => [pg.t, p]).filter(([t]) => PIC.get(id, t));
   const back = () => `<button class="back" data-go="home">← Home</button>`;
 
   // ------------------------------------------------------------ step-by-step lesson
@@ -139,12 +141,14 @@ ${pagesOf(u.id) ? `<button class="mode main lesbtn" data-go="lesson:${i}"><b>${l
     app.innerHTML = `<div class="qbar"><button class="back" data-go="${lesBack(i)}">✕ ${esc(u.name)}</button><span>Page ${p + 1} of ${pages.length}</span></div>
 <div class="prog"><i style="width:${100 * (p + 1) / pages.length}%"></i></div>
 <article class="lesson page"><h2>${esc(pg.t)}</h2>${pg.h}</article>
+${PIC.get(u.id, pg.t) ? '<div class="pic"></div>' : ''}
 ${q ? `<div class="card check"><div class="kicker">Your turn</div><div class="q">${esc(q.text)}</div>
 ${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button class="opt" data-lpick="${j}"><kbd>${j + 1}</kbd>${esc(o)}</button>`).join('')}</div>`
       : `<form id="lf" autocomplete="off"><input id="lans" inputmode="text" placeholder="${q.kind === 'prob' || q.kind === 'frac' ? 'e.g. 3/8 or 0.375' : 'answer'}"><button class="btn">Check</button></form>`}
 <div class="row"><button class="link" data-act="lshow">Show me the answer</button>${seen ? '<button class="link" data-act="lnext">Skip →</button>' : ''}</div><div id="lfb"></div></div>`
       : `<div class="actions"><button class="btn hot" data-act="lnext">Next →</button></div>`}
 <div class="row">${p ? '<button class="btn" data-act="lprev">← Back</button>' : '<span></span>'}</div>`;
+    PIC.mount($('.pic'), u.id, pg.t);
     window.scrollTo(0, 0);
   }
   function lessonAnswer(input, shown) {
@@ -822,7 +826,7 @@ ${L.res.map((r, j) => {
   function go(where) {
     if (!where) return;
     const [v, a] = where.split(':');
-    ({ home, unit: () => unit(+a), lesson: () => lesson(XL[a] ? a : +a), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, sig: sigIntro, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, lik: likelihoodIntro, plan, stats }[v] || home)();
+    ({ home, unit: () => unit(+a), lesson: () => lesson(XL[a] ? a : +a), pic: () => lesson(...a.split('-').map(Number)), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, sig: sigIntro, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, lik: likelihoodIntro, plan, stats }[v] || home)();
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-go]'); if (!t) return;
