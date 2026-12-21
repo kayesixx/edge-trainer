@@ -6,6 +6,7 @@
 <script src="../js/market.js"></script>
 <script src="../js/plan.js"></script>
 <script src="../js/optiver.js"></script>
+<script src="../js/sigmock.js"></script>
 <script>
 // For every skill: generate many questions, check structure, marking and multiple-choice options,
 // then compare the stated answer with the average of a random simulation of the same situation.
@@ -255,6 +256,28 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik
 }
 // parser
 [['3/8', .375], ['37.5%', .375], ['£12', 12], ['-4', -4], ['1,200', 1200], ['.5', .5], ['−3', -3]].forEach(([s, v]) => Math.abs(U.parse(s) - v) < 1e-9 || fails.push('parse ' + s));
+{
+  const { SECTIONS: sigSections, run: sigRun, check: sigCheck } = SIGMOCK;
+  if (sigSections.length !== 10) fails.push(`SIG mock has ${sigSections.length} sections`);
+  sigSections.forEach(section => {
+    if (section.questions.length < 8) fails.push(`SIG section ${section.id} has fewer than 8 questions`);
+    section.questions.forEach(q => {
+      if (!q.text || !q.solution) fails.push(`SIG ${section.id} question missing prompt or solution`);
+      if (Array.isArray(q.choices)) {
+        if (!q.choices.includes(q.answer) || !sigCheck(q, q.answer) || sigCheck(q, q.choices.find(x => x !== q.answer))) fails.push(`SIG ${section.id} choice answer invalid`);
+      } else if (typeof q.compute === 'function') {
+        const computed = q.compute();
+        if (!Number.isFinite(q.answer) || !Number.isFinite(computed) || Math.abs(q.answer - computed) > q.tolerance) fails.push(`SIG ${section.id} computed answer mismatch: ${q.text} (${q.answer} vs ${computed})`);
+        if (!(q.tolerance > 0) || !sigCheck(q, String(q.answer)) || sigCheck(q, String(q.answer + q.tolerance * 2))) fails.push(`SIG ${section.id} numeric marking invalid: ${q.text}`);
+      } else fails.push(`SIG ${section.id} question has no answer validation: ${q.text}`);
+    });
+  });
+  for (let i = 0; i < 100; i++) {
+    const qs = sigRun(), ids = qs.map(q => q.section);
+    if (qs.length !== 10 || new Set(ids).size !== 10 || sigSections.some(s => !ids.includes(s.id))) fails.push('SIG mock run must return one question from each of 10 sections');
+  }
+  out.push(`SIG mock      ok  (${sigSections.length} sections, ${sigSections.reduce((n, s) => n + s.questions.length, 0)} questions, 100 distinct-section runs)`);
+}
 document.getElementById('out').textContent = (fails.length ? 'FAILURES\n' + fails.join('\n') + '\n\n' : '') + out.join('\n') + `\n\n${Object.keys(SK).length} skills, ${checks} lesson checks`;
 document.title = fails.length ? 'FAIL ' + fails.length : 'PASS';
 </script>
