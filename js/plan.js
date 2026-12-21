@@ -1,6 +1,6 @@
 'use strict';
 // Day-by-day plan from 7 Dec 2026 to the SIG OA deadline on 3 Jan 2027. About 30–45 minutes a day.
-// Each task: [label, where] where `where` is an app route (lesson:N, boss:N, unit:N, speed, daily, sim, market).
+// Each task: [label, where] where `where` is an app route (lesson:N, boss:N, unit:N, speed, daily, sim, sig, market).
 // Units 13–15 (Markov, continuous, classics) are interview level, so they come after the OA.
 (function (g) {
   const S = ['80 in 8', 'speed'], D = ['Daily mix', 'daily'];
@@ -24,16 +24,16 @@
     ['2026-12-20', 'Catch-up + Optiver warm-up', [S, D, ['Orderbooks run', 'ob'], ['Intervals run', 'iv']], 'Pass any boss you have not beaten yet. Sit the Optiver OA today or tomorrow (closes Mon 21 Dec 22:59 UK).'],
     ['2026-12-21', 'Moving day: light', [S, B(6, 'Expected Value')], 'Optiver skipped. Everything now points at the SIG OA on 2 Jan.'],
     ['2026-12-22', 'Trading lesson', [S, L(8, 'Distributions & Variance'), L(9, 'Trading & Betting')]],
-    ['2026-12-23', 'Trading boss + market game', [S, B(8, 'Distributions & Variance'), B(9, 'Trading & Betting'), ['Market game: 5 rounds', 'market']]],
+    ['2026-12-23', 'Trading boss + first full paper', [S, B(8, 'Distributions & Variance'), B(9, 'Trading & Betting')], 'Then a 23-minute paper by hand.'],
     ['2026-12-24', 'Light day: sequences', [S, B(7, 'Sequences & Patterns')]],
-    ['2026-12-25', 'Christmas: rest', [], 'Day off. One 80 in 8 if you feel like it.'],
-    ['2026-12-26', 'Light day', [D]],
-    ['2026-12-27', 'Logic', [S, L(10, 'Logic & Brainteasers'), B(10, 'Logic & Brainteasers')]],
-    ['2026-12-28', 'First mock OA', [S, ['Mock OA (23 min)', 'sim']], 'Review every miss afterwards. The weakest section is tomorrow\'s practice.'],
-    ['2026-12-29', 'Advanced probability + weak spots', [S, L(11, 'Advanced Probability'), D]],
-    ['2026-12-30', 'Mock OA 2 + SIG sample test', [S, ['Mock OA (23 min)', 'sim']], 'Do the sample test from the SIG HackerRank invite today, so the real format holds no surprises.'],
-    ['2026-12-31', 'Weak spots', [S, B(11, 'Advanced Probability'), D, ['Market game: 5 rounds', 'market']], 'Then drill the two worst sections from your mock OAs (Stats page).'],
-    ['2027-01-01', 'Mock OA 3 + set up', [S, ['Mock OA (23 min)', 'sim']], 'Set up for tomorrow: webcam, quiet room, pen, paper, calculator, notifications off.'],
+    ['2026-12-25', 'Christmas: rest', [], 'Day off.'],
+    ['2026-12-26', 'Rest', []],
+    ['2026-12-27', 'Rest', []],
+    ['2026-12-28', 'Rest', []],
+    ['2026-12-29', 'First SIG mock + logic', [S, ['SIG mock (23 min)', 'sig'], L(10, 'Logic & Brainteasers')], 'Then a paper by hand. Review every miss.'],
+    ['2026-12-30', 'SIG sample test + advanced probability', [S, B(10, 'Logic & Brainteasers'), L(11, 'Advanced Probability')], 'Do the sample test from the SIG HackerRank invite today, so the real format holds no surprises. Then a paper by hand.'],
+    ['2026-12-31', 'Second SIG mock + weak spots', [S, ['SIG mock (23 min)', 'sig'], B(11, 'Advanced Probability')], 'Then only the topics you missed in the mocks and papers.'],
+    ['2027-01-01', 'Rest + set up', [], 'Set up for tomorrow: webcam, quiet room, pen, paper, calculator, notifications off. No new topics.'],
     ['2027-01-02', 'Sit the SIG OA', [S], 'Morning, fresh, one warm-up 80 in 8 and then the real thing. Don\'t switch windows.'],
     ['2027-01-03', 'Deadline day (buffer)', [], 'Only if something went wrong yesterday. After the OA: units 13–15 for interviews.'],
   ].map(([date, title, tasks, tip]) => ({ date, title, tasks, tip: tip || '' }));
