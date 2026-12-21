@@ -22,7 +22,7 @@
     ['2026-12-18', 'EV boss + first market game', [S, B(6, 'Expected Value'), ['Market game: 5 rounds', 'market'], ['Orderbooks run', 'ob'], ['Intervals run', 'iv']]],
     ['2026-12-19', 'Sequences', [S, L(7, 'Sequences & Patterns'), B(7, 'Sequences & Patterns'), ['Orderbooks run', 'ob'], ['Intervals run', 'iv']]],
     ['2026-12-20', 'Catch-up + Optiver warm-up', [S, D, ['Orderbooks run', 'ob'], ['Intervals run', 'iv']], 'Pass any boss you have not beaten yet. Sit the Optiver OA today or tomorrow (closes Mon 21 Dec 22:59 UK).'],
-    ['2026-12-21', 'Optiver deadline + distributions', [S, ['Intervals run', 'iv'], L(8, 'Distributions & Variance')], 'Optiver closes 22:59 UK tonight. If it is not done, do it first.'],
+    ['2026-12-21', 'Distributions (moving day: light)', [S, L(8, 'Distributions & Variance')], 'Optiver skipped. Everything now points at the SIG OA on 2 Jan.'],
     ['2026-12-22', 'Trading lesson', [S, B(8, 'Distributions & Variance'), L(9, 'Trading & Betting')]],
     ['2026-12-23', 'Trading boss + market game', [S, B(9, 'Trading & Betting'), ['Market game: 5 rounds', 'market']]],
     ['2026-12-24', 'Light day', [S, D]],
