@@ -101,7 +101,7 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik
 }
 // plan: consecutive days to the deadline, every task routes somewhere real
 {
-  const ROUTES = /^(lesson|boss|unit):(\d+)$|^lesson:(?:ob|iv|bo|nl|lik)$|^(speed|daily|sim|market|ob|iv|bo|nl|lik)$/;
+  const ROUTES = /^(lesson|boss|unit):(\d+)$|^lesson:(?:ob|iv|bo|nl|lik)$|^(speed|daily|sim|sig|market|ob|iv|bo|nl|lik)$/;
   PLAN.forEach((p, i) => {
     if (i && U.daysBetween(PLAN[i - 1].date, p.date) !== 1) fails.push('plan gap before ' + p.date);
     p.tasks.forEach(([label, go]) => { const m = go.match(ROUTES); if (!m || (m[2] && +m[2] >= UNITS.length)) fails.push(`plan ${p.date} bad route ${go}`); });
@@ -272,6 +272,14 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik
       } else fails.push(`SIG ${section.id} question has no answer validation: ${q.text}`);
     });
   });
+  // Typing "25%" must be right when a percentage is asked for, and wrong when it isn't.
+  const all = sigSections.flatMap(s => s.questions), pctQs = all.filter(q => !q.choices && /percent/i.test(q.text));
+  if (pctQs.length < 3) fails.push('SIG percentage questions not found');
+  pctQs.forEach(q => sigCheck(q, q.answer + '%') && sigCheck(q, String(q.answer)) || fails.push('SIG percent answer rejected: ' + q.text));
+  sigCheck(all.find(q => /35% of 80/.test(q.text)), '56%') && fails.push('SIG accepts % where none was asked for');
+  // The review shows an exact answer that would itself be marked right.
+  all.forEach(q => { const t = SIGMOCK.show(q); if (!sigCheck(q, t) || /\d\.\d{5,}/.test(t)) fails.push(`SIG shown answer "${t}" not exact: ${q.text}`); });
+  if (new Set(all.map(q => q.text)).size !== all.length) fails.push('SIG duplicate question');
   for (let i = 0; i < 100; i++) {
     const qs = sigRun(), ids = qs.map(q => q.section);
     if (qs.length !== 10 || new Set(ids).size !== 10 || sigSections.some(s => !ids.includes(s.id))) fails.push('SIG mock run must return one question from each of 10 sections');

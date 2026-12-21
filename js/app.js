@@ -327,6 +327,7 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
     const last = S.sig[S.sig.length - 1];
     app.innerHTML = `${back()}<div class="card"><h2>SIG mock (23 min)</h2>
 <p>One question from each of <b>10 sections</b>, in random order, on one continuous <b>23-minute</b> clock. There is no pause control. Skip questions and return to them using the number grid; unanswered questions count as incorrect. The mock submits automatically when time expires.</p>
+<p>Give exact answers. Fractions like 5/9 are fine, but a rounded decimal is marked wrong.</p>
 <p>Bring pen, paper and a calculator. This is original practice material based on the public description of the assessment, not an official or copied test.</p>
 ${last ? `<p class="muted">Last result: ${last.score}/10 · ${clock(last.time)} used.</p>` : ''}
 <button class="btn hot" data-act="sigstart">Start the clock</button></div>`;
@@ -342,7 +343,7 @@ ${last ? `<p class="muted">Last result: ${last.score}/10 · ${clock(last.time)} 
 <div class="grid">${SM.qs.map((x, j) => `<button class="g ${SM.answers[j] !== null ? 'done' : ''} ${j === SM.i ? 'here' : ''}" data-sigq="${j}" aria-label="Question ${j + 1}${SM.answers[j] !== null ? ', answered' : ', unanswered'}">${j + 1}</button>`).join('')}</div>
 <div class="card"><div class="q">${esc(q.text)}</div>
 ${q.choices ? `<div class="opts">${q.choices.map((o, j) => `<button class="opt ${selected === o ? 'chosen' : ''}" data-sigchoice="${j}"><kbd>${j + 1}</kbd>${esc(o)}</button>`).join('')}</div>`
-      : `<form id="siganswer" autocomplete="off"><input id="sigans" inputmode="decimal" placeholder="Answer" value="${esc(selected == null ? '' : selected)}"><button class="btn">Save answer</button></form>`}
+      : `<form id="siganswer" autocomplete="off"><input id="sigans" inputmode="text" placeholder="e.g. 3/8 or 12.5" value="${esc(selected == null ? '' : selected)}"><button class="btn">Save answer</button></form>`}
 <div class="row"><button class="btn" data-act="sigprev" ${SM.i === 0 ? 'disabled' : ''}>← Prev</button><button class="btn" data-act="sigskip">Skip</button><button class="btn" data-act="signext">${SM.i === SM.qs.length - 1 ? 'Finish mock' : 'Next →'}</button></div></div>`;
   }
   function sigMove(i) {
@@ -391,7 +392,7 @@ ${q.choices ? `<div class="opts">${q.choices.map((o, j) => `<button class="opt $
 <p>Weakest section across all mocks: <b>${esc(weakest.name)}</b> (${Math.round(100 * weakest.correct / weakest.total)}%).</p>
 <div class="actions"><button class="btn hot" data-act="sigagain">Another SIG mock</button><button class="btn" data-go="home">Home</button></div></div>
 ${outcomes.filter(result => !result.ok).map(result => {
-      const answer = result.q.choices ? result.q.answer : String(result.q.answer);
+      const answer = SIG.show(result.q);
       return `<details class="miss"><summary>${esc(result.q.sectionName)} · ${esc(result.q.text)}</summary>
 <p>Your answer: <b>${esc(result.given == null ? 'Skipped' : result.given)}</b> · Correct answer: <b>${esc(answer)}</b></p>
 <p>${esc(result.q.solution)}</p></details>`;
