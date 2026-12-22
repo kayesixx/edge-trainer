@@ -105,6 +105,45 @@
     ] }
   ];
 
+  const ECON_TYPES = ['price-probability', 'hike-odds', 'taylor-rule', 'real-rate', 'bond-move', 'currency-forward', 'market-reaction'];
+  const ri = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  const pick = xs => xs[Math.floor(Math.random() * xs.length)];
+  function economicsQuestion(type = pick(ECON_TYPES)) {
+    if (type === 'price-probability') {
+      const bad = ri(2, 8) * 10, good = bad + pick([60, 120]), [num, den] = pick([[1, 5], [2, 5], [1, 4], [1, 3], [1, 2], [2, 3], [3, 4], [3, 5], [4, 5]]);
+      const now = bad + (good - bad) * num / den, probability = (now - bad) / (good - bad);
+      return Object.assign(numeric(`A contract pays ${good} if a company succeeds and ${bad} if it fails. It trades for ${now}. What probability of success does this price imply?`, probability, () => (now - bad) / (good - bad), `The implied probability is (price − failure value)/(success value − failure value) = (${now} − ${bad})/(${good} − ${bad}) = ${probability}.`), { econType: type, econData: { now, bad, good } });
+    }
+    if (type === 'hike-odds') {
+      const current = ri(10, 20) / 4, move = pick([0.25, 0.5, 0.75, 1]), probability = pick([0, 0.25, 0.5, 0.75, 1]), implied = current + move * probability;
+      return Object.assign(numeric(`Markets imply a policy rate of ${implied}% after a possible ${move}-point hike from ${current}%. What probability of a hike is priced in?`, probability, () => (implied - current) / move, `Hike probability = (implied rate − current rate)/move size = (${implied} − ${current})/${move} = ${probability}.`), { econType: type, econData: { implied, current, move } });
+    }
+    if (type === 'taylor-rule') {
+      const neutral = 2, target = 2, inflation = ri(8, 24) / 4, outputGap = pick([-2, -1, 0, 1, 2]);
+      const answer = neutral + inflation + 0.5 * (inflation - target) + 0.5 * outputGap;
+      return Object.assign(numeric(`Using the Taylor rule policy rate = neutral rate + inflation + 0.5 × (inflation − target) + 0.5 × output gap, find the policy rate when the neutral rate is ${neutral}%, inflation is ${inflation}%, the target is ${target}% and the output gap is ${outputGap}%. Give your answer in percent.`, answer, () => neutral + inflation + 0.5 * (inflation - target) + 0.5 * outputGap, `Substitute into the rule: ${neutral} + ${inflation} + 0.5×(${inflation} − ${target}) + 0.5×(${outputGap}) = ${answer}%.`), { econType: type, econData: { neutral, inflation, target, outputGap } });
+    }
+    if (type === 'real-rate') {
+      const nominal = ri(3, 8), inflation = ri(1, nominal - 1);
+      const answer = 100 * ((1 + nominal / 100) / (1 + inflation / 100) - 1);
+      return Object.assign(numeric(`The nominal rate is ${nominal}% and inflation is ${inflation}%. Find the exact real rate, in percent, using (1 + nominal rate)/(1 + inflation) − 1.`, answer, () => 100 * ((1 + nominal / 100) / (1 + inflation / 100) - 1), `Exact real rate = (1 + ${nominal}/100)/(1 + ${inflation}/100) − 1 = ${answer}%.`), { econType: type, econData: { nominal, inflation } });
+    }
+    if (type === 'bond-move') {
+      const duration = ri(2, 10), yieldChange = pick([-0.75, -0.5, -0.25, 0.25, 0.5, 0.75]), answer = -duration * yieldChange;
+      return Object.assign(numeric(`A bond has modified duration ${duration}. Using the duration approximation, what is its percentage price move if its yield changes by ${yieldChange} percentage points?`, answer, () => -duration * yieldChange, `Approximate price move = −duration × yield change = −${duration}×(${yieldChange}) = ${answer}%.`), { econType: type, econData: { duration, yieldChange } });
+    }
+    if (type === 'currency-forward') {
+      const spot = ri(4, 8) / 4, domestic = ri(1, 8), foreign = ri(1, 8);
+      const answer = spot * (1 + domestic / 100) / (1 + foreign / 100);
+      return Object.assign(numeric(`Spot is ${spot} domestic currency units per foreign unit. Annual domestic and foreign interest rates are ${domestic}% and ${foreign}%. What is the one-year covered-interest forward rate in domestic per foreign unit?`, answer, () => spot * (1 + domestic / 100) / (1 + foreign / 100), `Covered-interest parity gives forward = spot × (1 + domestic rate)/(1 + foreign rate) = ${spot}×(1 + ${domestic}/100)/(1 + ${foreign}/100) = ${answer}.`), { econType: type, econData: { spot, domestic, foreign } });
+    }
+    const surprise = pick(['hawkish', 'dovish']), market = pick(['2-year yield', '2-year bond price', 'currency']);
+    const directions = { hawkish: { '2-year yield': 'rises', '2-year bond price': 'falls', currency: 'appreciates' }, dovish: { '2-year yield': 'falls', '2-year bond price': 'rises', currency: 'depreciates' } };
+    const answer = directions[surprise][market];
+    return Object.assign(choice(`After a ${surprise} central-bank surprise, what is the likely immediate move in the ${market}?`, ['rises', 'falls', 'appreciates', 'depreciates'], answer, `A ${surprise} surprise shifts expected rates ${surprise === 'hawkish' ? 'higher' : 'lower'}: two-year yields ${directions[surprise]['2-year yield']}, bond prices ${directions[surprise]['2-year bond price']}, and the currency ${directions[surprise].currency}.`), { econType: type, econData: { surprise, market } });
+  }
+  SECTIONS.push({ id: 'economics', name: 'Economics and markets', questions: ECON_TYPES.map(type => economicsQuestion(type)) });
+
   const shuffle = xs => {
     const out = xs.slice();
     for (let i = out.length - 1; i > 0; i--) {
@@ -114,8 +153,10 @@
     return out;
   };
   function run() {
-    return shuffle(SECTIONS.map(section => {
-      const q = section.questions[Math.floor(Math.random() * section.questions.length)];
+    const existing = SECTIONS.filter(section => section.id !== 'economics');
+    const omitted = existing[Math.floor(Math.random() * existing.length)].id;
+    return shuffle(SECTIONS.filter(section => section.id === 'economics' || section.id !== omitted).map(section => {
+      const q = section.id === 'economics' ? economicsQuestion() : section.questions[Math.floor(Math.random() * section.questions.length)];
       return Object.assign({}, q, { section: section.id, sectionName: section.name });
     }));
   }
@@ -139,5 +180,5 @@
     return text;
   }
 
-  g.SIGMOCK = { SECTIONS, run, check, show };
+  g.SIGMOCK = { SECTIONS, run, check, show, ECON_TYPES, economicsQuestion };
 })(typeof window !== 'undefined' ? window : globalThis);

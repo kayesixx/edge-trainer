@@ -292,7 +292,7 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
     M = { qs, pick: Array(qs.length).fill(null), i: 0, t0: Date.now() };
     app.innerHTML = `${back()}<div class="card"><h2>Mock OA</h2>
 <p>30 questions in 10 sections, <b>23 minutes</b>, multiple choice. Move freely between questions. Nothing is lost for wrong answers, so answer everything, but don't burn time on one question.</p>
-<p class="muted">Practice for the format described in a real SIG invite (23 minutes, 10 sections, probability, logic and problem solving). It isn't the real test. Get pen and paper ready.</p>
+<p class="muted">Practice for the format described in a real SIG invite (23 minutes, 10 sections, probability, logic, economics and markets). It isn't the real test. Get pen and paper ready.</p>
 <button class="btn hot" data-act="simgo">Start the clock</button></div>`;
   }
   function simShow() {
@@ -386,12 +386,12 @@ ${q.choices ? `<div class="opts">${q.choices.map((o, j) => `<button class="opt $
     const sections = outcomes.map(result => ({ id: result.q.section, correct: result.ok, answered: result.given !== null }));
     S.sig.push({ d: U.today(), score, time, sections });
     S.xp += score * 5; touchStreak(); save();
-    const history = sigSectionStats(), weakest = history.slice().sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
+    const history = sigSectionStats(), observed = history.filter(section => section.total), weakest = (observed.length ? observed : history).slice().sort((a, b) => a.correct / (a.total || 1) - b.correct / (b.total || 1))[0];
     app.innerHTML = `${back()}<div class="card result"><h2>${score}/10</h2><p>${clock(time)} used · ${outcomes.filter(result => result.given === null).length} unanswered</p>
 <table class="sec"><thead><tr><th>Section</th><th>This mock</th><th>All mocks</th></tr></thead><tbody>${SIG.SECTIONS.map(section => {
       const current = outcomes.find(result => result.q.section === section.id);
       const past = history.find(result => result.id === section.id);
-      return `<tr><td>${esc(section.name)}</td><td>${current.ok ? '1/1' : '0/1'}</td><td>${past.correct}/${past.total} (${Math.round(100 * past.correct / past.total)}%)</td></tr>`;
+      return `<tr><td>${esc(section.name)}</td><td>${current ? (current.ok ? '1/1' : '0/1') : '—'}</td><td>${past.total ? `${past.correct}/${past.total} (${Math.round(100 * past.correct / past.total)}%)` : '—'}</td></tr>`;
     }).join('')}</tbody></table>
 <p>Weakest section across all mocks: <b>${esc(weakest.name)}</b> (${Math.round(100 * weakest.correct / weakest.total)}%).</p>
 <div class="actions"><button class="btn hot" data-act="sigagain">Another SIG mock</button><button class="btn" data-go="home">Home</button></div></div>

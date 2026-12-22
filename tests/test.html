@@ -259,9 +259,9 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik
 [['3/8', .375], ['37.5%', .375], ['£12', 12], ['-4', -4], ['1,200', 1200], ['.5', .5], ['−3', -3]].forEach(([s, v]) => Math.abs(U.parse(s) - v) < 1e-9 || fails.push('parse ' + s));
 {
   const { SECTIONS: sigSections, run: sigRun, check: sigCheck } = SIGMOCK;
-  if (sigSections.length !== 10) fails.push(`SIG mock has ${sigSections.length} sections`);
+  if (sigSections.length !== 11) fails.push(`SIG mock has ${sigSections.length} sections`);
   sigSections.forEach(section => {
-    if (section.questions.length < 8) fails.push(`SIG section ${section.id} has fewer than 8 questions`);
+    if (section.questions.length < (section.id === 'economics' ? 7 : 8)) fails.push(`SIG section ${section.id} has too few questions`);
     section.questions.forEach(q => {
       if (!q.text || !q.solution) fails.push(`SIG ${section.id} question missing prompt or solution`);
       if (Array.isArray(q.choices)) {
@@ -281,11 +281,35 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik
   // The review shows an exact answer that would itself be marked right.
   all.forEach(q => { const t = SIGMOCK.show(q); if (!sigCheck(q, t) || /\d\.\d{5,}/.test(t)) fails.push(`SIG shown answer "${t}" not exact: ${q.text}`); });
   if (new Set(all.map(q => q.text)).size !== all.length) fails.push('SIG duplicate question');
-  for (let i = 0; i < 100; i++) {
-    const qs = sigRun(), ids = qs.map(q => q.section);
-    if (qs.length !== 10 || new Set(ids).size !== 10 || sigSections.some(s => !ids.includes(s.id))) fails.push('SIG mock run must return one question from each of 10 sections');
+  const economicAnswer = q => {
+    const d = q.econData;
+    switch (q.econType) {
+      case 'price-probability': return (d.now - d.bad) / (d.good - d.bad);
+      case 'hike-odds': return (d.implied - d.current) / d.move;
+      case 'taylor-rule': return d.neutral + d.inflation + 0.5 * (d.inflation - d.target) + 0.5 * d.outputGap;
+      case 'real-rate': return 100 * ((1 + d.nominal / 100) / (1 + d.inflation / 100) - 1);
+      case 'bond-move': return -d.duration * d.yieldChange;
+      case 'currency-forward': return d.spot * (1 + d.domestic / 100) / (1 + d.foreign / 100);
+      case 'market-reaction': return ({ hawkish: { '2-year yield': 'rises', '2-year bond price': 'falls', currency: 'appreciates' }, dovish: { '2-year yield': 'falls', '2-year bond price': 'rises', currency: 'depreciates' } })[d.surprise][d.market];
+      default: return NaN;
+    }
+  };
+  for (const type of SIGMOCK.ECON_TYPES) for (let i = 0; i < 500; i++) {
+    const q = SIGMOCK.economicsQuestion(type), computed = economicAnswer(q);
+    if (q.econType !== type || (q.choices ? q.answer !== computed : !Number.isFinite(q.answer) || Math.abs(q.answer - computed) > 1e-12)) { fails.push(`SIG economics ${type} generated answer mismatch`); break; }
+    if (!sigCheck(q, SIGMOCK.show(q))) fails.push(`SIG economics ${type} shown answer is not accepted`);
+    if (type === 'price-probability' || type === 'hike-odds') {
+      if (!sigCheck(q, `${q.answer * 100}%`)) fails.push(`SIG economics ${type} percent answer rejected`);
+    } else if (type !== 'currency-forward' && type !== 'market-reaction' && !sigCheck(q, `${q.answer}%`)) fails.push(`SIG economics ${type} percent answer rejected`);
   }
-  out.push(`SIG mock      ok  (${sigSections.length} sections, ${sigSections.reduce((n, s) => n + s.questions.length, 0)} questions, 100 distinct-section runs)`);
+  const originalIds = sigSections.filter(section => section.id !== 'economics').map(section => section.id), omittedIds = new Set();
+  for (let i = 0; i < 500; i++) {
+    const qs = sigRun(), ids = qs.map(q => q.section), omitted = originalIds.filter(id => !ids.includes(id));
+    if (qs.length !== 10 || new Set(ids).size !== 10 || ids.filter(id => id === 'economics').length !== 1 || omitted.length !== 1) fails.push('SIG mock must return ten questions with exactly one economics question and one omitted original section');
+    else omittedIds.add(omitted[0]);
+  }
+  if (omittedIds.size !== originalIds.length) fails.push('SIG mock does not randomly replace every original section');
+  out.push(`SIG mock      ok  (${sigSections.length} sections, 500 samples per economics type)`);
 }
 { // Lesson pictures: every one belongs to a real page, and its numbers match brute force or simulation.
   const near = (a, b, tol, what) => { if (!(Math.abs(a - b) <= tol)) fails.push(`picture ${what}: ${a} vs ${b}`); }, PM = PIC.M, R = 40000;
