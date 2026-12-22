@@ -292,7 +292,7 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
     M = { qs, pick: Array(qs.length).fill(null), i: 0, t0: Date.now() };
     app.innerHTML = `${back()}<div class="card"><h2>Mock OA</h2>
 <p>30 questions in 10 sections, <b>23 minutes</b>, multiple choice. Move freely between questions. Nothing is lost for wrong answers, so answer everything, but don't burn time on one question.</p>
-<p class="muted">Practice for the format described in a real SIG invite (23 minutes, 10 sections, probability, logic, economics and markets). It isn't the real test. Get pen and paper ready.</p>
+<p class="muted">Practice for the format described in a real SIG invite (23 minutes, 10 sections, probability, logic and problem solving). One question is economics and markets, because the test is labelled Equity/Macro. It isn't the real test. Get pen and paper ready.</p>
 <button class="btn hot" data-act="simgo">Start the clock</button></div>`;
   }
   function simShow() {

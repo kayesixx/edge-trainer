@@ -298,6 +298,8 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik
     const q = SIGMOCK.economicsQuestion(type), computed = economicAnswer(q);
     if (q.econType !== type || (q.choices ? q.answer !== computed : !Number.isFinite(q.answer) || Math.abs(q.answer - computed) > 1e-12)) { fails.push(`SIG economics ${type} generated answer mismatch`); break; }
     if (!sigCheck(q, SIGMOCK.show(q))) fails.push(`SIG economics ${type} shown answer is not accepted`);
+    if (['real-rate', 'currency-forward'].includes(type) && (!sigCheck(q, q.answer.toFixed(2)) || sigCheck(q, String(q.answer + 0.02)))) fails.push(`SIG economics ${type} must accept 2 decimal places and nothing looser`);
+    if (/\d\.\d{5,}/.test(q.solution)) fails.push(`SIG economics ${type} solution shows a long decimal: ${q.solution}`);
     if (type === 'price-probability' || type === 'hike-odds') {
       if (!sigCheck(q, `${q.answer * 100}%`)) fails.push(`SIG economics ${type} percent answer rejected`);
     } else if (type !== 'currency-forward' && type !== 'market-reaction' && !sigCheck(q, `${q.answer}%`)) fails.push(`SIG economics ${type} percent answer rejected`);

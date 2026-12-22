@@ -112,7 +112,7 @@
     if (type === 'price-probability') {
       const bad = ri(2, 8) * 10, good = bad + pick([60, 120]), [num, den] = pick([[1, 5], [2, 5], [1, 4], [1, 3], [1, 2], [2, 3], [3, 4], [3, 5], [4, 5]]);
       const now = bad + (good - bad) * num / den, probability = (now - bad) / (good - bad);
-      return Object.assign(numeric(`A contract pays ${good} if a company succeeds and ${bad} if it fails. It trades for ${now}. What probability of success does this price imply?`, probability, () => (now - bad) / (good - bad), `The implied probability is (price − failure value)/(success value − failure value) = (${now} − ${bad})/(${good} − ${bad}) = ${probability}.`), { econType: type, econData: { now, bad, good } });
+      return Object.assign(numeric(`A contract pays ${good} if a company succeeds and ${bad} if it fails. It trades for ${now}. What probability of success does this price imply?`, probability, () => (now - bad) / (good - bad), `The implied probability is (price − failure value)/(success value − failure value) = (${now} − ${bad})/(${good} − ${bad}) = ${num}/${den}.`), { econType: type, econData: { now, bad, good } });
     }
     if (type === 'hike-odds') {
       const current = ri(10, 20) / 4, move = pick([0.25, 0.5, 0.75, 1]), probability = pick([0, 0.25, 0.5, 0.75, 1]), implied = current + move * probability;
@@ -126,7 +126,7 @@
     if (type === 'real-rate') {
       const nominal = ri(3, 8), inflation = ri(1, nominal - 1);
       const answer = 100 * ((1 + nominal / 100) / (1 + inflation / 100) - 1);
-      return Object.assign(numeric(`The nominal rate is ${nominal}% and inflation is ${inflation}%. Find the exact real rate, in percent, using (1 + nominal rate)/(1 + inflation) − 1.`, answer, () => 100 * ((1 + nominal / 100) / (1 + inflation / 100) - 1), `Exact real rate = (1 + ${nominal}/100)/(1 + ${inflation}/100) − 1 = ${answer}%.`), { econType: type, econData: { nominal, inflation } });
+      return Object.assign(numeric(`The nominal rate is ${nominal}% and inflation is ${inflation}%. Find the exact real rate, in percent to 2 decimal places, using (1 + nominal rate)/(1 + inflation) − 1.`, answer, () => 100 * ((1 + nominal / 100) / (1 + inflation / 100) - 1), `Exact real rate = (1 + ${nominal}/100)/(1 + ${inflation}/100) − 1 = ${answer.toFixed(2)}%.`, 0.0051), { dp: 2, econType: type, econData: { nominal, inflation } });
     }
     if (type === 'bond-move') {
       const duration = ri(2, 10), yieldChange = pick([-0.75, -0.5, -0.25, 0.25, 0.5, 0.75]), answer = -duration * yieldChange;
@@ -135,12 +135,12 @@
     if (type === 'currency-forward') {
       const spot = ri(4, 8) / 4, domestic = ri(1, 8), foreign = ri(1, 8);
       const answer = spot * (1 + domestic / 100) / (1 + foreign / 100);
-      return Object.assign(numeric(`Spot is ${spot} domestic currency units per foreign unit. Annual domestic and foreign interest rates are ${domestic}% and ${foreign}%. What is the one-year covered-interest forward rate in domestic per foreign unit?`, answer, () => spot * (1 + domestic / 100) / (1 + foreign / 100), `Covered-interest parity gives forward = spot × (1 + domestic rate)/(1 + foreign rate) = ${spot}×(1 + ${domestic}/100)/(1 + ${foreign}/100) = ${answer}.`), { econType: type, econData: { spot, domestic, foreign } });
+      return Object.assign(numeric(`Spot is ${spot} domestic currency units per foreign unit. Annual domestic and foreign interest rates are ${domestic}% and ${foreign}%. What is the one-year covered-interest forward rate in domestic per foreign unit, to 2 decimal places?`, answer, () => spot * (1 + domestic / 100) / (1 + foreign / 100), `Covered-interest parity gives forward = spot × (1 + domestic rate)/(1 + foreign rate) = ${spot}×(1 + ${domestic}/100)/(1 + ${foreign}/100) = ${answer.toFixed(2)}.`, 0.0051), { dp: 2, econType: type, econData: { spot, domestic, foreign } });
     }
     const surprise = pick(['hawkish', 'dovish']), market = pick(['2-year yield', '2-year bond price', 'currency']);
     const directions = { hawkish: { '2-year yield': 'rises', '2-year bond price': 'falls', currency: 'appreciates' }, dovish: { '2-year yield': 'falls', '2-year bond price': 'rises', currency: 'depreciates' } };
     const answer = directions[surprise][market];
-    return Object.assign(choice(`After a ${surprise} central-bank surprise, what is the likely immediate move in the ${market}?`, ['rises', 'falls', 'appreciates', 'depreciates'], answer, `A ${surprise} surprise shifts expected rates ${surprise === 'hawkish' ? 'higher' : 'lower'}: two-year yields ${directions[surprise]['2-year yield']}, bond prices ${directions[surprise]['2-year bond price']}, and the currency ${directions[surprise].currency}.`), { econType: type, econData: { surprise, market } });
+    return Object.assign(choice(`After a ${surprise} central-bank surprise, what is the likely immediate move in the ${market}?`, ['rises', 'falls', 'appreciates', 'depreciates'], answer, `A ${surprise} surprise shifts expected rates ${surprise === 'hawkish' ? 'higher' : 'lower'}: two-year yields ${surprise === 'hawkish' ? 'rise' : 'fall'}, bond prices ${surprise === 'hawkish' ? 'fall' : 'rise'}, and the currency ${directions[surprise].currency}.`), { econType: type, econData: { surprise, market } });
   }
   SECTIONS.push({ id: 'economics', name: 'Economics and markets', questions: ECON_TYPES.map(type => economicsQuestion(type)) });
 
@@ -171,6 +171,7 @@
   // The answer as shown in the review: 1/3 rather than 0.3333333333333333.
   function show(q) {
     if (q.choices) return q.answer;
+    if (q.dp) return q.answer.toFixed(q.dp);
     const text = String(+q.answer.toFixed(4));
     if (Math.abs(Number(text) - q.answer) < 1e-9) return text;
     for (let d = 2; d <= 1000; d++) {

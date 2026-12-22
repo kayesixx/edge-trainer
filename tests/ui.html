@@ -96,11 +96,11 @@ f.onload = async () => {
     for (let i = 0; i < 30; i++) { try { click('[data-sim="0"]'); } catch (e) { throw new Error("q" + i + " " + d.querySelector(".card").innerText.slice(0, 300)); } click('[data-act=simnext]'); }
     has('/30', 'sim result'); has('Counting', 'sim sections');
     click('[data-go=home]'); has('last mock OA', 'home after');
-    click('[data-go=sig]'); has('23-minute', 'SIG mock intro'); has('Last result: 7/10', 'legacy SIG mock history'); click('[data-act=sigstart]');
+    click('[data-go=sig]'); has('23-minute', 'SIG mock intro'); has('Last result: 7/10', 'legacy SIG mock history'); let sigQs; const sigRealRun = w.SIGMOCK.run; w.SIGMOCK.run = () => sigQs = sigRealRun(); click('[data-act=sigstart]'); w.SIGMOCK.run = sigRealRun;
     has('Question 1/10', 'SIG mock timed start'); has('23:00', 'SIG mock countdown');
     if (d.querySelectorAll('[data-sigq]').length !== 10 || d.querySelector('[data-act=sigquit]')) throw new Error('SIG mock navigation or no-pause controls');
-    const sigPrompt = d.querySelector('.card .q').textContent, sigQuestion = w.SIGMOCK.SECTIONS.flatMap(s => s.questions).find(q => q.text === sigPrompt);
-    if (!sigQuestion) throw new Error('SIG question missing from standalone bank');
+    const sigPrompt = d.querySelector('.card .q').textContent, sigQuestion = sigQs.find(q => q.text === sigPrompt);
+    if (!sigQuestion) throw new Error('SIG question on screen is not in the generated mock');
     if (sigQuestion.choices) d.querySelector(`[data-sigchoice="${sigQuestion.choices.indexOf(sigQuestion.answer)}"]`).click();
     else { d.getElementById('sigans').value = String(sigQuestion.answer); d.getElementById('siganswer').requestSubmit(); }
     click('[data-sigq="1"]'); click('[data-sigq="0"]');
