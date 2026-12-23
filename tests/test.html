@@ -8,6 +8,7 @@
 <script src="../js/plan.js"></script>
 <script src="../js/optiver.js"></script>
 <script src="../js/sigmock.js"></script>
+<script src="../js/slips.js"></script>
 <script>
 // For every skill: generate many questions, check structure, marking and multiple-choice options,
 // then compare the stated answer with the average of a random simulation of the same situation.
@@ -327,6 +328,57 @@ UNITS.concat([{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik
   let s2 = 0; for (let i = 0; i < R; i++) { let h = 0; for (let k = 0; k < 100; k++) h += Math.random() < .5; s2 += (h - 50) ** 2; } near(Math.sqrt(s2 / R), PM.sd(100), .12, 'sd simulation');
   for (const p of [.45, .5, .6]) { let w = 0; for (let i = 0; i < R; i++) { let x = 5; while (x > 0 && x < 10) x += Math.random() < p ? 1 : -1; w += x === 10; } near(w / R, PM.reach(p, 5, 10), .015, 'walk simulation ' + p); }
   out.push(`pictures      ok  (${n})`);
+}
+// common slips: recompute all 24 right answers and all 24 slip answers from the situation, then check which inputs trigger the message
+{
+  const { PAIRS, matchSlip } = SLIPS, near = (a, b) => Math.abs(a - b) < 1e-9;
+  const faces = n => Array.from({ length: n }, (_, i) => i + 1), mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const tuples = (n, k) => k ? tuples(n, k - 1).flatMap(t => faces(n).map(x => [...t, x])) : [[]];
+  const share = (xs, f) => xs.filter(f).length / xs.length;
+  const reroll = (n, keepFrom) => mean(faces(n).map(x => x >= keepFrom ? x : mean(faces(n))));
+  const bestKeep = n => Math.max(...faces(n).map(k => reroll(n, k)));
+  const inARow = p => { let a = 1, b = 0, e = 0; for (let t = 1; t < 20000; t++) { e += a + b; [a, b] = [(a + b) * (1 - p), a * p]; } return e; }; // sum of P(still going)
+  const sdTotal = (xs, n) => { const m = mean(xs); return Math.sqrt(n * mean(xs.map(x => (x - m) ** 2))); };
+  const postTwo = (a, b, k) => a ** k / (a ** k + b ** k);
+  const flagged = (base, hit, miss) => base * hit / (base * hit + (1 - base) * miss);
+  const median = (start, up, down, days) => { const xs = tuples(2, days).map(t => t.reduce((v, x) => v * (x === 1 ? up : down), start)).sort((a, b) => a - b), m = xs.length / 2; return (xs[m - 1] + xs[m]) / 2; };
+  const distinct = (n, k) => mean(tuples(n, k).map(t => new Set(t).size));
+  const none = (good, k) => { let p = 1; for (let i = 0; i < k; i++) p *= (52 - good - i) / (52 - i); return p; };
+  const heads = tuples(2, 4).map(t => t.map(x => x - 1)), sum = t => t.reduce((a, b) => a + b, 0);
+  const sidesUp = [['R', 'R'], ['R', 'B'], ['B', 'B']].flatMap(([a, b]) => [[a, b], [b, a]]).filter(([up]) => up === 'R');
+  const want = { // right, slip, follow-up right, follow-up slip
+    reroll: [bestKeep(6), reroll(6, 5), bestKeep(10), reroll(10, 7)],
+    overlap: [inARow(1 / 2), 1 / (1 / 2) ** 2, inARow(1 / 6), 1 / (1 / 6) ** 2],
+    double: [share(tuples(6, 2), t => Math.max(...t) === 6), 1 / 6 + 1 / 6, share(tuples(4, 2), t => Math.max(...t) === 4), 1 / 4 + 1 / 4],
+    addsd: [sdTotal(faces(6), 100), 100 * sdTotal(faces(6), 1), sdTotal([-2000, 2000], 25), 25 * 2000],
+    oneupdate: [postTwo(1, 1 / 2, 2), postTwo(1, 1 / 2, 1), postTwo(1, 1 / 3, 2), postTwo(1, 1 / 3, 1)],
+    odds: [2 / (7 + 2), 2 / 7, 4 / (9 + 4), 4 / 9],
+    flip: [flagged(0.02, 0.8, 0.05), 1 - 0.05, flagged(0.01, 0.9, 0.04), 1 - 0.04],
+    informed: [2.2 - mean(heads.filter(t => t[0] && t[1]).map(sum)), 2.2 - mean(heads.map(sum)), 4 - mean([4, 5, 6]), 4 - mean(faces(6))],
+    addpct: [median(200, 1.5, 0.6, 2), 200 * (1 + 0.5 - 0.4), median(100, 1.2, 0.8, 4), 100 * (1 + 2 * 0.2 - 2 * 0.2)],
+    repeats: [distinct(10, 5), 5, distinct(6, 6), 6],
+    items: [share([1, 1, 1, 1, 2], bag => bag === 1), 1 / 2, share(sidesUp, ([, back]) => back === 'R'), 1 / 2],
+    addchance: [1 - none(13, 3), 3 * 13 / 52, 1 - none(4, 5), 5 * 4 / 52],
+  };
+  if (PAIRS.length !== 12 || Object.keys(want).length !== 12) fails.push('expected 12 slips');
+  PAIRS.forEach(p => {
+    const w = want[p.id]; if (!w) return fails.push('slip without a recomputed value: ' + p.id);
+    [['question', p.q, w[0], w[1]], ['follow-up', p.more, w[2], w[3]]].forEach(([name, q, right, slip]) => {
+      if (!near(U.val(q.ans), right)) fails.push(`slip ${p.id} ${name}: answer ${U.val(q.ans)} but computed ${right}`);
+      if (!near(U.val(q.slip), slip)) fails.push(`slip ${p.id} ${name}: slip ${U.val(q.slip)} but computed ${slip}`);
+      if (!q.steps.length || !q.text) fails.push(`slip ${p.id} ${name}: missing text`);
+      const typed = [U.fmt(q.slip, q.kind), String(+U.val(q.slip).toPrecision(3))];
+      typed.forEach(t => { if (!matchSlip(q, t)) fails.push(`slip ${p.id} ${name}: "${t}" not recognised`); });
+      const rightTyped = [U.fmt(q.ans, q.kind), String(+U.val(q.ans).toPrecision(3))];
+      rightTyped.forEach(t => { if (!U.check(q, t) || matchSlip(q, t)) fails.push(`slip ${p.id} ${name}: right answer "${t}" treated as a slip or marked wrong`); });
+      const other = String(Math.max(U.val(q.ans), U.val(q.slip)) * 1.37 + 0.011);
+      if (matchSlip(q, other) || matchSlip(q, '') || matchSlip(q, 'abc')) fails.push(`slip ${p.id} ${name}: unrelated answer triggers the message`);
+    });
+    const inMock = SIGMOCK.SECTIONS.flatMap(s => s.questions).filter(q => q.pair === p);
+    if (inMock.length !== 1 || !near(inMock[0].answer, w[0])) fails.push(`slip ${p.id} is not in the SIG mock exactly once with the right answer`);
+    if (!CUR.skillsOf(p.unit).includes('slip_' + p.unit)) fails.push(`slip ${p.id} is not in unit ${p.unit}`);
+  });
+  out.push(`slips         ok  (${PAIRS.length} pairs, ${PAIRS.length * 4} values recomputed)`);
 }
 document.getElementById('out').textContent = (fails.length ? 'FAILURES\n' + fails.join('\n') + '\n\n' : '') + out.join('\n') + `\n\n${Object.keys(SK).length} skills, ${checks} lesson checks`;
 document.title = fails.length ? 'FAIL ' + fails.length : 'PASS';

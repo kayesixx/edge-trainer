@@ -218,7 +218,7 @@ ${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button cl
     if (Z.feedback) {
       const right = q.kind === 'choice' ? q.options[q.ans] : U.fmt(q.ans, q.kind, true);
       $('#fb').innerHTML = `<div class="fb ${ok ? 'good' : 'bad'}"><b>${ok ? 'Correct' : 'Not quite'}</b>${ok ? '' : ` · answer: <b>${esc(right)}</b>`}
-<ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><button class="btn" data-act="next">Next ↵</button></div>`;
+<ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><button class="btn" data-act="next">Next ↵</button>${slipBox(q.pair, input)}</div>`;
       document.querySelectorAll('.opt').forEach((b, j) => { if (q.kind === 'choice') { b.disabled = true; if (j === q.ans) b.classList.add('right'); else if (String(j) === String(input)) b.classList.add('wrong'); } });
       const inp = $('#ans'); if (inp) inp.disabled = true;
       $('[data-act=next]').focus();
@@ -265,8 +265,28 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
     return `<h3>Review your misses</h3>${miss.map(r => {
       const q = r.q, right = q.kind === 'choice' ? q.options[q.ans] : U.fmt(q.ans, q.kind, true);
       const given = r.skip || r.given === '' || r.given == null ? 'skipped' : q.kind === 'choice' && /^\d+$/.test(String(r.given)) ? q.options[r.given] : r.given;
-      return `<details class="miss"><summary>${esc(q.text)}<br><small>you: ${esc(given)} · answer: <b>${esc(right)}</b></small></summary><ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>`;
+      return `<details class="miss"><summary>${esc(q.text)}<br><small>you: ${esc(given)} · answer: <b>${esc(right)}</b></small></summary><ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${slipBox(q.pair, r.given)}</details>`;
     }).join('')}`;
+  }
+
+  // ------------------------------------------------------------ name the mistake
+  // Shown only after an answer is marked: which slip it matches, then one new question the same slip would get wrong.
+  function slipBox(pair, input) {
+    if (!pair || !SLIPS.matchSlip(pair.q, input)) return '';
+    return `<div class="slip" data-slip="${pair.id}"><p><b>You probably</b> ${esc(pair.why)}</p><button class="btn" data-act="slipmore">Try one more</button></div>`;
+  }
+  const slipOf = el => { const box = el.closest('.slip'); return [box, SLIPS.PAIRS.find(p => p.id === box.dataset.slip)]; };
+  function slipMore(el) {
+    const [box, p] = slipOf(el);
+    box.innerHTML = `<div class="q">${esc(p.more.text)}</div><form class="slipf" autocomplete="off"><input inputmode="text" aria-label="Your answer" placeholder="${p.more.kind === 'prob' ? 'e.g. 3/8 or 0.375' : 'answer'}"><button class="btn">Check</button></form>`;
+    box.querySelector('input').focus();
+  }
+  function slipCheck(form) {
+    const [box, p] = slipOf(form), v = form.querySelector('input').value;
+    if (!Number.isFinite(U.parse(v))) return;
+    const ok = U.check(p.more, v), again = !ok && SLIPS.matchSlip(p.more, v);
+    box.innerHTML = `<div class="q">${esc(p.more.text)}</div><p><b class="${ok ? 'good' : 'bad'}">${ok ? 'Correct: slip fixed' : again ? 'Same slip again' : 'Not quite'}</b>${ok ? '' : ` · answer: <b>${esc(U.fmt(p.more.ans, p.more.kind, true))}</b>`}</p><ol class="steps">${p.more.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`;
+    const next = $('[data-act=next]'); if (next) next.focus();
   }
 
   const weighted = ids => () => {
@@ -399,7 +419,7 @@ ${outcomes.filter(result => !result.ok).map(result => {
       const answer = SIG.show(result.q);
       return `<details class="miss"><summary>${esc(result.q.sectionName)} · ${esc(result.q.text)}</summary>
 <p>Your answer: <b>${esc(result.given == null ? 'Skipped' : result.given)}</b> · Correct answer: <b>${esc(answer)}</b></p>
-<p>${esc(result.q.solution)}</p></details>`;
+<p>${esc(result.q.solution)}</p>${slipBox(result.q.pair, result.given)}</details>`;
     }).join('')}`;
   }
 
@@ -841,6 +861,7 @@ ${L.res.map((r, j) => {
     if (t.dataset.q !== undefined) { M.i = +t.dataset.q; return simShow(); }
     const act = t.dataset.act;
     if (act === 'next') advance();
+    else if (act === 'slipmore') slipMore(t);
     else if (act === 'lshow') lessonAnswer('', true);
     else if (act === 'lnext') lessonNext();
     else if (act === 'lprev') lesson(LZ.i, LZ.p - 1);
@@ -899,6 +920,7 @@ ${L.res.map((r, j) => {
   });
   document.addEventListener('submit', e => {
     e.preventDefault();
+    if (e.target.classList.contains('slipf')) return slipCheck(e.target);
     if (e.target.id === 'mmf') return marketQuote();
     if (e.target.id === 'ivf') return ivSubmit(false);
     if (e.target.id === 'nlf') return nlSubmit(false);
@@ -908,7 +930,7 @@ ${L.res.map((r, j) => {
   });
   document.addEventListener('change', e => { if (e.target.id === 'restore' && e.target.files[0]) restoreRead(e.target.files[0]); });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && Z && Z.done && !Z.finished && $('[data-act=next]') && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); advance(); return; }
+    if (e.key === 'Enter' && !e.target.closest('.slip') && Z && Z.done && !Z.finished && $('[data-act=next]') && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); advance(); return; }
     if (/^[1-4]$/.test(e.key) && document.activeElement.tagName !== 'INPUT') {
       const b = document.querySelector(`[data-pick="${+e.key - 1}"],[data-sim="${+e.key - 1}"],[data-lpick="${+e.key - 1}"]`); if (b && !b.disabled) b.click();
     }
