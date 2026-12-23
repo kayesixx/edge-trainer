@@ -348,7 +348,14 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
   let SM = null;
   function sigIntro() {
     stopTimer(); SM = null;
-    const last = S.sig[S.sig.length - 1];
+    const last = S.sig[S.sig.length - 1], open = sigSaved();
+    if (open) {
+      const left = Math.ceil((open.t0 + SIG_SEC * 1000 - Date.now()) / 1000);
+      app.innerHTML = `${back()}<div class="card"><h2>SIG mock (23 min)</h2>
+<p>You have a mock open with <b>${open.answers.filter(x => x !== null).length} of 10</b> answered. ${left > 0 ? `The clock kept running: <b>${clock(left)}</b> left.` : 'Its time has run out.'}</p>
+<div class="actions"><button class="btn hot" data-act="sigresume">${left > 0 ? 'Carry on' : 'See the result'}</button><button class="btn" data-act="sigdrop">Throw it away</button></div></div>`;
+      return;
+    }
     app.innerHTML = `${back()}<div class="card"><h2>SIG mock (23 min)</h2>
 <p>One question from each of <b>10 sections</b>, in random order, on one continuous <b>23-minute</b> clock. There is no pause control. Skip questions and return to them using the number grid; unanswered questions count as incorrect. The mock submits automatically when time expires.</p>
 <p>Give exact answers. Fractions like 5/9 are fine, but a rounded decimal is marked wrong.</p>
@@ -357,22 +364,57 @@ ${last ? `<p class="muted">Last result: ${last.score}/10 · ${clock(last.time)} 
 <button class="btn hot" data-act="sigstart">Start the clock</button></div>`;
   }
   function sigStart() {
-    SM = { qs: SIG.run(), answers: Array(10).fill(null), i: 0, t0: Date.now() };
+    const now = Date.now();
+    SM = { qs: SIG.run(), answers: Array(10).fill(null), spent: Array(10).fill(0), i: 0, t0: now, at: now };
     sigShow();
     startTimer(SIG_SEC, sigEnd);
   }
+  // The open mock is kept on the device, so a reload or a trip to the calculator app doesn't lose it. The clock keeps running.
+  const SIG_KEY = 'edge-trainer-sig-open';
+  function sigKeep() {
+    try { localStorage.setItem(SIG_KEY, JSON.stringify(Object.assign({}, SM, { qs: SM.qs.map(q => Object.assign({}, q, { pair: q.pair ? q.pair.id : undefined })) }))); } catch (e) { /* storage full or blocked: carry on without it */ }
+  }
+  function sigForget() { try { localStorage.removeItem(SIG_KEY); } catch (e) { /* nothing kept */ } }
+  function sigSaved() {
+    try {
+      const m = JSON.parse(localStorage.getItem(SIG_KEY));
+      if (!m || !Array.isArray(m.qs) || m.qs.length !== 10 || !Array.isArray(m.answers) || !Array.isArray(m.spent) || !Number.isFinite(m.t0) || !Number.isFinite(m.at) || !m.qs[m.i]) return null;
+      m.qs.forEach(q => { if (q.pair) q.pair = SLIPS.PAIRS.find(p => p.id === q.pair); });
+      return m;
+    } catch (e) { return null; }
+  }
+  function sigResume() {
+    SM = sigSaved();
+    if (!SM) return sigIntro();
+    SM.confirm = false;
+    const left = (SM.t0 + SIG_SEC * 1000 - Date.now()) / 1000;
+    if (left <= 0) return sigEnd();
+    sigShow();
+    startTimer(left, sigEnd);
+  }
+  // Adds the time since the last screen to the question that was showing.
+  function sigClock() {
+    const now = Math.min(Date.now(), SM.t0 + SIG_SEC * 1000);
+    SM.spent[SM.i] += Math.max(0, now - SM.at); SM.at = now;
+  }
   function sigShow() {
+    const blanks = SM.answers.flatMap((x, j) => x === null ? [j] : []);
+    sigKeep();
     const q = SM.qs[SM.i], selected = SM.answers[SM.i];
-    app.innerHTML = `<div class="qbar"><span>Section: ${esc(q.sectionName)}</span><span>Question ${SM.i + 1}/${SM.qs.length}</span><span id="timer" class="timer"></span></div>
+    app.innerHTML = `<div class="qbar"><span>Section: ${esc(q.sectionName)}</span><span>Question ${SM.i + 1}/${SM.qs.length}</span><span id="timer" class="timer">${clock(Math.max(0, Math.ceil((SM.t0 + SIG_SEC * 1000 - Date.now()) / 1000)))}</span></div>
 <div class="grid">${SM.qs.map((x, j) => `<button class="g ${SM.answers[j] !== null ? 'done' : ''} ${j === SM.i ? 'here' : ''}" data-sigq="${j}" aria-label="Question ${j + 1}${SM.answers[j] !== null ? ', answered' : ', unanswered'}">${j + 1}</button>`).join('')}</div>
 <div class="card"><div class="q">${esc(q.text)}</div>
 ${q.choices ? `<div class="opts">${q.choices.map((o, j) => `<button class="opt ${selected === o ? 'chosen' : ''}" data-sigchoice="${j}"><kbd>${j + 1}</kbd>${esc(o)}</button>`).join('')}</div>`
-      : `<form id="siganswer" autocomplete="off"><input id="sigans" inputmode="text" placeholder="e.g. 3/8 or 12.5" value="${esc(selected == null ? '' : selected)}"><button class="btn">Save answer</button></form>`}
-<div class="row"><button class="btn" data-act="sigprev" ${SM.i === 0 ? 'disabled' : ''}>← Prev</button><button class="btn" data-act="sigskip">Skip</button><button class="btn" data-act="signext">${SM.i === SM.qs.length - 1 ? 'Finish mock' : 'Next →'}</button></div></div>`;
+      : `<form id="siganswer" autocomplete="off"><input id="sigans" inputmode="text" placeholder="e.g. 3/8 or 12.5" value="${esc(selected == null ? '' : selected)}"><button class="btn">${SM.i === SM.qs.length - 1 ? 'Save' : 'Save, next'}</button></form>`}
+<div class="row"><button class="btn" data-act="sigprev" ${SM.i === 0 ? 'disabled' : ''}>← Prev</button><button class="btn" data-act="sigskip">Skip</button><button class="btn" data-act="signext">${SM.i === SM.qs.length - 1 ? 'Finish mock' : 'Next →'}</button></div>
+${SM.confirm ? `<div class="fb" id="sigblanks"><p><b>${blanks.length} not answered:</b> question${blanks.length === 1 ? '' : 's'} ${blanks.map(j => j + 1).join(', ')}. You still have time.</p><div class="actions"><button class="btn hot" data-sigq="${blanks[0]}">Go to question ${blanks[0] + 1}</button><button class="btn" data-act="sigfinish">Finish anyway</button></div></div>` : ''}</div>`;
+    const input = $('#sigans');
+    if (input && !SM.confirm && window.matchMedia && window.matchMedia('(hover: hover)').matches) input.focus();
   }
   function sigMove(i) {
     const input = $('#sigans');
     if (input) SM.answers[SM.i] = input.value.trim() ? input.value.trim() : null;
+    sigClock(); SM.confirm = false;
     SM.i = Math.max(0, Math.min(SM.qs.length - 1, i));
     sigShow();
   }
@@ -381,12 +423,18 @@ ${q.choices ? `<div class="opts">${q.choices.map((o, j) => `<button class="opt $
     const input = $('#sigans');
     if (input) input.value = '';
     if (SM.i < SM.qs.length - 1) sigMove(SM.i + 1);
-    else sigShow();
+    else { SM.confirm = false; sigShow(); }
   }
-  function sigSaveAnswer(value) {
+  function sigSaveAnswer() {
     if (!SM) return;
-    SM.answers[SM.i] = value.trim() ? value.trim() : null;
-    sigShow();
+    sigMove(SM.i + 1);
+  }
+  // Finish asks first if anything is blank, so a stray tap can't end the mock.
+  function sigFinish() {
+    const input = $('#sigans');
+    if (input) SM.answers[SM.i] = input.value.trim() ? input.value.trim() : null;
+    if (!SM.answers.includes(null)) return sigEnd();
+    SM.confirm = true; sigShow();
   }
   function sigSectionStats() {
     return SIG.SECTIONS.map(section => {
@@ -397,7 +445,7 @@ ${q.choices ? `<div class="opts">${q.choices.map((o, j) => `<button class="opt $
   function sigEnd() {
     stopTimer();
     if (!SM || SM.finished) return;
-    SM.finished = true;
+    SM.finished = true; sigClock(); sigForget();
     const input = $('#sigans');
     if (input) SM.answers[SM.i] = input.value.trim() ? input.value.trim() : null;
     const outcomes = SM.qs.map((q, i) => ({ q, given: SM.answers[i], ok: SIG.check(q, SM.answers[i]) }));
@@ -411,15 +459,16 @@ ${q.choices ? `<div class="opts">${q.choices.map((o, j) => `<button class="opt $
 <table class="sec"><thead><tr><th>Section</th><th>This mock</th><th>All mocks</th></tr></thead><tbody>${SIG.SECTIONS.map(section => {
       const current = outcomes.find(result => result.q.section === section.id);
       const past = history.find(result => result.id === section.id);
-      return `<tr><td>${esc(section.name)}</td><td>${current ? (current.ok ? '1/1' : '0/1') : '—'}</td><td>${past.total ? `${past.correct}/${past.total} (${Math.round(100 * past.correct / past.total)}%)` : '—'}</td></tr>`;
+      return `<tr><td>${esc(section.name)}</td><td>${current ? `${current.ok ? '1/1' : '0/1'} · ${clock(Math.round(SM.spent[outcomes.indexOf(current)] / 1000))}` : '—'}</td><td>${past.total ? `${past.correct}/${past.total} (${Math.round(100 * past.correct / past.total)}%)` : '—'}</td></tr>`;
     }).join('')}</tbody></table>
+<p class="muted">The time is how long each question was on screen. 23 minutes for ten questions is about 2:18 each.</p>
 <p>Weakest section across all mocks: <b>${esc(weakest.name)}</b> (${Math.round(100 * weakest.correct / weakest.total)}%).</p>
 <div class="actions"><button class="btn hot" data-act="sigagain">Another SIG mock</button><button class="btn" data-go="home">Home</button></div></div>
 ${outcomes.filter(result => !result.ok).map(result => {
       const answer = SIG.show(result.q);
       return `<details class="miss"><summary>${esc(result.q.sectionName)} · ${esc(result.q.text)}</summary>
 <p>Your answer: <b>${esc(result.given == null ? 'Skipped' : result.given)}</b> · Correct answer: <b>${esc(answer)}</b></p>
-<p>${esc(result.q.solution)}</p>${slipBox(result.q.pair, result.given)}</details>`;
+${SIG.note(result.q, result.given) ? `<p><b>${esc(SIG.note(result.q, result.given))}</b></p>` : ''}<p>${esc(result.q.solution)}</p>${slipBox(result.q.pair, result.given)}</details>`;
     }).join('')}`;
   }
 
@@ -854,7 +903,7 @@ ${L.res.map((r, j) => {
     if (t.dataset.pick !== undefined) return answer(t.dataset.pick);
     if (t.dataset.lpick !== undefined) return lessonAnswer(t.dataset.lpick);
     if (t.dataset.likpick !== undefined) return likelihoodPick(+t.dataset.likpick);
-    if (t.dataset.sigchoice !== undefined) { const q = SM.qs[SM.i]; SM.answers[SM.i] = q.choices[+t.dataset.sigchoice]; return sigShow(); }
+    if (t.dataset.sigchoice !== undefined) { const q = SM.qs[SM.i]; SM.confirm = false; SM.answers[SM.i] = q.choices[+t.dataset.sigchoice]; return sigShow(); }
     if (t.dataset.sigq !== undefined) return sigMove(+t.dataset.sigq);
     if (t.dataset.sim !== undefined) { M.pick[M.i] = +t.dataset.sim; return simShow(); }
     if (t.dataset.nlpick !== undefined) { N.answers[N.i] = +t.dataset.nlpick; return nlShow(); }
@@ -879,7 +928,10 @@ ${L.res.map((r, j) => {
     else if (act === 'sigstart') sigStart();
     else if (act === 'sigprev') sigMove(SM.i - 1);
     else if (act === 'sigskip') sigSkip();
-    else if (act === 'signext') { if (SM.i === SM.qs.length - 1) sigEnd(); else sigMove(SM.i + 1); }
+    else if (act === 'signext') { if (SM.i === SM.qs.length - 1) sigFinish(); else sigMove(SM.i + 1); }
+    else if (act === 'sigfinish') sigEnd();
+    else if (act === 'sigresume') sigResume();
+    else if (act === 'sigdrop') { sigForget(); sigIntro(); }
     else if (act === 'sigagain') sigStart();
     else if (act === 'mmgo') marketStart();
     else if (act === 'mmnext') { G.R = MM.newRound(); G.last = ''; marketShow(); }
@@ -924,7 +976,7 @@ ${L.res.map((r, j) => {
     if (e.target.id === 'mmf') return marketQuote();
     if (e.target.id === 'ivf') return ivSubmit(false);
     if (e.target.id === 'nlf') return nlSubmit(false);
-    if (e.target.id === 'siganswer') { sigSaveAnswer($('#sigans').value); return; }
+    if (e.target.id === 'siganswer') { sigSaveAnswer(); return; }
     if (e.target.id === 'lf') { const v = $('#lans').value; if (v.trim() !== '') lessonAnswer(v); return; }
     const v = $('#ans').value; if (v.trim() === '') return; answer(v);
   });
@@ -932,7 +984,7 @@ ${L.res.map((r, j) => {
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.target.closest('.slip') && Z && Z.done && !Z.finished && $('[data-act=next]') && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); advance(); return; }
     if (/^[1-4]$/.test(e.key) && document.activeElement.tagName !== 'INPUT') {
-      const b = document.querySelector(`[data-pick="${+e.key - 1}"],[data-sim="${+e.key - 1}"],[data-lpick="${+e.key - 1}"]`); if (b && !b.disabled) b.click();
+      const b = document.querySelector(`[data-pick="${+e.key - 1}"],[data-sim="${+e.key - 1}"],[data-lpick="${+e.key - 1}"],[data-sigchoice="${+e.key - 1}"]`); if (b && !b.disabled) b.click();
     }
   });
   home();
