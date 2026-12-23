@@ -71,6 +71,17 @@ f.onload = async () => {
     has('correct', 'practice result');
     click('[data-act=again]'); has('1/10', 'again');
     click('[data-act=quit]'); has('The path', 'quit');
+    // name the mistake: slip answer -> message -> follow-up with the same slip, then a right answer shows nothing
+    const slipDrill = d.createElement('button'); slipDrill.dataset.go = 'drill:slip_mm'; d.getElementById('app').append(slipDrill);
+    const realPick = w.U.pick; w.U.pick = xs => xs[0]; slipDrill.click(); has('7 to 2', 'slip drill opens');
+    d.getElementById('ans').value = '2/7'; d.getElementById('af').requestSubmit(); has('You probably', 'slip named'); has('divided by the profit', 'slip explained');
+    click('[data-act=slipmore]'); has('9 to 4', 'slip follow-up question');
+    d.querySelector('.slipf input').value = '4/9'; d.querySelector('.slipf').requestSubmit(); has('Same slip again', 'same slip caught in the follow-up'); has('4/13', 'follow-up answer shown');
+    click('[data-act=next]'); d.getElementById('ans').value = '2/9'; d.getElementById('af').requestSubmit();
+    if (d.querySelector('.slip')) throw new Error('slip message shown for a right answer');
+    click('[data-act=next]'); d.getElementById('ans').value = '0.9'; d.getElementById('af').requestSubmit();
+    if (d.querySelector('.slip')) throw new Error('slip message shown for an unrelated wrong answer');
+    w.U.pick = realPick; click('[data-act=next]'); click('[data-act=quit]');
     click('[data-go="unit:0"]'); click('[data-go="boss:0"]'); has('boss', 'boss');
     for (let i = 0; i < 10; i++) await answerOne(false);
     has('you need 8', 'boss fail');
@@ -110,12 +121,18 @@ f.onload = async () => {
     click('[data-act=signext]'); has('1/10', 'SIG mock result'); has('All mocks', 'SIG section history accuracy'); has('Weakest section', 'SIG weakest section');
     has('1/2', 'legacy SIG section history remains');
     if (d.querySelectorAll('details.miss').length !== 9 || !d.querySelector('details.miss').textContent.includes('Correct answer')) throw new Error('SIG mock worked-solution review');
-    click('[data-act=sigagain]'); has('23:00', 'SIG mock clock restarts for new attempt');
+    if (d.querySelector('.slip')) throw new Error('slip message shown for skipped questions');
+    const slipQ = Object.assign({ section: 'betting', sectionName: 'Betting and fair prices' }, w.SIGMOCK.SECTIONS.flatMap(x => x.questions).find(q => q.pair && q.pair.id === 'odds'));
+    w.SIGMOCK.run = () => [slipQ, ...sigRealRun().filter(q => q.section !== 'betting').slice(0, 9)]; click('[data-act=sigagain]'); w.SIGMOCK.run = sigRealRun; has('23:00', 'SIG mock clock restarts for new attempt');
+    d.getElementById('sigans').value = '2/7'; d.getElementById('siganswer').requestSubmit(); click('[data-sigq="1"]'); click('[data-sigq="0"]');
+    if (d.querySelector('.slip') || d.body.innerText.includes('You probably')) throw new Error('slip message shown during the SIG mock');
     const sigNativeNow = w.Date.now.bind(w.Date);
     w.Date.now = () => sigNativeNow() + 1381000;
     await waitFor(() => d.querySelector('.card.result h2')?.textContent === '0/10', 'SIG mock automatic timeout submission');
     w.Date.now = sigNativeNow;
     has('23:00 used', 'SIG timeout records full sitting');
+    if (d.querySelectorAll('.slip').length !== 1 || !d.querySelector('.slip').textContent.includes('divided by the profit')) throw new Error('SIG review does not name the slip');
+    log.push('ok SIG mock names the slip in the review only');
     click('[data-go=home]');
     click('[data-go=market]'); has('sum of three dice', 'market intro'); click('[data-act=mmgo]'); has('Round 1/5', 'market round');
     d.getElementById('mmb').value = '12'; d.getElementById('mma').value = '10'; d.getElementById('mmf').requestSubmit(); await waitFor(() => d.getElementById('mmerr').innerText.includes('ask has to be above'), 'crossed market validation'); has('ask has to be above', 'market rejects crossed');
