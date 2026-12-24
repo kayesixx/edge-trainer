@@ -140,7 +140,7 @@
     const surprise = pick(['hawkish', 'dovish']), market = pick(['2-year yield', '2-year bond price', 'currency']);
     const directions = { hawkish: { '2-year yield': 'rises', '2-year bond price': 'falls', currency: 'appreciates' }, dovish: { '2-year yield': 'falls', '2-year bond price': 'rises', currency: 'depreciates' } };
     const answer = directions[surprise][market];
-    return Object.assign(choice(`After a ${surprise} central-bank surprise, what is the likely immediate move in the ${market}?`, ['rises', 'falls', 'appreciates', 'depreciates'], answer, `A ${surprise} surprise shifts expected rates ${surprise === 'hawkish' ? 'higher' : 'lower'}: two-year yields ${surprise === 'hawkish' ? 'rise' : 'fall'}, bond prices ${surprise === 'hawkish' ? 'fall' : 'rise'}, and the currency ${directions[surprise].currency}.`), { econType: type, econData: { surprise, market } });
+    return Object.assign(choice(`After a ${surprise} central-bank surprise, what is the likely immediate move in the ${market}?`, market === 'currency' ? ['appreciates', 'depreciates', 'no clear move'] : ['rises', 'falls', 'no clear move'], answer, `A ${surprise} surprise shifts expected rates ${surprise === 'hawkish' ? 'higher' : 'lower'}: two-year yields ${surprise === 'hawkish' ? 'rise' : 'fall'}, bond prices ${surprise === 'hawkish' ? 'fall' : 'rise'}, and the currency ${directions[surprise].currency}.`), { econType: type, econData: { surprise, market } });
   }
   SECTIONS.push({ id: 'economics', name: 'Economics and markets', questions: ECON_TYPES.map(type => economicsQuestion(type)) });
 
@@ -168,6 +168,19 @@
     return Number.isFinite(value) && Math.abs(value - q.answer) <= q.tolerance;
   }
 
+  // Why a near miss was marked wrong: '' unless the answer was unreadable or only rounded.
+  function note(q, input) {
+    if (q.choices || input == null || check(q, input)) return '';
+    const typed = String(input).trim().replace(/%$/, ''), value = typeof U !== 'undefined' ? U.parse(typed) : Number(typed);
+    if (!Number.isFinite(value)) return 'This could not be read as a number, so it was marked wrong. Type only the number or fraction, with no words or units.';
+    const dp = (typed.match(/\.(\d+)$/) || ['', ''])[1].length, unit = 0.5 * 10 ** -dp + 1e-9;
+    const asPercent = Math.abs(q.answer) <= 1 && /probab|chance|fraction/i.test(q.text);
+    if (asPercent && Math.abs(value / 100 - q.answer) <= q.tolerance) return 'Right idea, wrong scale: that is the percentage. Type a fraction, a decimal, or add the % sign.';
+    const target = String(input).trim().endsWith('%') && asPercent ? q.answer * 100 : q.answer;
+    if (dp >= 2 && Math.abs(value - target) <= unit) return 'Your method was right, but the answer is rounded. Type the exact value, for example as a fraction.';
+    return '';
+  }
+
   // The answer as shown in the review: 1/3 rather than 0.3333333333333333.
   function show(q) {
     if (q.choices) return q.answer;
@@ -181,5 +194,5 @@
     return text;
   }
 
-  g.SIGMOCK = { SECTIONS, run, check, show, ECON_TYPES, economicsQuestion };
+  g.SIGMOCK = { SECTIONS, run, check, show, note, ECON_TYPES, economicsQuestion };
 })(typeof window !== 'undefined' ? window : globalThis);

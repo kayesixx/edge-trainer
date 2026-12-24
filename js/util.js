@@ -57,6 +57,9 @@
   // Read what someone typed: 3/8, 0.375, 37.5%, £12, -4, 1,200
   function parse(str) {
     if (str == null) return NaN;
+    // "2 1/4" is two and a quarter. Without this, dropping the space would read it as 21/4.
+    const mixed = String(str).trim().replace(/^£/, '').replace(/[−–]/g, '-').match(/^(-?)£?(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+    if (mixed) return (mixed[1] ? -1 : 1) * (+mixed[2] + mixed[3] / mixed[4]);
     let s = String(str).trim().replace(/[£,\s]/g, '').replace(/[−–]/g, '-');
     if (!s) return NaN;
     let pct = false;

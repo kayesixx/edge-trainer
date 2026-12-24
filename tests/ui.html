@@ -118,7 +118,19 @@ f.onload = async () => {
     if (sigQuestion.choices ? !d.querySelector('[data-sigchoice].chosen') : d.getElementById('sigans').value !== String(sigQuestion.answer)) throw new Error('SIG answer lost after navigation');
     click('[data-sigq="1"]');
     for (let i = 1; i < 10; i++) click('[data-act=sigskip]');
-    click('[data-act=signext]'); has('1/10', 'SIG mock result'); has('All mocks', 'SIG section history accuracy'); has('Weakest section', 'SIG weakest section');
+    click('[data-act=signext]'); has('9 not answered', 'SIG finish asks first'); has('2, 3, 4, 5, 6, 7, 8, 9, 10', 'SIG blanks listed');
+    click('#sigblanks [data-sigq]'); has('Question 2/10', 'SIG goes to the first blank'); if (d.getElementById('sigblanks')) throw new Error('SIG finish warning stayed open');
+    // Leaving and coming back keeps the answers and the clock.
+    const sigKept = JSON.parse(w.localStorage.getItem('edge-trainer-sig-open')), sigNow0 = w.Date.now.bind(w.Date);
+    if (sigKept.answers.filter(x => x !== null).length !== 1) throw new Error('SIG open mock not kept');
+    w.Date.now = () => sigNow0() + 300000;
+    const sigHome = d.createElement('button'); sigHome.dataset.go = 'sig'; d.getElementById('app').appendChild(sigHome); sigHome.click();
+    has('1 of 10', 'SIG open mock offered'); has('The clock kept running', 'SIG clock runs while away');
+    click('[data-act=sigresume]'); has('Question 2/10', 'SIG mock resumed'); if (!/^1[78]:/.test(d.getElementById('timer').textContent)) throw new Error('SIG resumed clock: ' + d.getElementById('timer').textContent);
+    w.Date.now = sigNow0;
+    click('[data-sigq="9"]'); click('[data-act=signext]'); click('[data-act=sigfinish]');
+    if (w.localStorage.getItem('edge-trainer-sig-open')) throw new Error('SIG open mock kept after finishing');
+    has('1/10', 'SIG mock result'); has('All mocks', 'SIG section history accuracy'); has('Weakest section', 'SIG weakest section');
     has('1/2', 'legacy SIG section history remains');
     if (d.querySelectorAll('details.miss').length !== 9 || !d.querySelector('details.miss').textContent.includes('Correct answer')) throw new Error('SIG mock worked-solution review');
     if (d.querySelector('.slip')) throw new Error('slip message shown for skipped questions');
