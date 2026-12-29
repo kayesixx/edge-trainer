@@ -5,6 +5,7 @@
 <script src="../js/lessons.js"></script>
 <script src="../js/pics.js"></script>
 <script src="../js/uni.js"></script>
+<script src="../js/uni-linear.js"></script>
 <script src="../js/market.js"></script>
 <script src="../js/plan.js"></script>
 <script src="../js/optiver.js"></script>
@@ -331,6 +332,19 @@ UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id:
       const got = !q.inn(0, 0) ? 0 : P.some(a => P.some(b => !q.inn(a[0] + b[0], a[1] + b[1]))) ? 1 : P.some(a => [-1, .5, 2].some(c => !q.inn(c * a[0], c * a[1]))) ? 2 : 3;
       if (got !== q.ans) fail('sp_fail', 'brute force says ' + got, q); }
   }
+  const rk = M => { M = M.map(r => r.slice()); let k = 0; for (let c = 0; c < M[0].length && k < M.length; c++) { const p = M.findIndex((r, i) => i >= k && Math.abs(r[c]) > 1e-9); if (p < 0) continue; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < M.length; i++) { const t = M[i][c] / M[k][c]; M[i] = M[i].map((v, j) => v - t * M[k][j]); } k++; } return k; };
+  const T = A => A[0].map((_, j) => A.map(r => r[j])), X = (A, B) => { const P = A.map(() => B[0].map(() => 0)); for (let i = 0; i < A.length; i++) for (let j = 0; j < B[0].length; j++) for (let k = 0; k < B.length; k++) P[i][j] += A[i][k] * B[k][j]; return P; }, add = (A, B, k) => A.map((r, i) => r.map((v, j) => v + k * B[i][j]));
+  const eqM = (A, B) => A.length === B.length && A.every((r, i) => r.length === B[i].length && r.every((v, j) => v === B[i][j])), seen = {};
+  for (let i = 0; i < 500; i++) {
+    let q = make('ba_dep'); if ((rk(q.vs) === q.vs.length ? 0 : 1) !== q.ans) fail('ba_dep', 'rank is ' + rk(q.vs), q);
+    q = make('ba_pick'); const good = q.sets.map(s => s.length === 2 && rk(s) === 2); if (good.filter(Boolean).length !== 1 || !good[q.ans]) fail('ba_pick', 'not exactly one basis', q);
+    q = make('ba_dim'); if (rk(q.vs) !== q.ans) fail('ba_dim', 'rank is ' + rk(q.vs), q);
+    q = make('ba_free'); if (q.rows[0].length - rk(q.rows) !== q.ans) fail('ba_free', 'rank is ' + rk(q.rows), q);
+    q = make('mx_order'); const [r, a, b, s] = q.dims; if (q.options[q.ans] !== (a === b ? `${r} × ${s}` : 'It doesn\'t exist')) fail('mx_order', 'wrong order', q);
+    q = make('mx_claims'); const { A, B } = q, ok = q.cl.map(c => eqM(c.M, { AB: () => X(A, B), BA: () => X(B, A), "A'B'": () => X(T(A), T(B)), "A + 2B'": () => add(A, T(B), 2), "A' + B": () => add(T(A), B, 1) }[c.e]()) ? 1 : 0).join('');
+    const want = { 110: 0, 101: 1, '011': 2, 111: 3 }[ok] ?? 4; seen[want] = 1; if (want !== q.ans) fail('mx_claims', 'claims are ' + ok, q);
+  }
+  if (Object.keys(seen).length !== 5) fails.push('mx_claims never gives some options');
   out.push('uni choices   ok');
 }
 { // Lesson pictures: every one belongs to a real page, and its numbers match brute force or simulation.

@@ -1,5 +1,5 @@
 'use strict';
-// Uni maths: Maths A, Maths B and Linear. Same shape as the main path (lesson, picture, drills, boss) but kept
+// Uni maths: Maths A and Maths B (Linear is in uni-linear.js). Same shape as the main path (lesson, picture, drills, boss) but kept
 // separate from it: always open, and never mixed into the daily mix, the mock OAs or the SIG plan.
 // Here sim() recomputes the answer a second way (nudging the function, or plugging back in) for the tests.
 (function (g) {
@@ -42,6 +42,19 @@
 <li><b>Marginal product:</b> the partial derivative of output. How much more you get from a bit more K, with L fixed.</li>
 <li><b>Critical point:</b> set fx = 0 and fy = 0 and solve both.</li>
 </ul>` },
+    { id: 'mat', mod: 'Maths A', name: 'Matrices', tag: 'Grids of numbers you can multiply',
+      lesson: `
+<ul>
+<li><b>Order:</b> rows × columns. Rows first, always.</li>
+<li><b>a₂₁:</b> row 2, column 1.</li>
+<li><b>Transpose A':</b> rows become columns. 2 × 3 turns into 3 × 2.</li>
+<li><b>Add:</b> same order only, entry by entry.</li>
+<li><b>Multiply:</b> (m × n)(n × p) = m × p. The middle numbers must match.</li>
+<li><b>Each entry</b> of AB = a row of A · a column of B.</li>
+<li><b>Order matters:</b> AB and BA are usually different. (AB)' = B'A'.</li>
+<li><b>2 × 2 determinant:</b> ad − bc. If it's 0, there's no unique solution.</li>
+<li><b>Shortcuts:</b> |AB| = |A||B|. |kA| = kⁿ|A|. Swap two rows: × −1. Add a multiple of one row to another: no change.</li>
+</ul>` },
     { id: 'hess', mod: 'Maths B', name: 'Max, Min or Saddle', tag: 'What kind of flat spot is it?',
       lesson: `
 <ul>
@@ -52,27 +65,6 @@
 <li><b>D &lt; 0:</b> saddle. No need to look at fxx.</li>
 <li><b>D = 0:</b> the test can't tell you.</li>
 <li><b>Order of work:</b> first partials = 0, solve, second partials, D, decide.</li>
-</ul>` },
-    { id: 'vec', mod: 'Linear', name: 'Vectors', tag: 'Lists of numbers with a direction',
-      lesson: `
-<ul>
-<li><b>Add and scale</b> entry by entry: 2(1, 3) + (4, 0) = (6, 6).</li>
-<li><b>Dot product:</b> multiply matching entries, add up. The answer is one number.</li>
-<li><b>Length</b> = √(u · u). (3, 4) has length 5.</li>
-<li><b>Perpendicular</b> means the dot product is 0.</li>
-<li><b>Angle:</b> cos θ = u · v ÷ (length of u × length of v).</li>
-<li><b>Dependent:</b> one vector can be built from the others. For (a, b) and (c, d), that's when ad − bc = 0.</li>
-</ul>` },
-    { id: 'span', mod: 'Linear', name: 'Span and Subspaces', tag: 'Everywhere your vectors can reach',
-      lesson: `
-<ul>
-<li><b>Span:</b> everything you can build from your vectors by scaling and adding.</li>
-<li><b>One vector</b> (not zero) spans a line through the origin.</li>
-<li><b>Two</b> span a plane, unless one is a multiple of the other. Then it's still a line.</li>
-<li><b>Is w in the span?</b> Solve for the amounts using some entries, then check the rest.</li>
-<li><b>Subspace:</b> a set you can't escape by adding or scaling.</li>
-<li><b>Three checks:</b> zero is in it, adding stays in, scaling stays in (negatives and fractions too).</li>
-<li><b>To prove yes:</b> use letters. <b>To prove no:</b> one counterexample.</li>
 </ul>` },
   ];
 
@@ -288,115 +280,6 @@ fxx = 6x,  fyy = 2,  fxy = 0   →   D = 12x</pre>
       steps: [`fxx = 6x, which is ${m(A)} here. fyy = ${m(2 * c)} and fxy = 0`, `D = ${br(A)} × ${br(2 * c)} = ${m(D)}`, decide(D, A)] };
   });
 
-  // ================================================================ Linear: vectors
-  L.vec = [
-    { t: 'A list of numbers', h: `
-<p>A vector is a list of numbers in order. That's it. (3, 1) can be an arrow going 3 right and 1 up, or 3 shares of one company and 1 of another.</p>
-<p>You can do two things with them, both <b>entry by entry</b>:</p>
-<pre>add:    (3, 1) + (2, 4) = (5, 5)
-scale:  2 × (3, 1)      = (6, 2)</pre>
-<p>Everything else in linear algebra is built out of those two moves.</p>`,
-      q: Q('u = (2, 5) and v = (1, −3). What is the second entry of 2u + v?', 7, 'int', '2u = (4, 10). Add v: (5, 7). The second entry is 7.') },
-    { t: 'The dot product', h: `
-<p>Multiply matching entries, then add up. Two vectors go in and <b>one number</b> comes out.</p>
-<pre>(3, 1) · (2, 4) = 3 × 2 + 1 × 4 = 10</pre>
-<p>You already use this. Hold 3 shares at £2 and 1 share at £4, and your portfolio is worth £10. Holdings · prices = value.</p>
-<p>The answer is a number, <b>not</b> a vector. Writing (6, 4) is the usual slip.</p>`,
-      q: Q('You hold (10, 5) shares at prices (4, 6). What is it all worth in £?', 70, 'int', '10 × 4 + 5 × 6 = 40 + 30 = 70.') },
-    { t: 'Length', h: `
-<p>How long is the arrow (3, 4)? It's the long side of a right-angled triangle, so Pythagoras:</p>
-<pre>√(3² + 4²) = √25 = 5</pre>
-<p>With three entries it's the same, just one more square to add:</p>
-<pre>(2, 3, 6):  √(4 + 9 + 36) = √49 = 7</pre>
-<p>Squaring and adding is just the vector dotted with itself, so <b>length = √(u · u)</b>.</p>`,
-      q: Q('What is the length of (1, 4, 8)?', 9, 'int', '1 + 16 + 64 = 81, and √81 = 9.') },
-    { t: 'Perpendicular means zero', h: `
-<p>The dot product also tells you about direction:</p>
-<ul>
-<li><b>Positive:</b> they point roughly the same way.</li>
-<li><b>Zero:</b> they're at right angles (perpendicular).</li>
-<li><b>Negative:</b> they point roughly opposite ways.</li>
-</ul>
-<pre>(2, 1) · (−1, 2) = −2 + 2 = 0    →  perpendicular</pre>
-<p>So when a question says "perpendicular", write "dot product = 0" straight away and solve.</p>`,
-      q: Q('(2, k) and (6, 3) are perpendicular. What is k?', -4, 'int', '2 × 6 + k × 3 = 0, so 3k = −12 and k = −4.') },
-    { t: 'The angle', h: `
-<p>A big dot product might just mean long arrows. Divide the lengths out and only the direction is left:</p>
-<pre>cos θ = (u · v) ÷ (length of u × length of v)</pre>
-<p>For (3, 4) and (4, 3):</p>
-<pre>dot:      12 + 12 = 24
-lengths:  5 and 5
-cos θ  =  24/25          nearly 1, so nearly the same direction</pre>
-<p>It always lands between −1 and 1. If yours doesn't, you've slipped.</p>`,
-      q: Q('What is cos θ between (3, 4) and (5, 0)?', F(3, 5), 'num', 'Dot product 15. Lengths 5 and 5. 15/25 = 3/5.') },
-    { t: 'Building one from others', h: `
-<p>Can you make (5, 1) out of (1, 1) and (1, −1), just by scaling and adding?</p>
-<pre>a(1, 1) + b(1, −1) = (5, 1)
-first entries:   a + b = 5
-second entries:  a − b = 1
-add them:        2a = 6,  so a = 3 and b = 2</pre>
-<p>Check: (3, 3) + (2, −2) = (5, 1). Yes.</p>
-<p>Everything you can build this way is called the <b>span</b>. These two can build any point on the page, so they span the whole plane.</p>`,
-      q: Q('a(1, 1) + b(1, −1) = (7, 3). What is a?', 5, 'int', 'a + b = 7 and a − b = 3. Adding gives 2a = 10, so a = 5 (and b = 2).') },
-    { t: 'Is one of them wasted?', h: `
-<p>(1, 2) and (3, 6) look like two vectors, but the second is just 3 × the first. They lie on the same line, so the second gives you nothing new. They're <b>dependent</b>.</p>
-<p>If neither can be built from the other, they're <b>independent</b>.</p>
-<p>Quick test for (a, b) and (c, d):</p>
-<pre>ad − bc = 0      →  dependent
-ad − bc not 0    →  independent</pre>
-<pre>(1, 2), (3, 6):  1 × 6 − 2 × 3 = 0    dependent</pre>
-<p>Hold on to this question: <b>how many different directions do I really have?</b> Most of the module is asking it in different ways.</p>`,
-      q: Q('(2, 3) and (4, k) are dependent. What is k?', 6, 'int', '(4, k) must be 2 × (2, 3) = (4, 6). Or 2k − 12 = 0. Either way k = 6.') },
-  ];
-  skill('vec', 've_combo', 'Add and scale', () => {
-    const u = [nz(-5, 6), nz(-5, 6)], v = [nz(-5, 6), nz(-5, 6)], a = ri(2, 4), b = nz(-3, 3), i = ri(0, 1), r = u.map((x, k) => a * x + b * v[k]);
-    return { text: `u = ${vec(u)} and v = ${vec(v)}. What is the ${i ? 'second' : 'first'} entry of ${terms([[a, 'u'], [b, 'v']])}?`, ans: r[i], kind: 'int', wrong: [r[1 - i], a * u[i] - b * v[i]],
-      steps: [`Only the ${i ? 'second' : 'first'} entries matter: ${m(u[i])} and ${m(v[i])}`, `${a} × ${br(u[i])} + ${br(b)} × ${br(v[i])}`, `= ${m(a * u[i])} + ${br(b * v[i])} = ${m(r[i])}`] };
-  });
-  skill('vec', 've_dot', 'Dot product', () => {
-    const n = ri(2, 3), mk = () => Array.from({ length: n }, () => ri(-5, 7)), u = mk(), v = mk(), ans = dot(u, v);
-    return { text: `What is ${vec(u)} · ${vec(v)}?`, ans, kind: 'int', wrong: [u.concat(v).reduce((a, b) => a + b, 0), -ans],
-      steps: [`Multiply matching entries: ${u.map((x, i) => m(x * v[i])).join(', ')}`, `Add them up: ${m(ans)}`] };
-  });
-  const LEN = [[[3, 4], 5], [[5, 12], 13], [[8, 15], 17], [[6, 8], 10], [[1, 2, 2], 3], [[2, 3, 6], 7], [[1, 4, 8], 9], [[4, 4, 7], 9], [[2, 6, 9], 11], [[2, 4, 4], 6]];
-  skill('vec', 've_len', 'Length', () => {
-    const [b, ans] = pick(LEN), v = g.U.shuffle(b).map(x => Math.random() < .3 ? -x : x);
-    return { text: `What is the length of ${vec(v)}?`, ans, kind: 'int', wrong: [b.reduce((s, x) => s + x, 0), ans * ans],
-      steps: [`Square each: ${v.map(x => x * x).join(', ')} (negatives become positive)`, `Add: ${ans * ans}`, `Square root: ${ans}`], sim: () => Math.hypot(...v) };
-  });
-  skill('vec', 've_perp', 'Perpendicular', () => {
-    const c = pick([-3, -2, 2, 3, 4]), k = nz(-6, 6), a = nz(-4, 4), b = -k * c; // u·v = a(−kc) + k(ac) = 0
-    const v = [b, a * c], u = [a, k];
-    return { text: `(${m(u[0])}, k) and ${vec(v)} are perpendicular. What is k?`, ans: k, kind: 'int', wrong: [-k],
-      steps: ['Perpendicular means the dot product is 0', `${br(u[0])} × ${br(v[0])} + k × ${br(v[1])} = 0`, `${terms([[v[1], 'k']])} = ${m(-u[0] * v[0])}, so k = ${m(k)}`], sim: () => -u[0] * v[0] / v[1] };
-  });
-  skill('vec', 've_cos', 'The angle', () => {
-    const T = [[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13], [6, 8, 10], [5, 0, 5], [0, 2, 2], [8, 6, 10]];
-    let p, q; do { p = pick(T); q = pick(T); } while (p === q);
-    const u = [p[0], p[1]], v = [Math.random() < .3 ? -q[0] : q[0], q[1]], d = dot(u, v), ans = F(d, p[2] * q[2]);
-    return { text: `What is cos θ between ${vec(u)} and ${vec(v)}?`, ans, kind: 'num', wrong: [F(d, p[2] + q[2]), F(d, p[2] * p[2] * q[2])],
-      steps: [`Dot product: ${m(d)}`, `Lengths: ${p[2]} and ${q[2]}`, `cos θ = ${m(d)}/${p[2] * q[2]}${String(ans) === `${d}/${p[2] * q[2]}` ? '' : ` = ${m(ans)}`}`], sim: () => Math.cos(Math.atan2(v[1], v[0]) - Math.atan2(u[1], u[0])) };
-  });
-  skill('vec', 've_build', 'Build one from two', () => {
-    let u, v; do { u = [ri(1, 3), nz(-2, 3)]; v = [ri(1, 3), nz(-3, 2)]; } while (u[0] * v[1] === u[1] * v[0]);
-    const a = nz(-3, 5), b = nz(-3, 5), t = [a * u[0] + b * v[0], a * u[1] + b * v[1]];
-    return { text: `a${vec(u)} + b${vec(v)} = ${vec(t)}. What is a?`, ans: a, kind: 'int', wrong: [b, -a],
-      steps: [`First entries: ${terms([[u[0], 'a'], [v[0], 'b']])} = ${m(t[0])}`, `Second entries: ${terms([[u[1], 'a'], [v[1], 'b']])} = ${m(t[1])}`, `Solve the pair: a = ${m(a)}, b = ${m(b)}. Put them back in to check`],
-      sim: () => (t[0] * v[1] - t[1] * v[0]) / (u[0] * v[1] - u[1] * v[0]) };
-  });
-  skill('vec', 've_dep', 'Dependent or not', () => {
-    if (Math.random() < .5) {
-      const u = [nz(-4, 5), nz(-4, 5)], s = pick([-3, -2, 2, 3, 4]), v = u.map(x => x * s);
-      return { text: `${vec(u)} and (${m(v[0])}, k) are dependent. What is k?`, ans: v[1], kind: 'int', wrong: [-v[1], u[1] + v[0] - u[0]],
-        steps: ['Dependent means one is a multiple of the other', `${m(v[0])} is ${m(s)} × ${br(u[0])}`, `So k = ${m(s)} × ${br(u[1])} = ${m(v[1])}`], sim: () => u[1] * v[0] / u[0] };
-    }
-    const dep = Math.random() < .5, u = [nz(-4, 4), nz(-4, 4)], s = pick([-2, 2, 3]), v = u.map(x => x * s);
-    if (!dep) v[1] += pick([-2, -1, 1, 2]);
-    const D = u[0] * v[1] - u[1] * v[0];
-    return { text: `Are ${vec(u)} and ${vec(v)} independent?`, options: ['Yes, independent', 'No, dependent'], ans: D ? 0 : 1, kind: 'choice',
-      steps: [`ad − bc = ${br(u[0])} × ${br(v[1])} − ${br(u[1])} × ${br(v[0])} = ${m(D)}`, D ? 'Not 0, so they\'re independent' : `It's 0, so they're dependent: the second is ${m(s)} × the first`] };
-  });
-
   // ================================================================ Maths A: derivative rules
   const d1 = (f, x) => (f(x + h) - f(x - h)) / (2 * h);
   L.rules = [
@@ -559,149 +442,170 @@ y' = e^(3x) + 3x e^(3x)
       steps: [q.why, `That gives ${q.o[0][0]}`] };
   });
 
-  // ================================================================ Linear: span and subspaces
-  L.span = [
-    { t: 'What one vector reaches', h: `
-<p>Take one vector, (2, 1). You may multiply it by any number you like. Where can you get to?</p>
-<pre>3 × (2, 1)  = (6, 3)
-½ × (2, 1)  = (1, 0.5)
-−1 × (2, 1) = (−2, −1)
-0 × (2, 1)  = (0, 0)</pre>
-<p>All of those sit on one straight line through the origin. That line is the <b>span</b> of (2, 1).</p>
-<p><b>Span = everywhere you can reach</b> by scaling and adding what you've got.</p>`,
-      q: Q('(6, k) is in the span of (2, 5). What is k?', 15, 'int', '6 is 3 × 2, so k = 3 × 5 = 15.') },
-    { t: 'Two arrows sweep a plane', h: `
-<p>Now you have two vectors, u and v. Take any amount of each and add: au + bv.</p>
-<p>If v points a new way, you can reach <b>every</b> point on the page. But if v is just a multiple of u, it adds nothing, and you're still stuck on the line.</p>
-<pre>(2, 1), (1, 2)  → the whole plane
-(2, 1), (4, 2)  → still one line</pre>
-<p>In the picture, u = (2, 1) is fixed. The line shows every point you can reach with b lots of v and <b>any</b> amount of u. Move b and see whether the line moves.</p>`,
-      q: MC('What is the span of (1, 3) and (2, 6)?', ['Just those two points', 'A line', 'The whole plane'], 1, '(2, 6) is 2 × (1, 3), so it adds nothing new. You stay on one line.') },
-    { t: 'Is it in the span?', h: `
-<p>Is (5, 1, 9) in the span of (1, 0, 2) and (0, 1, −1)?</p>
-<p>That asks: are there amounts a and b that work?</p>
-<pre>a(1, 0, 2) + b(0, 1, −1)
-  = (5, 1, 9)
+  // ================================================================ Maths A: matrices
+  const mul = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));
+  const tr = A => A[0].map((_, j) => A.map(r => r[j]));
+  const det = M => M.length === 1 ? M[0][0] : M[0].reduce((s, x, j) => s + (j % 2 ? -1 : 1) * x * det(M.slice(1).map(r => r.filter((_, k) => k !== j))), 0);
+  const rmat = (r, c, lo = -4, hi = 5) => Array.from({ length: r }, () => Array.from({ length: c }, () => ri(lo, hi)));
+  const rowv = r => `(${r.map(m).join('  ')})`;
+  // grid('A', [[1, 2], [3, 4]]) -> lined-up rows for the monospaced box
+  const grid = (name, M) => { const w = Math.max(...M.flat().map(x => m(x).length)), lead = name + ' = '; return M.map((r, i) => (i ? ' '.repeat(lead.length) : lead) + '| ' + r.map(x => m(x).padStart(w)).join('  ') + ' |').join('\n'); };
+  const SUB = ['', '₁', '₂', '₃'], NTH = ['first', 'second', 'third'];
+  const sums = (r, c) => r.map((x, k) => `${br(x)} × ${br(c[k])}`).join(' + ');
+  L.mat = [
+    { t: 'Rows first', h: `
+<p>A matrix is a grid of numbers. Say two products are sold in three shops:</p>
+<pre>        hats  bags
+A =  |   4     1  |  shop 1
+     |   2     5  |  shop 2
+     |   0     3  |  shop 3</pre>
+<p>Its <b>order</b> is rows × columns: <b>3 × 2</b>. Rows first, always.</p>
+<p>a₂₁ means row 2, column 1. That's hats in shop 2, which is <b>2</b>.</p>
+<p>Mixing up a₂₁ and a₁₂ is the easiest mistake here. a₁₂ is bags in shop 1, which is 1.</p>`,
+      q: Q('In the grid above, what is a₃₂?', 3, 'int', 'Row 3, column 2: bags in shop 3, which is 3.') },
+    { t: 'Add, scale, flip', h: `
+<p><b>Add</b> entry by entry. Both must be the same order, or the sum doesn't exist.</p>
+<p><b>Scale</b> by multiplying every entry.</p>
+<p><b>Transpose</b>, written A', turns rows into columns:</p>
+<pre>A  = | 1  4  0 |
+     | 2  3  5 |
 
-1st:  a = 5
-2nd:  b = 1
-3rd:  2a − b = 10 − 1 = 9  ✓</pre>
-<p>The first two entries <b>choose</b> a and b. The third is a <b>test</b>. It passed, so yes.</p>
-<p>If the target were (5, 1, 8), the test would fail and the answer would be no.</p>`,
-      q: Q('(3, 4, k) is in the span of (1, 0, 2) and (0, 1, −1). What is k?', 2, 'int', 'a = 3 and b = 4, so k = 2 × 3 − 4 = 2.') },
-    { t: 'A set you can\'t escape', h: `
-<p>A <b>subspace</b> is a set of vectors where adding and scaling never take you outside. Three checks:</p>
-<pre>1. zero is in it
-2. add two members   → still in
-3. scale any member  → still in</pre>
-<p>Try all (x, y, z) with x + y + z = 0.</p>
-<pre>(1, 2, −3) is in:   1 + 2 − 3 = 0
-(4, −4, 0) is in:   4 − 4 + 0 = 0
-sum (5, −2, −3):  5 − 2 − 3 = 0 ✓
-2 × (1, 2, −3):   2 + 4 − 6 = 0 ✓</pre>
-<p>Every span is a subspace, because a span already contains everything you can build.</p>`,
-      q: Q('(2, −5, k) is in the set x + y + z = 0. What is k?', 3, 'int', '2 − 5 + k = 0, so k = 3.') },
-    { t: 'Check zero first', h: `
-<p>Now change one number: all (x, y, z) with x + y + z = 1.</p>
-<p>Put (0, 0, 0) in. You get 0, not 1. Zero isn't in the set, so it's <b>not a subspace</b>. Finished in one line.</p>
-<p>Why does zero matter so much? You're allowed to scale by 0, and that always lands on zero. If zero is outside, you've escaped.</p>
-<pre>y = 2x       zero is in, carry on
-y = 2x + 1   0 ≠ 1, not a subspace</pre>
-<p>So a line or plane that misses the origin never counts.</p>`,
-      q: MC('Which of these is a subspace?', ['y = 3x + 2', 'x + y = 4', 'y = 3x', 'y = 5'], 2, 'Only y = 3x goes through (0, 0). The others fail the zero check.') },
-    { t: 'Zero isn\'t enough', h: `
-<p>Some sets contain zero and still fail.</p>
-<p><b>Fails adding:</b> all (x, y) with xy = 0, which is the two axes.</p>
-<pre>(1, 0) is in,  (0, 1) is in
-sum (1, 1):  1 × 1 = 1, so out</pre>
-<p><b>Fails scaling:</b> all (x, y) with y ≥ 0, the top half of the page.</p>
-<pre>(1, 2) is in
-−1 × (1, 2) = (−1, −2), out</pre>
-<p><b>The trap</b> is scaling only by positive numbers. Always try −1.</p>
-<p>To prove a set fails, one counterexample is enough.</p>`,
-      q: MC('All (x, y) with x ≥ 0 and y ≥ 0. Which check fails?', ['Zero is in it', 'Adding stays in', 'Scaling stays in', 'None, it\'s a subspace'], 2, 'Zero is in, and adding two of them stays in. But −1 × (1, 1) = (−1, −1) is out.') },
-    { t: 'Proving yes', h: `
-<p>One example can prove <b>no</b>. It can't prove <b>yes</b>, because you'd have to try every vector. So use letters.</p>
-<p>Take all (x, y) with x = 2y.</p>
-<pre>zero:   0 = 2 × 0  ✓
-add:    x₁ = 2y₁ and x₂ = 2y₂
-        so x₁ + x₂ = 2(y₁ + y₂)  ✓
-scale:  cx = c × 2y = 2(cy)  ✓</pre>
-<p>There's a quicker way too. Write a member using only the free letters, then pull them out:</p>
-<pre>(x, y) = (2y, y) = y(2, 1)</pre>
-<p>So the set is the span of (2, 1), and every span is a subspace.</p>`,
-      q: Q('The set x = 2y + z is all vectors y(2, 1, 0) + z(k, 0, 1). What is k?', 1, 'int', '(2y + z, y, z) = y(2, 1, 0) + z(1, 0, 1). The first entry has one z in it, so k = 1.') },
-    { t: 'Why finance cares', h: `
-<p>Write what something pays in three possible futures: good, middling, bad.</p>
-<pre>bond:    (1, 1, 1)  always pays 1
-share:   (6, 4, 2)
-product: (13, 9, 5)</pre>
-<p>Can you build the product from shares and bonds? That's a span question.</p>
-<pre>6a + b = 13
-4a + b = 9       subtract: 2a = 4
-a = 2, b = 1
-test:  2a + b = 4 + 1 = 5  ✓</pre>
-<p>So the product is 2 shares and 1 bond in disguise. It must <b>cost the same</b> as 2 shares and 1 bond, or there's free money. That's how banks price a lot of what they sell.</p>`,
-      q: Q('Share (5, 3, 1), bond (1, 1, 1). A product pays (14, 8, 2) = a shares + b bonds. What is a?', 3, 'int', '5a + b = 14 and 3a + b = 8. Subtract: 2a = 6, so a = 3 (and b = −1). Test: 3 − 1 = 2, right.') },
+A' = | 1  2 |
+     | 4  3 |
+     | 0  5 |</pre>
+<p>Row 1 became column 1. The order went from 2 × 3 to 3 × 2.</p>
+<p>For something like A + 2B', go in this order: flip B, double it, then add.</p>`,
+      q: Q('B is the grid below. What is the top-right entry of B\'?', 6, 'int', 'Top right of B\' is row 1, column 2. That\'s row 2, column 1 of B, which is 6.', { pre: grid('B', [[1, 7], [6, 2]]) }) },
+    { t: 'Can you multiply them?', h: `
+<p>Write the two orders side by side:</p>
+<pre>  A        B
+(2 × 3)  (3 × 4)
+     ↑    ↑
+     match? yes</pre>
+<p>If the <b>middle</b> numbers match, AB exists. The <b>outer</b> numbers give its order: 2 × 4.</p>
+<p>Now try BA:</p>
+<pre>  B        A
+(3 × 4)  (2 × 3)
+     4 ≠ 2, doesn't exist</pre>
+<p>So AB can exist when BA doesn't. Do this check before any arithmetic. It's free, and it can kill a wrong claim in seconds.</p>`,
+      q: MC('A is 3 × 2 and B is 2 × 3. What is the order of BA?', ['2 × 2', '3 × 3', '2 × 3', 'It doesn\'t exist'], 0, '(2 × 3)(3 × 2): the middle 3s match, and the outer numbers are 2 and 2.') },
+    { t: 'Row times column', h: `
+<p>Each entry of AB is one <b>row of A</b> dotted with one <b>column of B</b>.</p>
+<pre>A = | 1  3 |     B = | 4  1 |
+    | 2  0 |         | 2  5 |</pre>
+<p>Row 1 of A is (1  3). Column 1 of B is (4  2), reading down.</p>
+<pre>top left:   1×4 + 3×2 = 10
+top right:  1×1 + 3×5 = 16
+low left:   2×4 + 0×2 = 8
+low right:  2×1 + 0×5 = 2</pre>
+<pre>AB = | 10  16 |
+     |  8   2 |</pre>
+<p>Row number from A, column number from B. The picture lights up which ones you need.</p>`,
+      q: Q('Same A and B, but now find BA. What is its top-left entry?', 6, 'int', 'Row 1 of B is (4  1), column 1 of A is (1  2). 4 × 1 + 1 × 2 = 6. In AB it was 10.') },
+    { t: 'Where normal algebra breaks', h: `
+<p><b>AB and BA are usually different.</b> You just saw 10 turn into 6. So never swap the order.</p>
+<p><b>AB = 0 doesn't mean A or B is 0:</b></p>
+<pre>| 1  2 | |  2  −4 | = | 0  0 |
+| 2  4 | | −1   2 |   | 0  0 |</pre>
+<p>That also means you can't cancel. AB = AC doesn't give you B = C.</p>
+<p><b>Flipping a product swaps the order:</b> (AB)' = B'A'. Like socks and shoes: last on, first off.</p>
+<p><b>What still works:</b> A(B + C) = AB + AC, and (AB)C = A(BC). The identity I has 1s down the diagonal and 0s elsewhere, and AI = IA = A.</p>`,
+      q: MC('Which of these is always true (when the products exist)?', ['AB = BA', 'If AB = 0, then A or B is 0', '(AB)\' = B\'A\'', 'If AB = AC, then B = C'], 2, 'Flip a product and the order swaps. The other three are true for numbers but fail for matrices.') },
+    { t: 'The determinant', h: `
+<p>A square matrix has one number attached to it, the <b>determinant</b>, written |A|. For a 2 × 2:</p>
+<pre>| a  b |
+| c  d |  →  ad − bc</pre>
+<pre>| 3  5 |
+| 1  4 |  →  3×4 − 5×1 = 7</pre>
+<p>Why bother? It tells you if a pair of equations has <b>one</b> answer.</p>
+<pre>2x + 3y = 12
+4x + 6y = 24     just double it
+
+2 × 6 − 3 × 4 = 0</pre>
+<p>Determinant 0 means one row is a multiple of the other, so there's <b>no unique solution</b>: either none or endless. Not 0 means exactly one.</p>`,
+      q: Q('What is the determinant?', 14, 'int', '2 × 1 − (−3) × 4 = 2 + 12 = 14. Minus a minus is a plus.', { pre: grid('A', [[2, -3], [4, 1]]) }) },
+    { t: 'Determinant shortcuts', h: `
+<p>Start with |A| = 7 and change something:</p>
+<pre>swap two rows          −7
+flip it (A')            7
+one row × 2            14
+add 5 × row 1 to row 2  7
+multiply by B      7 × |B|</pre>
+<p><b>The trap is 2A.</b> That doubles <b>every</b> row, and each row brings its own × 2.</p>
+<pre>2 × 2:  |2A| = 2² × 7 = 28
+3 × 3:  |2A| = 2³ × 7 = 56</pre>
+<p>So |kA| = kⁿ|A| for an n × n matrix.</p>
+<p>And if everything above or below the diagonal is 0, the determinant is just the diagonal multiplied together.</p>`,
+      q: Q('A is 3 × 3 and |A| = 4. What is |2A|?', 32, 'int', 'Three rows, each doubled: 2³ × 4 = 8 × 4 = 32.') },
+    { t: 'Three claims, which are right?', h: `
+<p>A favourite exam question: here's A, here's B, and three claims about them.</p>
+<pre>A = |  1  2 |   B = | 2  0   1 |
+    |  0  3 |       | 1  4  −2 |
+    | −1  1 |</pre>
+<pre>I   BA  = | 1   5 |
+          | 3  12 |</pre>
+<p><b>1. Order first.</b> BA is (2 × 3)(3 × 2), so 2 × 2. The claim is the right size.</p>
+<p><b>2. One entry at a time.</b> Top left: (2  0  1) · (1  0  −1) = 2 − 1 = 1 ✓. Then 5, 3 and 12 check out too. <b>One wrong entry kills a claim</b>, so stop as soon as you find one.</p>
+<p><b>3. Look for a free one.</b> A'B' is (BA)'. If you've checked BA, just flip it.</p>
+<p>Wrong claims are often the right size with the right numbers and the <b>wrong signs</b>. And all three can be true.</p>`,
+      q: Q('With the BA above, what is the top-right entry of A\'B\'?', 3, 'int', 'A\'B\' = (BA)\'. Flip BA: the top right becomes its bottom left, which is 3.') },
   ];
-  skill('span', 'sp_line', 'On the line?', () => {
-    const u = [nz(-4, 5), nz(-4, 5), nz(-4, 5)], s = pick([-3, -2, 2, 3, 4]), v = u.map(x => x * s);
-    return { text: `(${m(v[0])}, ${m(v[1])}, k) is in the span of ${vec(u)}. What is k?`, ans: v[2], kind: 'int', wrong: [-v[2], u[2] + v[0] - u[0]],
-      steps: ['The span of one vector is all its multiples', `${m(v[0])} is ${m(s)} × ${br(u[0])}, and the second entries agree`, `k = ${m(s)} × ${br(u[2])} = ${m(v[2])}`], sim: () => u[2] * v[1] / u[1] };
+  skill('mat', 'mx_order', 'Does it exist?', () => {
+    const [a, b] = [ri(1, 4), ri(1, 4)], fit = Math.random() < .5, [c, d] = fit ? [b, ri(1, 4)] : [ri(1, 4), ri(1, 4)], e = pick(['AB', 'BA', "A'B", "AB'", "A'B'"]);
+    const dims = { A: [a, b], B: [c, d], "A'": [b, a], "B'": [d, c] }, [p, q] = e.match(/[AB]'?/g), [r, i] = dims[p], [j, s] = dims[q], NO = 'It doesn\'t exist', T = (x, y) => `${x} × ${y}`;
+    const right = i === j ? T(r, s) : NO, o = [...new Set([right, NO, T(r, s), T(s, r), T(i, j), T(r, j)])].slice(0, 4); if (o.length < 3) o.push(T(r + 1, s));
+    const opts = g.U.shuffle(o), flip = [p, q].filter(x => x[1]);
+    return { text: `A is ${T(a, b)} and B is ${T(c, d)}. What is the order of ${e}?`, options: opts, ans: opts.indexOf(right), kind: 'choice', dims: [r, i, j, s],
+      steps: [...flip.map(x => `${x} is ${T(...dims[x])} (flipped)`), `${e} is (${T(r, i)})(${T(j, s)})`, i === j ? `The middle ${i}s match, and the outer numbers give ${T(r, s)}` : `The middle numbers, ${i} and ${j}, don't match, so it doesn't exist`] };
   });
-  skill('span', 'sp_in', 'In the span of two', () => {
-    const s = pick([0, 0, 1, 2, -1]), u = [1, s, nz(-4, 5)], v = [0, 1, nz(-4, 5)], a = nz(-4, 5), b = nz(-4, 5), t = u.map((x, i) => a * x + b * v[i]);
-    return { text: `(${m(t[0])}, ${m(t[1])}, k) is in the span of ${vec(u)} and ${vec(v)}. What is k?`, ans: t[2], kind: 'int', wrong: [a * u[2] - b * v[2], t[0] + t[1]],
-      steps: [`First entries: a = ${m(a)}`, `Second entries: ${terms([[s, 'a'], [1, 'b']])} = ${m(t[1])}, so b = ${m(b)}`, `Third: ${br(a)} × ${br(u[2])} + ${br(b)} × ${br(v[2])} = ${m(t[2])}`],
-      sim: () => { const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; return -(n[0] * t[0] + n[1] * t[1]) / n[2]; } }; // plane through u and v
+  skill('mat', 'mx_entry', 'One entry of a product', () => {
+    const n = ri(2, 3), A = rmat(2, n), B = rmat(n, 2), i = ri(0, 1), j = ri(0, 1), P = mul(A, B), ans = P[i][j], c = B.map(r => r[j]);
+    return { text: `What is the entry in row ${i + 1}, column ${j + 1} of AB?`, pre: grid('A', A) + '\n\n' + grid('B', B), ans, kind: 'int', wrong: [P[j][i], mul(B, A)[i][j]],
+      steps: [`Row ${i + 1} of A: ${rowv(A[i])}`, `Column ${j + 1} of B, reading down: ${rowv(c)}`, `${sums(A[i], c)} = ${m(ans)}`], sim: () => mul(tr(B), tr(A))[j][i] };
   });
-  skill('span', 'sp_shape', 'Line, plane or everything?', () => {
-    const rv = () => [ri(-2, 3), ri(-2, 3), ri(-2, 3)], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], zero = a => a.every(x => !x);
-    const want = pick([0, 1, 1, 2]), three = want === 2 || Math.random() < .6; let u, v, w, why;
-    do { u = rv(); v = rv(); w = rv(); } while (zero(cr(u, v)) || !dot(cr(u, v), w));
-    if (want === 0) { const s = pick([-2, -1, 2]), r = pick([3, -3]); v = u.map(x => s * x); w = u.map(x => r * x); why = [`The second is ${m(s)} × the first`, ...(three ? [`The third is ${m(r)} × the first`] : []), 'Nothing points a new way, so it\'s a line']; }
-    else if (want === 1) { const s = pick([1, -1]); w = u.map((x, i) => x + s * v[i]); why = ['The first two aren\'t multiples of each other, so they give a plane', ...(three ? [`The third is the first ${s > 0 ? 'plus' : 'minus'} the second, so it adds nothing`] : [])]; }
-    else why = ['The first two aren\'t multiples of each other, so they give a plane', 'The third can\'t be built from them (the determinant isn\'t 0), so it points out of that plane', 'Three real directions: everything'];
-    const vs = three ? [u, v, w] : [u, v];
-    return { text: `What is the span of ${vs.slice(0, -1).map(vec).join(', ')} and ${vec(vs[vs.length - 1])}?`, options: ['A line', 'A plane', 'All of 3D space'], ans: want, kind: 'choice', vs, steps: why };
+  skill('mat', 'mx_sum', 'Flip, scale, add', () => {
+    let A, B; do { A = rmat(2, 2); B = rmat(2, 2); } while (B[0][1] === B[1][0]);
+    const k = pick([-2, -1, 2, 3]), i = ri(0, 1), j = 1 - i, ans = A[i][j] + k * B[j][i], e = `A ${k < 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k)}B'`;
+    return { text: `What is the ${i ? 'bottom-left' : 'top-right'} entry of ${e}?`, pre: grid('A', A) + '\n\n' + grid('B', B), ans, kind: 'int', wrong: [A[i][j] + k * B[i][j], A[i][j] - k * B[j][i]],
+      steps: [`Flip B first. The ${i ? 'bottom left' : 'top right'} of B' is the ${i ? 'top right' : 'bottom left'} of B: ${m(B[j][i])}`, `${br(A[i][j])} ${k < 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k) + ' × '}${br(B[j][i])} = ${m(ans)}`],
+      sim: () => tr(tr(A).map((r, x) => r.map((v, y) => v + k * B[x][y])))[i][j] };
   });
-  skill('span', 'sp_set', 'In the set?', () => {
-    let a, b, c, x, y; do { a = nz(-4, 5); b = nz(-4, 5); c = pick([1, 1, -1, 2]); x = nz(-4, 5); y = nz(-5, 6); } while ((a * x + b * y) % c);
-    const ans = 0 - (a * x + b * y) / c;
-    return { text: `(${m(x)}, ${m(y)}, k) is in the subspace ${terms([[a, 'x'], [b, 'y'], [c, 'z']])} = 0. What is k?`, ans, kind: 'int', wrong: [-ans, 0 - x - y],
-      steps: [`Put it in: ${br(a)} × ${br(x)} + ${br(b)} × ${br(y)} + ${br(c)} × k = 0`, `${m(a * x + b * y)} + ${br(c)} × k = 0`, `k = ${m(ans)}`], sim: () => { const f = z => a * x + b * y + c * z; return -f(0) / (f(1) - f(0)); } };
+  skill('mat', 'mx_det', '2 × 2 determinant', () => {
+    const [[a, b], [c, d]] = [[nz(-5, 6), nz(-5, 6)], [nz(-5, 6), nz(-5, 6)]], ans = a * d - b * c;
+    return { text: 'What is the determinant of A?', pre: grid('A', [[a, b], [c, d]]), ans, kind: 'int', wrong: [a * d + b * c, -ans, a * c - b * d],
+      steps: [`ad = ${br(a)} × ${br(d)} = ${m(a * d)}`, `bc = ${br(b)} × ${br(c)} = ${m(b * c)}`, `${m(a * d)} − ${br(b * c)} = ${m(ans)}`], sim: () => a * (d - c / a * b) }; // take c/a lots of row 1 off row 2
   });
-  // [description, membership test, first check that fails (0 zero, 1 adding, 2 scaling, 3 none), why]
-  const SETS = () => { const k = ri(2, 6), j = ri(2, 6); return [
-    [`y = ${k}x`, (x, y) => y === k * x, 3, `It's the span of (1, ${k})`],
-    [`${k}x + ${j}y = 0`, (x, y) => k * x + j * y === 0, 3, `A line through the origin, the span of (${j}, −${k})`],
-    ['x = 0', x => x === 0, 3, 'It\'s the y-axis, the span of (0, 1)'],
-    [`y = ${k}x + ${j}`, (x, y) => y === k * x + j, 0, `At x = 0, y is ${j}, so (0, 0) isn't in it`],
-    [`x + ${k}y = ${j}`, (x, y) => x + k * y === j, 0, `(0, 0) gives 0, not ${j}`],
-    [`x = ${k}`, x => x === k, 0, `Every member has x = ${k}, so (0, 0) isn't in it`],
-    ['xy = 0', (x, y) => x * y === 0, 1, '(1, 0) + (0, 1) = (1, 1), and 1 × 1 isn\'t 0'],
-    ['y = x²', (x, y) => y === x * x, 1, '(1, 1) + (1, 1) = (2, 2), but 2² is 4'],
-    ['x² = y²', (x, y) => x * x === y * y, 1, '(1, 1) + (1, −1) = (2, 0), and 4 isn\'t 0'],
-    [`x² + y² ≤ ${k}`, (x, y) => x * x + y * y <= k, 1, `(1, 0) is in. Keep adding (1, 0) and you leave the circle`],
-    ['y ≥ 0', (x, y) => y >= 0, 2, '(0, 1) is in, but −1 × (0, 1) = (0, −1) is out'],
-    [`y ≥ ${k}x`, (x, y) => y >= k * x, 2, '(0, 1) is in, but −1 × (0, 1) = (0, −1) is out'],
-    ['x and y both whole numbers', (x, y) => Number.isInteger(x) && Number.isInteger(y), 2, '(1, 1) is in, but ½ × (1, 1) = (½, ½) is out'],
-  ]; };
-  const CHECKS = ['Zero is in it', 'Adding stays in', 'Scaling stays in', 'None, it\'s a subspace'];
-  skill('span', 'sp_fail', 'Which check fails first?', () => {
-    const want = ri(0, 3), [d, inn, ans, why] = pick(SETS().filter(s => s[2] === want));
-    return { text: `All (x, y) with ${d}. Go through the checks in order. Which fails first?`, options: CHECKS.slice(), ans, kind: 'choice', inn, steps: ['Order: zero, then adding, then scaling', why] };
+  skill('mat', 'mx_rules', 'Determinant shortcuts', () => {
+    const n = ri(2, 3), d = nz(-5, 6), k = pick([2, 3, -1, -2]), e = nz(-4, 5), S = n === 2 ? '²' : '³', t = ri(0, 4);
+    const base = x => { const M = rmat(n, n, -3, 3).map((r, i) => r.map((y, j) => j > i ? 0 : j === i ? (i ? 1 : x) : y)); return M; }; // lower triangular, determinant x
+    const A = `A is ${n} × ${n} and |A| = ${m(d)}. `;
+    const [text, ans, wrong, steps, run] = [
+      () => [`${A}What is |${k === -1 ? '−' : m(k)}A|?`, k ** n * d, [k * d, n * k * d], [`Every one of the ${n} rows is multiplied by ${m(k)}`, `${br(k)}${S} × ${br(d)} = ${m(k ** n * d)}`], () => base(d).map(r => r.map(x => k * x))],
+      () => [`${A}B is the same size and |B| = ${m(e)}. What is |AB|?`, d * e, [d + e, -d * e], ['The determinant of a product is the product of the determinants', `${br(d)} × ${br(e)} = ${m(d * e)}`], () => mul(base(d), base(e))],
+      () => [`${A}Swap two rows, then multiply one row by ${m(k)}. What is the determinant now?`, 0 - k * d, [k * d, -(k ** n) * d], ['Swapping two rows: × −1', `One row × ${m(k)}: the determinant × ${m(k)}, just once`, `−1 × ${br(k)} × ${br(d)} = ${m(0 - k * d)}`], () => { const M = base(d); [M[0], M[1]] = [M[1], M[0]]; M[0] = M[0].map(x => k * x); return M; }],
+      () => [`${A}Add ${Math.abs(k) + 1} × row 1 to row 2. What is the determinant now?`, d, [(Math.abs(k) + 1) * d, d + Math.abs(k) + 1], ['Adding a multiple of one row to another never changes the determinant', `Still ${m(d)}`], () => { const M = base(d); M[1] = M[1].map((x, j) => x + (Math.abs(k) + 1) * M[0][j]); return M; }],
+      () => [`${A}B is the same size and |B| = ${m(e)}. What is |A'B|?`, d * e, [-d * e, d + e], ['Flipping doesn\'t change it: |A\'| = |A|', `${br(d)} × ${br(e)} = ${m(d * e)}`], () => mul(tr(base(d)), base(e))],
+    ][t]();
+    return { text, ans, kind: 'int', wrong, steps, sim: () => det(run()) };
   });
-  skill('span', 'sp_which', 'Spot the subspace', () => {
-    const all = SETS(), yes = pick(all.filter(s => s[2] === 3)), no = g.U.shuffle(all.filter(s => s[2] !== 3)).slice(0, 3), o = g.U.shuffle([yes, ...no]);
-    return { text: 'Which of these sets of (x, y) is a subspace?', options: o.map(s => s[0]), ans: o.indexOf(yes), kind: 'choice',
-      steps: [`${yes[0]} passes all three. ${yes[3]}`, ...no.map(s => `${s[0]}: ${s[3]}`)] };
+  skill('mat', 'mx_zero', 'No unique solution', () => {
+    const c = nz(-4, 5), d = nz(-4, 5), s = pick([-3, -2, 2, 3]), a = s * c, b = s * d, X = Math.random() < .5, ans = X ? a : b, p = ri(1, 9), q = ri(1, 9), kx = X ? '' : terms([[a, 'x']]);
+    const top = X ? `kx${b < 0 ? ' − ' : ' + '}${terms([[Math.abs(b), 'y']])} = ${p}` : `${kx} + ky = ${p}`;
+    return { text: 'For which k is there no unique solution?', pre: `${top}\n${terms([[c, 'x'], [d, 'y']])} = ${q}`, ans, kind: 'int', wrong: [-ans, X ? b : a],
+      steps: ['No unique solution means the determinant is 0', X ? `k × ${br(d)} − ${br(b)} × ${br(c)} = 0` : `${br(a)} × ${br(d)} − k × ${br(c)} = 0`, `k = ${m(ans)}. Then the top row's x and y numbers are ${m(s)} × the bottom row's`],
+      sim: () => { const f = k => X ? k * d - b * c : a * d - k * c; return -f(0) / (f(1) - f(0)); } };
   });
-  skill('span', 'sp_fin', 'Build the payoff', () => {
-    const lo = ri(1, 4), g1 = ri(1, 3), g2 = ri(1, 3), sh = [lo + g1 + g2, lo + g1, lo], a = pick([-2, -1, 2, 3, 4]), b = nz(-4, 6), t = sh.map(x => a * x + b), A = Math.random() < .5, ans = A ? a : b;
-    return { text: `A share pays ${vec(sh)} in three futures and a bond pays (1, 1, 1). A product pays ${vec(t)} = a shares + b bonds. What is ${A ? 'a' : 'b'}?`, ans, kind: 'int', wrong: [A ? b : a, -ans],
-      steps: [`${sh[0]}a + b = ${m(t[0])} and ${sh[1]}a + b = ${m(t[1])}`, `Subtract: ${terms([[g2, 'a']])} = ${m(t[0] - t[1])}${g2 > 1 ? `, so a = ${m(a)}` : ''}`, `Then b = ${m(t[1])} − ${br(a * sh[1])} = ${m(b)}`, `Test the third: ${br(a)} × ${sh[2]} + ${br(b)} = ${m(t[2])}, right`],
-      sim: () => { const s = (t[0] - t[2]) / (sh[0] - sh[2]); return A ? s : t[2] - s * sh[2]; } };
+  skill('mat', 'mx_claims', 'Which claims are right?', () => {
+    const A = rmat(3, 2), B = rmat(2, 3), AB = mul(A, B), BA = mul(B, A), plus = (X, Y, k) => X.map((r, i) => r.map((x, j) => x + k * Y[i][j]));
+    const all = { AB, BA, "A'B'": mul(tr(A), tr(B)), "A + 2B'": plus(A, tr(B), 2), "A' + B": plus(tr(A), B, 1) };
+    const names = Object.keys(all), chosen = g.U.shuffle(names).slice(0, 3).sort((x, y) => names.indexOf(x) - names.indexOf(y)), R = ['I', 'II', 'III'];
+    const truth = pick([[1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1], [1, 0, 0], [0, 1, 0]]);
+    const cl = chosen.map((e, i) => { const T = all[e]; if (truth[i]) return { e, M: T };
+      let M; if (Math.random() < .5 && T.flat().some(x => x)) M = T.map(r => r.map(x => 0 - x)); else { const a = ri(0, T.length - 1), b = ri(0, T[0].length - 1); M = T.map((r, y) => r.map((x, z) => y === a && z === b ? x + pick([-4, -2, 2, 4]) : x)); }
+      return { e, M }; });
+    const key = truth.join(''), ans = ['110', '101', '011', '111'].indexOf(key), spot = c => { const T = all[c.e]; for (let i = 0; i < T.length; i++) for (let j = 0; j < T[0].length; j++) if (T[i][j] !== c.M[i][j]) return `row ${i + 1}, column ${j + 1} should be ${m(T[i][j])}, not ${m(c.M[i][j])}`; };
+    return { text: 'Which claims are right?', pre: [grid('A', A), grid('B', B), ...cl.map((c, i) => `${R[i]}:\n${grid(c.e, c.M)}`)].join('\n\n'), options: ['I and II only', 'I and III only', 'II and III only', 'I, II and III', 'None of these'], ans: ans < 0 ? 4 : ans, kind: 'choice', A, B, cl,
+      steps: ['The orders all fit, so check one entry at a time and stop at the first wrong one', ...cl.map((c, i) => `${R[i]}, ${c.e}: ${truth[i] ? 'every entry checks out' : 'wrong, ' + spot(c)}`), ...(ans < 0 ? [`Only ${R[truth.indexOf(1)]} is right, and that isn't one of the options, so it's none of these`] : [])] };
   });
 
   // ================================================================ pictures
@@ -711,6 +615,14 @@ test:  2a + b = 4 + 1 = 5  ✓</pre>
   const ln = (x1, y1, x2, y2, c, w = 3) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
   const curve = (fn, x0, x1, X, Y, c) => `<path d="M${Array.from({ length: 41 }, (_, i) => { const x = x0 + (x1 - x0) * i / 40; return X(x).toFixed(1) + ' ' + Y(fn(x)).toFixed(1); }).join('L')}" fill="none" stroke="${c}" stroke-width="3"/>`;
   Object.assign(g.PIC.PICS, {
+    mat: {
+      'Row times column': { try: 'Step through all four. The row comes from A, the column from B, and where they cross is the entry you\'re filling in.',
+        ctl: [{ label: 'Entry of AB', opts: ['row 1, column 1', 'row 1, column 2', 'row 2, column 1', 'row 2, column 2'], val: 0 }],
+        draw: ([k]) => { const A = [[1, 3], [2, 0]], B = [[4, 1], [2, 5]], P = mul(A, B), i = k >> 1, j = k % 2, c = 34;
+          const box = (x0, M, on, col, name) => M.map((r, y) => r.map((v, x) => `<rect x="${x0 + x * c}" y="${60 + y * c}" width="${c - 3}" height="${c - 3}" rx="6" fill="${on(y, x) ? col : 'var(--card)'}"/><text x="${x0 + x * c + 15.5}" y="${60 + y * c + 21}" text-anchor="middle" style="font-size:16px" fill="${on(y, x) ? '#0a101c' : 'var(--txt)'}">${v}</text>`).join('')).join('') + txt(x0 + c - 1.5, 48, name, 'middle');
+          return [svg(box(18, A, y => y === i, 'var(--acc)', 'A') + box(120, B, (y, x) => x === j, 'var(--hot)', 'B') + txt(212, 98, '=', 'middle', 'var(--txt)') + box(240, P, (y, x) => y === i && x === j, 'var(--txt)', 'AB'), 'Matrices A, B and AB with one row, one column and one entry lit up'),
+            String(P[i][j]), `Row ${i + 1} of A with column ${j + 1} of B: ${A[i][0]} × ${B[0][j]} + ${A[i][1]} × ${B[1][j]} = ${P[i][j]}.`]; } },
+    },
     partial: {
       'Move one, freeze the other': { try: 'Leave x at 3 and change y. The curve gets steeper even though x hasn\'t moved, which is why y is still in the answer 2xy.',
         ctl: [{ label: 'y, frozen at', min: 1, max: 5, val: 4, unit: '' }, { label: 'x', min: 0, max: 4, val: 3, unit: '' }],
@@ -725,13 +637,6 @@ test:  2a + b = 4 + 1 = 5  ✓</pre>
           return [svg(half(20, t => t * t, 'var(--acc)', 'along the x-axis') + half(190, t => k * t * t, 'var(--hot)', 'along y = −x'), 'Two slices through the same flat spot'),
             `D = ${m(D)}`, D > 0 ? 'Up in both slices: a minimum.' : D < 0 ? 'Up one way, down the other: a saddle.' : 'The diagonal is completely flat, so the test can\'t tell.']; } },
     },
-    vec: {
-      'Perpendicular means zero': { try: 'Drag to 90°. The dot product hits exactly 0. Keep going and it turns negative.',
-        ctl: [{ label: 'Angle between them', min: 0, max: 180, val: 40, unit: '°' }],
-        draw: ([d]) => { const r = d * Math.PI / 180, c = d === 90 ? 0 : Math.cos(r), ox = W / 2, oy = 150, s = 48, ex = ox + 2 * s * c, ey = oy - 2 * s * Math.sin(r);
-          return [svg(ln(ox, oy, ox + 3 * s, oy, 'var(--acc)', 4) + ln(ox, oy, ex, ey, 'var(--hot)', 4) + `<circle cx="${ox}" cy="${oy}" r="4" fill="var(--txt)"/>` + txt(ox + 3 * s, oy + 18, 'length 3', 'end') + txt(ex, ey - 8, 'length 2', 'middle'), 'Two arrows from the same point'),
-            m(g.U.dec(6 * c, 1)), `is the dot product: 3 × 2 × cos ${d}°. ${Math.abs(c) < 1e-9 ? 'Zero, so they\'re perpendicular.' : c > 0 ? 'Positive: roughly the same way.' : 'Negative: roughly opposite ways.'}`]; } },
-    },
     rules: {
       'Slope at one point': { try: 'Shrink the gap. The slope between the two points goes 4, 3, 2.5, 2.1 and settles on 2. That\'s f\'(1).',
         ctl: [{ label: 'Gap between the points', opts: ['2', '1', '0.5', '0.1', 'touching'], val: 0 }],
@@ -739,14 +644,8 @@ test:  2a + b = 4 + 1 = 5  ✓</pre>
           return [svg(ln(20, H - 24, W - 20, H - 24, 'var(--line)', 1) + curve(f, 0, 3.2, X, Y, 'var(--acc)') + ln(X(x0), Y(1 + s * (x0 - 1)), X(x1), Y(1 + s * (x1 - 1)), 'var(--hot)') + (gap ? dot1(b, 'var(--acc)') : '') + dot1(1, 'var(--hot)') + txt(X(1), H - 6, 'x = 1', 'middle'), 'The curve x squared with a line through two of its points'),
             `slope ${g.U.dec(s, 1)}`, gap ? `From (1, 1) to (${b}, ${g.U.dec(b * b, 2)}): up ${g.U.dec(b * b - 1, 2)}, along ${gap}.` : 'The points have met, and the line is the tangent. The rule agrees: 2x = 2 × 1 = 2.']; } },
     },
-    span: {
-      'Two arrows sweep a plane': { try: 'With v = (1, 2), move b: the line sweeps across the whole page. Now pick v = (4, 2) and move b again. It never leaves.',
-        ctl: [{ label: 'v', opts: ['(1, 2)', '(−1, 1)', '(4, 2)', '(−2, −1)'], val: 0 }, { label: 'b, lots of v', min: -3, max: 3, val: 1, unit: '' }],
-        draw: ([i, b]) => { const v = [[1, 2], [-1, 1], [4, 2], [-2, -1]][i], dep = i > 1, s = 15, ox = W / 2, oy = H / 2, X = x => ox + s * x, Y = y => oy - s * y, c = b * (v[1] - v[0] / 2); // line y = x/2 + c
-          const xs = [-11.3, 11.3, 2 * (6.3 - c), 2 * (-6.3 - c)].filter(x => Math.abs(x) <= 11.31 && Math.abs(x / 2 + c) <= 6.31).sort((p, q) => p - q), x0 = xs[0], x1 = xs[xs.length - 1];
-          return [svg(ln(0, oy, W, oy, 'var(--line)', 1) + ln(ox, 0, ox, H, 'var(--line)', 1) + ln(X(x0), Y(x0 / 2 + c), X(x1), Y(x1 / 2 + c), 'var(--mut)', 2) + ln(ox, oy, X(v[0]), Y(v[1]), 'var(--hot)', 4) + ln(ox, oy, X(2), Y(1), 'var(--acc)', 4) + `<circle cx="${ox}" cy="${oy}" r="4" fill="var(--txt)"/>` + txt(X(2) + 5, Y(1) + 14, 'u', 'start', 'var(--acc)') + txt(X(v[0]) + (v[0] < 0 ? -6 : 6), Y(v[1]) - 5, 'v', v[0] < 0 ? 'end' : 'start', 'var(--hot)'), 'Two arrows from the origin and the line of points they reach'),
-            dep ? 'A line' : 'The whole plane', dep ? 'v is a multiple of u, so adding it only slides you along the same line.' : `With b = ${m(b)} you reach every point on this line. Let b be any number and the lines cover the page.`]; } },
-    },
   });
   g.UNI = UNI;
+  // Helpers shared with the other module files.
+  g.UNIKIT = { skill, Q, MC, nz, m, br, vec, dot, terms, W, H, svg, txt, ln, curve };
 })(typeof window !== 'undefined' ? window : globalThis);
