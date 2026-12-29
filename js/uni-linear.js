@@ -1,7 +1,7 @@
 'use strict';
-// Uni maths, Linear module: vectors, span and subspaces, basis and dimension. Loads after uni.js and adds to its list.
+// Uni maths, Linear module: vectors, span and subspaces, basis and dimension, rank and null space. Loads after uni.js and adds to its list.
 (function (g) {
-  const { F, ri, pick } = g.U, L = g.LESSONS, { skill, Q, MC, nz, m, br, vec, dot, terms, W, H, svg, txt, ln } = g.UNIKIT;
+  const { F, ri, pick } = g.U, L = g.LESSONS, { skill, Q, MC, nz, m, br, vec, dot, terms, mul, grid, W, H, svg, txt, ln } = g.UNIKIT;
 
   g.UNI.push(
     { id: 'vec', mod: 'Linear', name: 'Vectors', tag: 'Lists of numbers with a direction',
@@ -36,6 +36,18 @@
 <li><b>Dimension of a span:</b> count the vectors that are left once the wasted ones go.</li>
 <li><b>Dimension from equations:</b> letters − equations that really say something new.</li>
 <li><b>Finding a basis:</b> write a member using only the free letters, then pull each letter out.</li>
+</ul>` },
+    { id: 'rank', mod: 'Linear', name: 'Rank and Null Space', tag: 'What a matrix keeps, and what it loses',
+      lesson: `
+<ul>
+<li><b>Ax</b> mixes the columns of A, using the entries of x as the amounts.</li>
+<li><b>Rank:</b> how many independent columns. Never more than the rows or the columns.</li>
+<li><b>Finding it:</b> take multiples of rows off other rows until you have a staircase, then count the pivots.</li>
+<li><b>Pivot:</b> the first number that isn't 0 in a row of the staircase.</li>
+<li><b>Null space:</b> every x with Ax = 0. Its dimension is called the nullity.</li>
+<li><b>Finding it:</b> staircase, name the free letters, solve from the bottom up, pull the letters out.</li>
+<li><b>Rank + nullity = number of columns.</b> Check every answer with it.</li>
+<li><b>Column space:</b> every Ax you can get. Basis = the pivot columns of the <b>original</b> A.</li>
 </ul>` },
   );
 
@@ -463,6 +475,154 @@ two left → dimension 2</pre>
       sim: () => { const x = X ? 1 : 0, y = X ? 0 : 1, f = z => p * x + q * y + r * z; return -f(0) / (f(1) - f(0)); } };
   });
 
+  // ================================================================ Linear: rank and null space
+  L.rank = [
+    { t: 'A matrix mixes its columns', h: `
+<p>You know row times column. Here's the same sum seen another way.</p>
+<pre>| 1  2 | | 5 |
+| 3  4 | | 1 |
+
+= 5 × (1, 3) + 1 × (2, 4)
+= (5, 15) + (2, 4)
+= (7, 19)</pre>
+<p>So Ax takes the <b>columns</b> of A and mixes them. The entries of x say how much of each.</p>
+<p>That turns every question about a matrix into a question about its columns: what can they reach, and is one of them wasted?</p>`,
+      q: Q('Same matrix, but x = (3, 1). What is the second entry of Ax?', 13, 'int', '3 × (1, 3) + 1 × (2, 4) = (5, 13). The second entry is 13.') },
+    { t: 'Rank', h: `
+<p>The <b>rank</b> of a matrix is how many of its columns are independent. In other words, how many real directions it has.</p>
+<pre>| 1  2 |   column 2 = 2 × column 1
+| 3  6 |   rank 1
+
+| 1  2 |   neither is a multiple
+| 3  5 |   rank 2</pre>
+<p>If you count independent <b>rows</b> instead, you always get the same number. So the rank can't be bigger than the number of rows <b>or</b> the number of columns.</p>
+<p>A 2 × 5 matrix has rank 2 at most, even with five columns.</p>`,
+      q: Q('What is the rank of A?', 1, 'int', 'Column 2 is 3 × column 1, and column 3 is 4 × column 1. One real direction: rank 1.', { pre: grid('A', [[1, 3, 4], [2, 6, 8]]) }) },
+    { t: 'Tidy it into a staircase', h: `
+<p>With bigger matrices you can't just see it. So tidy up. You may take a multiple of one row off another, swap two rows, or multiply a row by a number that isn't 0. None of these changes the rank.</p>
+<pre>| 1  2  1 |
+| 2  5  4 |
+| 1  3  3 |</pre>
+<p><b>Clear column 1</b> below the top. Row 2 − 2 × row 1, and row 3 − row 1:</p>
+<pre>| 1  2  1 |
+| 0  1  2 |
+| 0  1  2 |</pre>
+<p><b>Then column 2.</b> Row 3 − row 2:</p>
+<pre>| 1  2  1 |
+| 0  1  2 |
+| 0  0  0 |</pre>
+<p>It's a staircase now: each row starts further right than the one above. The third row vanished because it was already made of the other two.</p>`,
+      q: Q('Row 2 becomes row 2 − 2 × row 1. What is its last entry?', 5, 'int', '9 − 2 × 2 = 5. The new row is (0  1  5).', { pre: grid('A', [[1, 3, 2], [2, 7, 9]]) }) },
+    { t: 'Count the pivots', h: `
+<p>In a staircase, the first number in each row that isn't 0 is a <b>pivot</b>.</p>
+<pre>| 1  2  0  3 |   pivot in column 1
+| 0  0  1  4 |   pivot in column 3
+| 0  0  0  0 |   none</pre>
+<p><b>Rank = number of pivots.</b> Here it's 2.</p>
+<p>Steps can skip a column, and that's fine. Column 2 has no pivot because it's just 2 × column 1.</p>
+<p><b>The trap</b> is counting rows before you've finished tidying. The matrix on the last page had three full-looking rows and rank 2.</p>`,
+      q: Q('What is the rank?', 2, 'int', 'Pivots: the 2 in row 1 and the 3 in row 2. The last row has none. Rank 2.', { pre: grid('A', [[2, 1, 5], [0, 0, 3], [0, 0, 0]]) }) },
+    { t: 'What gets sent to zero', h: `
+<p>Which x give Ax = 0? In mixing words: which amounts of the columns <b>cancel out</b>?</p>
+<pre>| 1  2 |   x = (2, −1):
+| 3  6 |   2(1, 3) − 1(2, 6)
+           = (0, 0)  ✓</pre>
+<p>All the x that do this make up the <b>null space</b>. (0, 0) is always in there. The question is whether anything else is.</p>
+<p>If the columns are independent, nothing else is. If one is wasted, there's a whole line of them, or more. It's always a subspace.</p>
+<p>In finance, let the columns be payoffs and x your holdings. The null space is every portfolio that pays <b>nothing, whatever happens</b>. So it should cost nothing too.</p>`,
+      q: Q('(k, 1) is in the null space of A. What is k?', -4, 'int', 'k × (1, 2) + 1 × (4, 8) = (0, 0). First entries: k + 4 = 0, so k = −4.', { pre: grid('A', [[1, 4], [2, 8]]) }) },
+    { t: 'Finding the null space', h: `
+<p>Tidying doesn't change which x give 0, so work from the staircase. This is the one from page 3:</p>
+<pre>| 1  2  1 |   x + 2y + z = 0
+| 0  1  2 |       y + 2z = 0
+| 0  0  0 |</pre>
+<p><b>Free letters:</b> columns 1 and 2 have pivots. Column 3 doesn't, so z is free.</p>
+<p><b>Solve from the bottom up:</b></p>
+<pre>y = −2z
+x = −2y − z = 4z − z = 3z</pre>
+<p><b>Pull the letter out:</b> (3z, −2z, z) = z(3, −2, 1).</p>
+<p>So the null space is the line through (3, −2, 1). Check it in the <b>original</b> second row: 2 × 3 + 5 × (−2) + 4 × 1 = 0 ✓</p>`,
+      q: Q('x + 2y + z = 0 and y + 3z = 0. The null space is every multiple of (k, −3, 1). What is k?', 5, 'int', 'z = 1 gives y = −3. Then x = −2 × (−3) − 1 = 5.') },
+    { t: 'They always add up', h: `
+<p>Every column either has a pivot or gives you a free letter. There's no third option. So:</p>
+<pre>pivots + free letters = columns
+rank   + nullity      = columns</pre>
+<p><b>Nullity</b> is just the dimension of the null space.</p>
+<pre>3 × 3, rank 2   → nullity 1
+4 × 6, rank 3   → nullity 3
+3 × 5, rank ≤ 3 → nullity ≥ 2</pre>
+<p>That last line is worth knowing. If a matrix is wider than it is tall, something other than 0 <b>always</b> gets sent to 0.</p>
+<p><b>The trap:</b> use the number of <b>columns</b>, not rows. x has one entry for each column.</p>`,
+      q: Q('A is 4 × 7 and its rank is 4. What is the dimension of its null space?', 3, 'int', '7 columns − rank 4 = 3.') },
+    { t: 'Which columns to keep', h: `
+<p>The <b>column space</b> is everything Ax can be: the span of the columns. Its dimension is the rank. To get a basis, throw out the wasted columns.</p>
+<pre>A = | 1  2  1 |     | 1  2  1 |
+    | 2  5  4 |  →  | 0  1  2 |
+    | 1  3  3 |     | 0  0  0 |</pre>
+<p>Pivots are in columns 1 and 2, so keep columns 1 and 2 <b>of the original A</b>:</p>
+<pre>(1, 2, 1) and (2, 5, 3)</pre>
+<p><b>The trap</b> is copying them from the staircase. (1, 0, 0) and (2, 1, 0) both end in 0, so they could never build (1, 2, 1). The staircase tells you <b>which</b> columns, and A tells you <b>what they are</b>.</p>
+<p>This also answers "does Ax = b have a solution?" Yes, exactly when b is in the column space.</p>`,
+      q: MC('A has columns (1, 1, 2), (3, 3, 6), (2, 4, 5). Its staircase has pivots in columns 1 and 3. Which is a basis for the column space?', ['(1, 1, 2), (3, 3, 6)', '(1, 1, 2), (2, 4, 5)', '(1, 0, 0), (2, 2, 0)', '(1, 1, 2) on its own'], 1, 'Columns 1 and 3 of the original. (3, 3, 6) is 3 × the first, so it was the wasted one.') },
+  ];
+  // A staircase with 1s as pivots, and the matrix A it came from. l = [row 2 has l0 × row 1, row 3 has l1 × row 1 + l2 × row 2].
+  const stairs = (cols, piv) => [0, 1, 2].map(i => Array.from({ length: cols }, (_, j) => i >= piv.length || j < piv[i] ? 0 : j === piv[i] ? 1 : ri(-3, 4)));
+  const unstair = (S, l) => [S[0], mix(l[0], S[0], 1, S[1]), mix(1, mix(l[1], S[0], l[2], S[1]), 1, S[2])];
+  const less = (row, k, from) => `Row ${row} ${k > 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k) + ' × '}${from}`, rows = r => `(${r.map(m).join('  ')})`, cols = (M, js) => js.map(j => M.map(r => r[j]));
+  const lows = () => [nz(-3, 3), nz(-3, 3), nz(-2, 2)];
+  // Rank by elimination on decimals: a second way for the tests, separate from how the questions are built.
+  const rankOf = M => { M = M.map(r => r.slice()); let k = 0; for (let c = 0; c < M[0].length && k < M.length; c++) { const p = M.findIndex((r, i) => i >= k && Math.abs(r[c]) > 1e-9); if (p < 0) continue; [M[k], M[p]] = [M[p], M[k]]; for (let i = k + 1; i < M.length; i++) { const t = M[i][c] / M[k][c]; M[i] = M[i].map((v, j) => v - t * M[k][j]); } k++; } return k; };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+  skill('rank', 'rk_mix', 'Mix the columns', () => {
+    const n = ri(2, 3), A = [0, 0].map(() => Array.from({ length: n }, () => ri(-4, 5))), x = Array.from({ length: n }, () => nz(-3, 4)), i = ri(0, 1), out = A.map(r => dot(r, x)), cs = cols(A, x.map((_, j) => j));
+    return { text: `x = ${vec(x)}. What is the ${i ? 'second' : 'first'} entry of Ax?`, pre: grid('A', A), ans: out[i], kind: 'int', wrong: [out[1 - i], cs[0][i] + x[0]],
+      steps: ['Mix the columns, with x as the amounts', x.map((k, j) => `${br(k)} × ${vec(cs[j])}`).join(' + '), `= ${x.map((k, j) => vec(cs[j].map(v => k * v))).join(' + ')} = ${vec(out)}`], sim: () => mul(A, x.map(v => [v]))[i][0] };
+  });
+  skill('rank', 'rk_step', 'One tidying step', () => {
+    const a = pick([1, 1, 1, 2]), k = nz(-3, 4), top = [a, nz(-4, 5), nz(-4, 5)], low = [a * k, nz(-4, 9), nz(-4, 9)], j = ri(1, 2), ans = low[j] - k * top[j], now = low.map((v, i) => v - k * top[i]);
+    return { text: `You use row 1 to clear the first entry of row 2. What does the ${j === 1 ? 'middle' : 'last'} entry of row 2 become?`, pre: grid('A', [top, low]), ans, kind: 'int', wrong: [low[j] + k * top[j], low[j] - top[j]],
+      steps: [`${m(low[0])} is ${m(k)} × ${a}, so do ${less(2, k, 'row 1').replace('Row', 'row')}`, `${m(low[j])} − ${br(k)} × ${br(top[j])} = ${m(ans)}`, `The new row 2 is ${rows(now)}`], sim: () => low[j] - low[0] / top[0] * top[j] };
+  });
+  skill('rank', 'rk_rank', 'Find the rank', () => {
+    const want = pick([1, 2, 2, 2, 3]), c = ri(3, 4), piv = want === 1 ? [0] : want === 2 ? pick([[0, 1], [0, 1], [0, 2]]) : [0, 1, 2]; let l; do l = lows(); while (want === 1 && l[0] === l[1]);
+    const S = stairs(c, piv), A = unstair(S, l), mid = mix(l[2], S[1], 1, S[2]);
+    return { text: 'What is the rank of A?', pre: grid('A', A), ans: want, kind: 'int', wrong: [3, 2, 1, 4].filter(x => x !== want), A,
+      steps: [`${less(2, l[0], 'row 1')} = ${rows(S[1])}`, `${less(3, l[1], 'row 1')} = ${rows(mid)}`, ...(want > 1 ? [`${less(3, l[2], 'the new row 2')} = ${rows(S[2])}`] : []), `${want} row${want > 1 ? 's' : ''} left with a pivot: rank ${want}`], sim: () => rankOf(A) };
+  });
+  skill('rank', 'rk_null', 'Find the null space', () => {
+    const skip = Math.random() < .3, S = stairs(3, skip ? [0, 2] : [0, 1]); let l = lows(); if (skip) while (!S[0][1]) S[0][1] = nz(-4, 4);
+    const three = Math.random() < .5, A = unstair(S, l).slice(0, three ? 3 : 2), [p, q] = [S[0][1], S[0][2]], r = S[1][2], ans = skip ? 0 - p : p * r - q, v = skip ? '(k, 1, 0)' : `(k, ${m(0 - r)}, 1)`;
+    return { text: `The null space of A is every multiple of ${v}. What is k?`, pre: grid('A', A), ans, kind: 'int', wrong: [-ans, skip ? q : 0 - p * r - q, ans + 1],
+      steps: [`${less(2, l[0], 'row 1')} = ${rows(S[1])}`, ...(three ? ['Row 3 clears to all zeros'] : []), skip ? 'Row 2 says z = 0. Column 2 has no pivot, so y is free' : `Row 2 says ${terms([[1, 'y'], [r, 'z']])} = 0. z is free, so take z = 1: y = ${m(0 - r)}`,
+        `Row 1 says ${terms([[1, 'x'], [p, 'y'], [q, 'z']])} = 0`, skip ? `With y = 1 and z = 0, x = ${m(ans)}` : `So x = ${m(ans)}`],
+      sim: () => { const n = cross(A[0], A[1]); return n[0] / n[skip ? 1 : 2]; } }; // perpendicular to both rows
+  });
+  skill('rank', 'rk_in', 'Is it sent to zero?', () => {
+    let A, o, good; const zero = v => A.every(r => !dot(r, v));
+    do { A = unstair(stairs(3, [0, 1]), lows()).slice(0, 2); const t = pick([1, 1, -1, 2]), n = cross(A[0], A[1]), d = n[2]; good = n.map(x => t * x / d);
+      o = [good, good.map((x, i) => i === 1 ? 0 - x : x), good.map((x, i) => i ? x : 0 - x), good.map((x, i) => i === 2 ? x + pick([-1, 1]) : x)]; } while (!distinct(o) || o.slice(1).some(zero) || good.some(x => Math.abs(x) > 15));
+    const s = g.U.shuffle(o);
+    return { text: 'Which of these is in the null space of A?', pre: grid('A', A), options: s.map(vec), ans: s.indexOf(good), kind: 'choice', A, vs: s,
+      steps: ['Quickest way: try each one. Every row of A dotted with it must be 0', ...s.map(v => `${vec(v)}: ${A.map(r => m(dot(r, v))).join(' and ')}${v === good ? ', so it\'s in' : ''}`)] };
+  });
+  skill('rank', 'rk_nul', 'Make them add up', () => {
+    const r = ri(2, 5), c = ri(2, 7), k = ri(1, Math.min(r, c)), t = c > r ? ri(0, 2) : ri(0, 1), nul = c - k;
+    const real = K => { let M; do { const B = Array.from({ length: r }, () => rnd(K)), C = Array.from({ length: K }, () => rnd(c)); M = mul(B, C); } while (rankOf(M) !== K); return M; }; // a random matrix with that rank
+    let v; const once = f => () => v === undefined ? v = f() : v;
+    if (t === 2) return { text: `A is ${r} × ${c}. What is the smallest dimension its null space can have?`, ans: c - r, kind: 'int', wrong: [0, r, c], steps: [`The rank is at most ${r}, because there are only ${r} rows`, `${c} columns − ${r} = ${c - r}`], sim: once(() => c - rankOf(real(r))) };
+    if (t) return { text: `A is ${r} × ${c} and its null space has dimension ${nul}. What is its rank?`, ans: k, kind: 'int', wrong: [Math.abs(r - nul), nul, Math.min(r, c)], steps: ['Rank + nullity = number of columns', `Rank = ${c} − ${nul} = ${k}`], sim: once(() => rankOf(real(k))) };
+    return { text: `A is ${r} × ${c} and its rank is ${k}. What is the dimension of its null space?`, ans: nul, kind: 'int', wrong: [r - k, k, c], steps: ['Rank + nullity = number of columns, and x has one entry for each column', `${c} − ${k} = ${nul}`], sim: once(() => c - rankOf(real(k))) };
+  });
+  skill('rank', 'rk_col', 'Which columns to keep', () => {
+    const skip = Math.random() < .5, piv = skip ? [0, 2] : [0, 1]; let S;
+    do S = stairs(3, piv); while (!distinct(cols(S, [0, 1, 2])) || !S[0][1] || (!skip && cols(S, [2])[0].every(x => !x))); // no zero or repeated columns
+    const A = unstair(S, lows()), good = cols(A, piv), str = v => v.length === 1 ? vec(v[0]) + ' on its own' : v.map(vec).join(', ');
+    const o = g.U.shuffle([good, cols(S, piv), [good[0]], skip ? cols(A, [0, 1]) : cols(A, [0, 1, 2])]);
+    return { text: 'R is A after tidying up. Which is a basis for the column space of A?', pre: grid('A', A) + '\n\n' + grid('R', S), options: o.map(str), ans: o.indexOf(good), kind: 'choice', A, sets: o,
+      steps: [`R has pivots in columns ${piv[0] + 1} and ${piv[1] + 1}`, `So keep those columns of the original A: ${str(good)}`, 'Not the columns of R. They all end in 0, so they span the wrong plane', skip ? `Column 2 is ${m(S[0][1])} × column 1, so it's wasted` : 'Column 3 can be built from the first two, so all three is one too many'] };
+  });
+
   // ================================================================ pictures
   Object.assign(g.PIC.PICS, {
     vec: {
@@ -489,6 +649,13 @@ two left → dimension 2</pre>
           vs.map((v, j) => [v, j]).reverse().forEach(([v, j]) => { o += ln(ox, oy, X(v[0]), Y(v[1]), col[j], j ? 4 : 5); });
           return [svg(o + `<circle cx="${ox}" cy="${oy}" r="4" fill="var(--txt)"/>`, 'The vectors as arrows, with everything they reach drawn in grey'),
             ['Too few', 'Still too few', 'A basis', 'A basis', 'One too many'][i], ['You can only reach the grey line.', '(4, 2) is 2 × (2, 1), so you\'re on the same line.', 'The two directions make a grid that covers the page, and you need both.', 'The usual grid. It\'s a basis, but not the only one.', '(1, 2) is the other two added together. It\'s already on the grid.'][i]]; } },
+    },
+    rank: {
+      'What gets sent to zero': { try: 'With independent columns, only (0, 0) gets you home. Now pick the dependent pair: (1, 1) and (2, 2) come straight back to the start.',
+        ctl: [{ label: 'Columns of A', opts: ['(2, 1) and (−1, 2)', '(2, 1) and (−2, −1)'], val: 0 }, { label: 'Amount of column 1', min: -2, max: 2, val: 2, unit: '' }, { label: 'Amount of column 2', min: -2, max: 2, val: 1, unit: '' }],
+        draw: ([i, a, b]) => { const c2 = [[-1, 2], [-2, -1]][i], s = 14, ox = W / 2, oy = H / 2, p = [2 * a, a], q = [p[0] + b * c2[0], p[1] + b * c2[1]], X = x => ox + s * x, Y = y => oy - s * y, z = !q[0] && !q[1], gap = i ? 5 : 0; // nudge the second arrow so you can see both on one line
+          return [svg(ln(0, oy, W, oy, 'var(--line)', 1) + ln(ox, 0, ox, H, 'var(--line)', 1) + (a ? ln(ox, oy, X(p[0]), Y(p[1]), 'var(--acc)', 4) : '') + (b ? ln(X(p[0]), Y(p[1]) + gap, X(q[0]), Y(q[1]) + gap, 'var(--hot)', 4) : '') + `<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="6" fill="var(--txt)"/>` + txt(X(q[0]) + 9, Y(q[1]) + (i ? 24 : -7), 'Ax', 'start', 'var(--txt)'), 'The first column scaled, then the second column scaled, ending at Ax'),
+            `Ax = ${vec(q)}`, z ? (a || b ? `Back at zero, so (${m(a)}, ${m(b)}) is in the null space.` : '(0, 0) always gives zero. Can anything else?') : 'Not zero, so this x isn\'t in the null space.']; } },
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

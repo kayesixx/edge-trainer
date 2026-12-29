@@ -5,6 +5,7 @@
 <script src="../js/lessons.js"></script>
 <script src="../js/pics.js"></script>
 <script src="../js/uni.js"></script>
+<script src="../js/uni-a.js"></script>
 <script src="../js/uni-linear.js"></script>
 <script src="../js/market.js"></script>
 <script src="../js/plan.js"></script>
@@ -343,6 +344,11 @@ UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id:
     q = make('mx_order'); const [r, a, b, s] = q.dims; if (q.options[q.ans] !== (a === b ? `${r} × ${s}` : 'It doesn\'t exist')) fail('mx_order', 'wrong order', q);
     q = make('mx_claims'); const { A, B } = q, ok = q.cl.map(c => eqM(c.M, { AB: () => X(A, B), BA: () => X(B, A), "A'B'": () => X(T(A), T(B)), "A + 2B'": () => add(A, T(B), 2), "A' + B": () => add(T(A), B, 1) }[c.e]()) ? 1 : 0).join('');
     const want = { 110: 0, 101: 1, '011': 2, 111: 3 }[ok] ?? 4; seen[want] = 1; if (want !== q.ans) fail('mx_claims', 'claims are ' + ok, q);
+  }
+  for (let i = 0; i < 500; i++) {
+    let q = make('rk_in'); const z = q.vs.map(v => v.some(x => x) && q.A.every(r => r.reduce((t, x, j) => t + x * v[j], 0) === 0)); if (z.filter(Boolean).length !== 1 || !z[q.ans]) fail('rk_in', 'not exactly one null vector', q);
+    q = make('rk_col'); const full = T(q.A), R = rk(full), okc = q.sets.map(s => s.length === R && rk(s) === R && rk(s.concat(full)) === R); if (okc.filter(Boolean).length !== 1 || !okc[q.ans]) fail('rk_col', 'not exactly one basis', q);
+    q = make('lg_par'); if (q.ratio && (Math.abs(q.ratio(2, 1.3, .7) - q.ratio(5, 1.3, .7)) > 1e-9 ? 1 : 0) !== q.ans) fail('lg_par', 'link', q);
   }
   if (Object.keys(seen).length !== 5) fails.push('mx_claims never gives some options');
   out.push('uni choices   ok');
