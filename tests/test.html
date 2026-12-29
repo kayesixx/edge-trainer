@@ -363,6 +363,12 @@ UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id:
     const want = { 'Flips it across the x-axis': '3,-1', 'Flips it across the y-axis': '-3,1', 'Quarter turn left': '-1,3', 'Quarter turn right': '1,-3', 'Half turn': '-3,-1', 'Swaps x and y': '1,3', 'Flattens it onto the x-axis': '3,0', 'Flattens it onto the y-axis': '0,1', 'Doubles every length': '6,2', 'Stretches it sideways only': '6,1', 'Stretches it upwards only': '3,2' }[name];
     if (at(3, 1) !== want) fail('lm_see', name + ' sends (3, 1) to ' + at(3, 1), q);
   }
+  // Direction and bend by stepping along the curve; revenue and deals by doing them.
+  for (let i = 0; i < 500; i++) {
+    let q = make('op_sign'); const [a, b, c] = [-.01, 0, .01].map(d => q.f(q.at + d)); if ((c < a ? 2 : 0) + (a + c < 2 * b ? 1 : 0) !== q.ans) fail('op_sign', 'curve disagrees', q);
+    q = make('el_rev'); if (q.e) { const p = q.up ? 1.0001 : .9999, d = p * p ** q.e - 1; if ((Math.abs(d) < 1e-9 ? 2 : d > 0 ? 0 : 1) !== q.ans) fail('el_rev', 'revenue moves by ' + d, q); }
+    q = make('pv_npv'); if (q.npv) { const [K, x, n, r] = q.npv; let owed = K; for (let y = 0; y < n; y++) owed = owed * (1 + r / 100) - x; if ((owed < 0 ? 0 : 1) !== q.ans) fail('pv_npv', 'left owing ' + owed, q); }
+  }
   if (Object.keys(seen).length !== 5) fails.push('mx_claims never gives some options');
   out.push('uni choices   ok');
 }
