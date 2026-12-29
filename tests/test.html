@@ -6,6 +6,7 @@
 <script src="../js/pics.js"></script>
 <script src="../js/uni.js"></script>
 <script src="../js/uni-a.js"></script>
+<script src="../js/uni-a2.js"></script>
 <script src="../js/uni-linear.js"></script>
 <script src="../js/market.js"></script>
 <script src="../js/plan.js"></script>
@@ -368,6 +369,14 @@ UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id:
     let q = make('op_sign'); const [a, b, c] = [-.01, 0, .01].map(d => q.f(q.at + d)); if ((c < a ? 2 : 0) + (a + c < 2 * b ? 1 : 0) !== q.ans) fail('op_sign', 'curve disagrees', q);
     q = make('el_rev'); if (q.e) { const p = q.up ? 1.0001 : .9999, d = p * p ** q.e - 1; if ((Math.abs(d) < 1e-9 ? 2 : d > 0 ? 0 : 1) !== q.ans) fail('el_rev', 'revenue moves by ' + d, q); }
     q = make('pv_npv'); if (q.npv) { const [K, x, n, r] = q.npv; let owed = K; for (let y = 0; y < n; y++) owed = owed * (1 + r / 100) - x; if ((owed < 0 ? 0 : 1) !== q.ans) fail('pv_npv', 'left owing ' + owed, q); }
+  }
+  // Inverses undo the function, contours stay at their height, slopes match a walk along the curve: exactly one option each time.
+  const one = (id, q, works) => { const r = q.fs.map(works); if (r.filter(Boolean).length !== 1 || !r[q.ans]) fail(id, 'not exactly one right option', q); }, same = (a, b) => Math.abs(a - b) < 1e-4 * Math.max(1, Math.abs(b));
+  for (let i = 0; i < 500; i++) {
+    let q = make('lg_inv'); one('lg_inv', q, o => q.ys.every(([x, y]) => same(o(y), x)));
+    q = make('co_level'); one('co_level', q, o => [.7, 1.1, 1.6].every(x => same(q.f(x, o(x)), q.c)));
+    q = make('im_form'); one('im_form', q, o => [[.7, 1.2], [1.6, .8], [1.3, 1.9]].every(([x, y]) => same(o(x, y), q.slope(x, y))));
+    q = make('co_scale'); if (q.cd) { const [A, a, b] = q.cd, r = A * 6 ** a * 10 ** b / (A * 3 ** a * 5 ** b) - 2; if ((Math.abs(r) < 1e-9 ? 1 : r > 0 ? 0 : 2) !== q.ans) fail('co_scale', 'doubling gives ' + (r + 2), q); }
   }
   if (Object.keys(seen).length !== 5) fails.push('mx_claims never gives some options');
   out.push('uni choices   ok');
