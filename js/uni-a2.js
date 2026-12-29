@@ -1,7 +1,9 @@
 'use strict';
-// Uni maths, Maths A part three: powers, logs and inverses, then contour lines with implicit differentiation. Loads after uni-a.js.
+// Uni maths, Maths A part three: powers, logs and inverses, contour lines with implicit differentiation, and the algebra warm-up. Loads after uni-a.js.
 (function (g) {
-  const { F, ri, pick, dec, shuffle, gcd } = g.U, L = g.LESSONS, { skill, Q, MC, nz, m, br, terms, W, H, svg, txt, ln, curve } = g.UNIKIT;
+  const { F, ri, pick, dec, shuffle, gcd, lcm } = g.U, L = g.LESSONS, K = g.UNIKIT, { Q, MC, nz, m, br, terms, W, H, svg, txt, ln, curve } = K;
+  // These sims are exact recomputations, not random draws, so each one is worked out once and remembered. Wrong options too close to the answer are dropped.
+  const skill = (unit, id, name, gen) => K.skill(unit, id, name, () => { const q = gen(), f = q.sim; if (q.wrong) q.wrong = q.wrong.filter(w => Math.abs(g.U.val(w) - g.U.val(q.ans)) > 2 * g.U.tolFor(q)); if (f) { let v; q.sim = () => v === undefined ? v = f() : v; } return q; });
 
   const put = (u, id, after) => g.UNI.splice(g.UNI.findIndex(x => x.id === id) + after, 0, u); // place a topic next to an existing one
   const SUP = { 1: '', 2: '²', 3: '³', 4: '⁴', 5: '⁵' }, SUB = { 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 10: '₁₀' };
@@ -360,7 +362,7 @@ isocost:      −w/r</pre>
   skill('cont', 'im_explog', 'Slopes with e and ln', () => {
     const t = ri(0, 2), a = ri(1, 5), b = ri(1, 6);
     if (t === 0) { const x = nz(-3, 4), y = ri(1, 5), ans = F(-2 * a * x * y, b);
-      return { text: `What is the slope dy/dx of the contour of f = ${terms([[a, 'x²'], [b, 'ln y']])} at (${m(x)}, ${y})?`, ans, kind: 'num', wrong: [F(2 * a * x * y, b), F(-2 * a * x, b), F(-b, 2 * a * x * y)], steps: [`fx = ${2 * a}x = ${m(2 * a * x)}`, `fy = ${b}/y${y === 1 ? ` = ${b}` : ` = ${b}/${y}`}`, `−fx/fy = ${m(ans)}`], sim: () => along((u, v) => a * u * u + b * Math.log(v), x, y) }; }
+      return { text: `What is the slope dy/dx of the contour of f = ${terms([[a, 'x²'], [b, 'ln y']]).replace(/(\d)ln/, '$1 ln')} at (${m(x)}, ${y})?`, ans, kind: 'num', wrong: [F(2 * a * x * y, b), F(-2 * a * x, b), F(-b, 2 * a * x * y)], steps: [`fx = ${2 * a}x = ${m(2 * a * x)}`, `fy = ${b}/y${y === 1 ? ` = ${b}` : ` = ${b}/${y}`}`, `−fx/fy = ${m(ans)}`], sim: () => along((u, v) => a * u * u + b * Math.log(v), x, y) }; }
     if (t === 1) { let x; do x = ri(-4, 9); while (x + b === 0); const ans = F(-1, x + b);
       return { text: `What is the slope dy/dx of the contour of f = xe^y + ${b === 1 ? '' : b}y at (${m(x)}, 0)?`, ans, kind: 'num', wrong: [F(1, x + b), -(x + b), x ? F(-1, x) : 0], steps: ['fx = e^y = e⁰ = 1', `fy = xe^y + ${b} = ${m(x)} + ${b} = ${m(x + b)}`, `−fx/fy = ${m(ans)}`], sim: () => along((u, v) => u * Math.exp(v) + b * v, x, 0) }; }
     const y = nz(-4, 5), ans = -(y * y + a);
@@ -373,7 +375,162 @@ isocost:      −w/r</pre>
     return { text: `Q = K^${one(b)} × L^${one(a)}, with L along the bottom. What is the slope of the isoquant at L = ${x}, K = ${y}?`, ans: F(-a * y, b * x), kind: 'num', wrong: [F(-b * y, a * x), ans, F(-b * x, a * y)], steps: ['Slope = −MPL/MPK', `That's −(${one(a)}/${one(b)}) × (K/L)`, `= −(${one(a)}/${one(b)}) × (${y}/${x}) = ${m(F(-a * y, b * x))}`], sim: () => along((l, k) => k ** one(b) * l ** one(a), x, y) };
   });
 
+  // ================================================================ Maths A: algebra warm-up
+  put({ id: 'alg', mod: 'Maths A', name: 'Algebra Warm-up', tag: 'The moves everything else leans on',
+    lesson: `
+<ul>
+<li><b>Add fractions:</b> same bottom first. <b>Divide:</b> flip the second one and multiply.</li>
+<li><b>Cancel</b> only things that are multiplied. (x + 3)/x isn't 3.</li>
+<li><b>Brackets:</b> (a + b)² = a² + 2ab + b². Don't lose the middle.</li>
+<li><b>Two squares:</b> a² − b² = (a − b)(a + b)</li>
+<li><b>Quadratic formula:</b> x = (−b ± √(b² − 4ac))/(2a)</li>
+<li><b>b² − 4ac:</b> above 0 two roots, 0 one root, below 0 none.</li>
+<li><b>Inequalities:</b> × or ÷ by a negative flips the sign.</li>
+<li><b>Quadratic inequality:</b> find the roots, sketch, read it off.</li>
+<li><b>Equilibrium:</b> demand = supply, solve for p, then put p back in for q.</li>
+</ul>` }, 'log', 0);
+  L.alg = [
+    { t: 'Fractions', h: `
+<p>You can only add pieces of the same size. So make the bottoms match:</p>
+<pre>2/3 + 1/4
+= 8/12 + 3/12
+= 11/12</pre>
+<p>Multiplying is easier. Top × top, bottom × bottom. Dividing is <b>flip the second one, then multiply</b>:</p>
+<pre>2/3 ÷ 4/5
+= 2/3 × 5/4
+= 10/12 = 5/6</pre>
+<p>Letters work the same way:</p>
+<pre>1/x + 2/(x + 1)
+= (x + 1 + 2x)/(x(x + 1))
+= (3x + 1)/(x(x + 1))</pre>
+<p><b>The trap:</b> adding the tops and the bottoms. 1/2 + 1/2 would be 2/4, which is a half.</p>`,
+      q: Q('What is 3/4 ÷ 9/8? (Type a fraction like 5/6)', F(2, 3), 'frac', '3/4 × 8/9 = 24/36 = 2/3.') },
+    { t: 'Multiplying brackets', h: `
+<p>Everything in the first bracket hits everything in the second. Four little sums:</p>
+<pre>(2x − 3)(x + 4)
+= 2x² + 8x − 3x − 12
+= 2x² + 5x − 12</pre>
+<p>Two shapes to know on sight:</p>
+<pre>(a + b)² = a² + 2ab + b²
+(a − b)(a + b) = a² − b²</pre>
+<p>Check the first with numbers. (3 + 4)² = 49. And 9 + 24 + 16 = 49.</p>
+<p><b>The trap:</b> (x + 5)² is not x² + 25. You lose the 10x in the middle.</p>
+<p>Also −3² is −9, but (−3)² is 9. Put brackets round a negative before you square it.</p>`,
+      q: Q('Expand (3x − 2)(x + 5). What is the number in front of x?', 13, 'int', '3x × 5 = 15x and −2 × x = −2x. Together 13x.') },
+    { t: 'Un-multiplying: factorising', h: `
+<p>x² + 7x + 12. You want two numbers that <b>multiply to 12</b> and <b>add to 7</b>. That's 3 and 4:</p>
+<pre>(x + 3)(x + 4)</pre>
+<p>With a number in front, like 2x² + 7x + 3, multiply the ends: 2 × 3 = 6. Two numbers that multiply to 6 and add to 7: 6 and 1. Split the middle:</p>
+<pre>2x² + 6x + x + 3
+= 2x(x + 3) + (x + 3)
+= (2x + 1)(x + 3)</pre>
+<p>Now you can cancel things:</p>
+<pre>(x² − 9)/(x² + 5x + 6)
+= (x − 3)(x + 3)/((x + 2)(x + 3))
+= (x − 3)/(x + 2)</pre>
+<p><b>The trap:</b> you can only cancel what's <b>multiplied</b>. In (x + 3)/x the x on top is added, so it stays.</p>`,
+      q: MC('Simplify (x² − 4)/(x² + x − 6).', ['(x + 2)/(x + 3)', '(x − 2)/(x + 3)', '−4/(x − 6)', '(x + 2)/(x − 2)'], 0, '(x − 2)(x + 2) over (x − 2)(x + 3). The x − 2 is multiplied top and bottom, so it cancels.') },
+    { t: 'Solving a quadratic', h: `
+<p>Get 0 on one side. Then factorise if you can see it:</p>
+<pre>x² − 5x + 6 = 0
+(x − 2)(x − 3) = 0
+x = 2 or x = 3</pre>
+<p>Two things multiply to 0, so one of them is 0. That's the whole idea.</p>
+<p>Can't see it? The formula always works:</p>
+<pre>x = (−b ± √(b² − 4ac))/(2a)</pre>
+<p>2x² + 3x − 2 = 0, so a = 2, b = 3, c = −2:</p>
+<pre>b² − 4ac = 9 + 16 = 25
+x = (−3 ± 5)/4
+x = 1/2 or x = −2</pre>
+<p><b>The trap:</b> the sign of c. 4 × 2 × (−2) is −16, and taking it away makes it <b>+</b>16.</p>`,
+      q: Q('x² + 2x − 15 = 0. What is the positive root?', 3, 'int', 'Multiply to −15, add to 2: that\'s 5 and −3. (x + 5)(x − 3) = 0, so x = −5 or x = 3.') },
+    { t: 'How many roots?', h: `
+<p>The bit under the root tells you before you do any more work:</p>
+<pre>b² − 4ac &gt; 0   two roots
+b² − 4ac = 0   one root
+b² − 4ac &lt; 0   none</pre>
+<p>Why? You can't square root a negative. And if it's 0, then + 0 and − 0 are the same thing.</p>
+<p>Try x² + 2x + 5:</p>
+<pre>4 − 20 = −16   →  none</pre>
+<p>On a graph, "none" means the curve never touches the x-axis. Move the slider and watch the two crossing points come together, meet and vanish.</p>`,
+      q: Q('x² + 6x + k = 0 has exactly one root. What is k?', 9, 'int', 'b² − 4ac = 36 − 4k = 0, so k = 9. (It\'s (x + 3)².)') },
+    { t: 'Inequalities', h: `
+<p>Treat them like equations, with one extra rule: <b>× or ÷ by a negative flips the sign</b>.</p>
+<p>Why? 2 &lt; 3 is true. Times −1 gives −2 and −3, and −2 is the bigger one.</p>
+<pre>−3x + 2 ≤ 11
+−3x ≤ 9
+x ≥ −3        (flipped)</pre>
+<p>For a quadratic, find the roots and <b>sketch it</b>. x² − 4x − 5 &gt; 0:</p>
+<pre>(x − 5)(x + 1) = 0
+roots −1 and 5</pre>
+<p>The curve is a cup. A cup is <b>below</b> 0 between its roots and <b>above</b> 0 outside them:</p>
+<pre>&gt; 0:   x &lt; −1  or  x &gt; 5
+&lt; 0:   −1 &lt; x &lt; 5</pre>
+<p><b>The trap:</b> from (x − 5)(x + 1) &gt; 0, writing x &gt; 5 and x &gt; −1. Sketch it every time.</p>`,
+      q: MC('Solve x² − x − 6 < 0.', ['−2 < x < 3', 'x < −2 or x > 3', 'x < 3', '−3 < x < 2'], 0, 'Roots of (x − 3)(x + 2) are 3 and −2. A cup is below 0 between them.') },
+    { t: 'Two equations: equilibrium', h: `
+<p>Demand q = 100 − 2p, supply q = 3p − 20. In equilibrium both q's are the same, so set them equal:</p>
+<pre>100 − 2p = 3p − 20
+120 = 5p
+p = 24</pre>
+<p>Put it back into <b>either</b> one:</p>
+<pre>q = 100 − 48 = 52
+q = 72 − 20  = 52  ✓</pre>
+<p>Using both is a free check.</p>
+<p>For any two lines, three things can happen: they cross (one answer), they're parallel (none), or they're the same line twice (endless).</p>
+<p><b>The trap:</b> stopping at p when the question wants q.</p>`,
+      q: Q('Demand is q = 80 − 4p and supply is q = 2p + 8. What is q in equilibrium?', 32, 'int', '80 − 4p = 2p + 8 gives p = 12. Then q = 80 − 48 = 32. Check: 24 + 8 = 32.') },
+  ];
+  const sgn = n => `${n < 0 ? '−' : '+'} ${Math.abs(n)}`, lin = n => n ? `(x ${sgn(n)})` : 'x', quad = (a, b, c) => terms([[a, 'x²'], [b, 'x'], [c, '']]);
+  skill('alg', 'al_frac', 'Fractions', () => {
+    let a, b, c, d; do { b = ri(2, 9); d = ri(2, 9); a = ri(1, b - 1); c = ri(1, d - 1); } while (b === d || gcd(a, b) > 1 || gcd(c, d) > 1); const t = ri(0, 2), ans = t === 0 ? F(a * d + b * c, b * d) : t === 1 ? F(a * d - b * c, b * d) : F(a * d, b * c), z = lcm(b, d);
+    return { text: `What is ${a}/${b} ${['+', '−', '÷'][t]} ${c}/${d}? (A fraction is fine)`, ans, kind: 'frac', wrong: [t === 0 ? F(a + c, b + d) : t === 1 ? F(b * c - a * d, b * d) : F(a * c, b * d), F(b * c, a * d)],
+      steps: t === 2 ? [`Flip the second one: ${a}/${b} × ${d}/${c}`, `= ${a * d}/${b * c}${String(ans) === `${a * d}/${b * c}` ? '' : ' = ' + ans}`] : [`Same bottom: ${a * z / b}/${z} ${t ? '−' : '+'} ${c * z / d}/${z}`, `= ${m(ans)}`], sim: () => t === 0 ? a / b + c / d : t === 1 ? a / b - c / d : a / b / (c / d) };
+  });
+  skill('alg', 'al_exp', 'Multiply out', () => {
+    const a = ri(1, 4), c = ri(1, 3), sq = Math.random() < .3, b = nz(-7, 8), A = sq ? a : c, d = sq ? b : A === a ? pick([-6, -4, -2, 1, 3, 5].filter(v => v !== b)) : nz(-7, 8), mid = a * d + b * A, one = (k, n) => `(${terms([[k, 'x'], [n, '']])})`;
+    return { text: `Expand ${sq ? one(a, b) + '²' : one(a, b) + one(A, d)}. What is the number in front of x?`, ans: mid, kind: 'int', wrong: [sq ? 0 : b + d, a * d - b * A, b * d], steps: [`The x terms are ${terms([[a * d, 'x']])} and ${terms([[b * A, 'x']])}`, `Together ${m(mid)}. The whole thing is ${quad(a * A, mid, b * d)}`], sim: () => { const f = x => (a * x + b) * (A * x + d); return (f(1) - f(-1)) / 2; } };
+  });
+  skill('alg', 'al_cancel', 'Factorise and cancel', () => {
+    let p, q, r; do { p = nz(-6, 6); q = nz(-6, 6); r = nz(-6, 6); } while (p === q || p === r || q === r || q === -r || p === -q || p === -r); // shared factor x + p
+    if (Math.random() < .3) q = -p; const top = quad(1, p + q, p * q), bot = quad(1, p + r, p * r), t = { why: [`Top: ${lin(p)}${lin(q)}`, `Bottom: ${lin(p)}${lin(r)}`, `${lin(p)} is in both, so it cancels`],
+      o: [[`${lin(q)}/${lin(r)}`, x => (x + q) / (x + r)], [`${lin(r)}/${lin(q)}`, x => (x + r) / (x + q)], [`${lin(-q)}/${lin(-r)}`, x => (x - q) / (x - r)], [`${lin(p)}/${lin(r)}`, x => (x + p) / (x + r)]] };
+    return choose(`Simplify (${top})/(${bot}).`, t, { f: x => (x * x + (p + q) * x + p * q) / (x * x + (p + r) * x + p * r) });
+  });
+  skill('alg', 'al_quad', 'Solve a quadratic', () => {
+    let a, n, s; do { a = pick([1, 1, 2, 3]); n = nz(-7, 7); s = nz(-6, 7); } while (n === a * s || gcd(a, n) > 1); // roots n/a and s
+    const r = F(n, a), b = -(n + a * s), c = n * s, big = Math.random() < .5, hi = n / a > s ? r : F(s), lo = n / a > s ? F(s) : r, ans = big ? hi : lo, D = b * b - 4 * a * c;
+    return { text: `${quad(a, b, c)} = 0. What is the ${big ? 'bigger' : 'smaller'} root?`, ans, kind: 'num', wrong: [big ? lo : hi, F(0).sub(ans), F(0).sub(big ? lo : hi)],
+      steps: [`b² − 4ac = ${b * b} − 4 × ${a} × ${br(c)} = ${D}, and its square root is ${Math.sqrt(D)}`, `x = (${m(-b)} ± ${Math.sqrt(D)})/${2 * a}`, `x = ${m(lo)} or x = ${m(hi)}`], sim: () => { const f = x => a * x * x + b * x + c, v = -b / (2 * a); return big ? bisect(f, v, 60) : bisect(f, -60, v); } };
+  });
+  skill('alg', 'al_disc', 'How many roots?', () => {
+    const t = ri(0, 2), a = pick([1, 1, 2, 3]);
+    if (t === 2) { const h = ri(1, 7), b = 2 * a * h * pick([-1, 1]); return { text: `${quad(a, b, 0)} + k = 0 has exactly one root. What is k?`, ans: a * h * h, kind: 'int', wrong: [b * b, 4 * a * h * h, h], steps: [`b² − 4ac = ${b * b} − ${4 * a}k = 0`, `k = ${b * b}/${4 * a} = ${a * h * h}`], sim: () => { let lo = Infinity; for (let i = -10000; i <= 10000; i++) { const x = i / 1000; lo = Math.min(lo, a * x * x + b * x); } return -lo; } }; }
+    let b, c; if (Math.random() < .3) { const h = nz(-4, 4); b = 2 * a * h; c = a * h * h; } else { b = nz(-8, 8); c = nz(-8, 9); } const D = b * b - 4 * a * c;
+    return { text: `How many different real roots does ${quad(a, b, c)} = 0 have?`, options: ['None', 'One', 'Two'], ans: D < 0 ? 0 : D ? 2 : 1, kind: 'choice', abc: [a, b, c], steps: [`b² − 4ac = ${b * b} − ${br(4 * a * c)} = ${m(D)}`, D < 0 ? 'Below 0: none' : D ? 'Above 0: two' : 'Exactly 0: one'] };
+  });
+  skill('alg', 'al_ineq', 'Inequalities', () => {
+    const le = Math.random() < .5;
+    if (Math.random() < .4) { const a = ri(2, 6), x0 = nz(-6, 7), b = nz(-9, 9), c = b - a * x0, o = [`x ${le ? '>' : '<'} ${m(x0)}`, `x ${le ? '<' : '>'} ${m(x0)}`, `x ${le ? '>' : '<'} ${m(-x0)}`, `x ${le ? '<' : '>'} ${m(-x0)}`], fs = [x => le ? x > x0 : x < x0, x => le ? x < x0 : x > x0, x => le ? x > -x0 : x < -x0, x => le ? x < -x0 : x > -x0];
+      return choose(`Solve ${terms([[-a, 'x'], [b, '']])} ${le ? '<' : '>'} ${m(c)}.`, { why: [`−${a}x ${le ? '<' : '>'} ${m(c - b)}`, `Dividing by −${a} flips the sign`], o: o.map((s, i) => [s, fs[i]]) }, { holds: x => le ? b - a * x < c : b - a * x > c }); }
+    let r, s; do { r = ri(-7, 6); s = ri(-6, 8); } while (r >= s || r === -s); const inn = `${m(r)} < x < ${m(s)}`, out = `x < ${m(r)} or x > ${m(s)}`, f = x => (x - r) * (x - s);
+    return choose(`Solve ${quad(1, -(r + s), r * s)} ${le ? '<' : '>'} 0.`, { why: [`Roots: ${m(r)} and ${m(s)}`, `It's a cup, so it's ${le ? 'below 0 between them' : 'above 0 outside them'}`],
+      o: [[le ? inn : out, x => le ? f(x) < 0 : f(x) > 0], [le ? out : inn, x => le ? f(x) > 0 : f(x) < 0], [le ? `x < ${m(s)}` : `x > ${m(s)}`, x => le ? x < s : x > s], [`${m(-s)} < x < ${m(-r)}`, x => x > -s && x < -r]] }, { holds: x => le ? f(x) < 0 : f(x) > 0 });
+  });
+  skill('alg', 'al_eqm', 'Find the equilibrium', () => {
+    let a, b, c, d, p, q; do { b = ri(1, 6); d = ri(1, 6); p = ri(3, 25); c = ri(-20, 20); q = c + d * p; a = q + b * p; } while (q < 5 || !c || a > 200 || q === p); const askQ = Math.random() < .6;
+    return { text: `Demand is q = ${terms([[a, ''], [-b, 'p']])} and supply is q = ${terms(c < 0 ? [[d, 'p'], [c, '']] : [[c, ''], [d, 'p']])}. What is the equilibrium ${askQ ? 'quantity' : 'price'}?`, ans: askQ ? q : p, kind: 'int', wrong: [askQ ? p : q, askQ ? d * p : a - c],
+      steps: [`Set them equal: ${b + d}p = ${a} − ${br(c)} = ${a - c}`, `p = ${p}`, ...(askQ ? [`q = ${a} − ${b} × ${p} = ${q}`] : [])], sim: () => { const P = bisect(x => c + d * x - (a - b * x), 0, 300); return askQ ? a - b * P : P; } };
+  });
+
   // ================================================================ pictures
+  g.PIC.PICS.alg = {
+    'How many roots?': { try: 'Slide c up from −5. The two crossing points move together, meet at c = 4, then vanish.',
+      ctl: [{ label: 'c in x² − 4x + c', min: -5, max: 8, val: -5, unit: '' }],
+      draw: ([c]) => { const D = 16 - 4 * c, f = x => x * x - 4 * x + c, X = t => 80 + t * 45, Y = v => 100 - v * 9.5, w = Math.min(3.9, Math.sqrt(13.5 - c)), rs = D < 0 ? [] : D ? [2 - Math.sqrt(D) / 2, 2 + Math.sqrt(D) / 2] : [2];
+        return [svg(ln(10, Y(0), W - 10, Y(0), 'var(--line)', 1) + curve(f, 2 - w, 2 + w, X, Y, 'var(--acc)') + rs.map(x => `<circle cx="${X(x).toFixed(1)}" cy="${Y(0)}" r="6" fill="var(--hot)"/>`).join('') + txt(W - 10, Y(0) + 16, 'x', 'end'), 'A cup-shaped curve and the points where it crosses the x-axis'),
+          `b² − 4ac = ${m(D)}`, D > 0 ? `Two roots: ${rs.map(x => m(dec(x, 2))).join(' and ')}.` : D ? 'Negative. The curve floats above the axis, so there are no roots.' : 'Zero. It just touches, at x = 2. One root.']; } },
+  };
   g.PIC.PICS.log = {
     'Undoing a function': { try: 'Slide x. The green curve sends x up to 2ˣ. The orange one takes that answer and brings you back to where you started.',
       ctl: [{ label: 'x', min: -2, max: 3, val: 1, unit: '' }],

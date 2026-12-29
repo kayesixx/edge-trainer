@@ -7,6 +7,7 @@
 <script src="../js/uni.js"></script>
 <script src="../js/uni-a.js"></script>
 <script src="../js/uni-a2.js"></script>
+<script src="../js/uni-b.js"></script>
 <script src="../js/uni-linear.js"></script>
 <script src="../js/market.js"></script>
 <script src="../js/plan.js"></script>
@@ -376,6 +377,14 @@ UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id:
     let q = make('lg_inv'); one('lg_inv', q, o => q.ys.every(([x, y]) => same(o(y), x)));
     q = make('co_level'); one('co_level', q, o => [.7, 1.1, 1.6].every(x => same(q.f(x, o(x)), q.c)));
     q = make('im_form'); one('im_form', q, o => [[.7, 1.2], [1.6, .8], [1.3, 1.9]].every(([x, y]) => same(o(x, y), q.slope(x, y))));
+    q = make('al_cancel'); one('al_cancel', q, o => [.37, 7.7, 9.3].every(x => same(o(x), q.f(x))));
+    q = make('al_ineq'); one('al_ineq', q, o => { for (let x = -12.05; x < 12; x += .1) if (o(x) !== q.holds(x)) return false; return true; });
+    q = make('al_disc'); if (q.abc) { const [a, b, c] = q.abc, low = c - b * b / (4 * a); if ((Math.abs(low) < 1e-9 ? 1 : low < 0 ? 2 : 0) !== q.ans) fail('al_disc', 'lowest point is ' + low, q); }
+    // bends by the chord test: midpoints above the curve, below it, or a bit of both
+    const bend = pairs => { let up = 0, dn = 0; pairs.forEach(([l, c]) => { if (l > c + 1e-9) up = 1; if (l < c - 1e-9) dn = 1; }); return up && dn ? 2 : up ? 0 : 1; }, rnd = (a, b) => a + (b - a) * Math.random();
+    if (i < 200) { q = make('cx_type'); let w = bend(Array.from({ length: 300 }, () => { const a = rnd(...q.dom), b = a + (rnd(...q.dom) - a) * .3; return [(q.f1(a) + q.f1(b)) / 2, q.f1((a + b) / 2)]; })); if (w !== q.ans) fail('cx_type', 'chords say ' + w, q);
+      q = make('cx_two'); w = bend(Array.from({ length: 2000 }, () => { const [a, b, c, d] = [0, 0, 0, 0].map(() => rnd(-5, 5)); return [(q.f2(a, b) + q.f2(c, d)) / 2, q.f2((a + c) / 2, (b + d) / 2)]; })); if (w !== q.ans) fail('cx_two', 'chords say ' + w, q); }
+    q = make('cx_high'); { const [f, a] = q.near, l = f(a - .5), r = f(a + .5); if ((l > 0 && r > 0 ? 1 : l < 0 && r < 0 ? 0 : 2) !== q.ans) fail('cx_high', 'nearby values disagree', q); }
     q = make('co_scale'); if (q.cd) { const [A, a, b] = q.cd, r = A * 6 ** a * 10 ** b / (A * 3 ** a * 5 ** b) - 2; if ((Math.abs(r) < 1e-9 ? 1 : r > 0 ? 0 : 2) !== q.ans) fail('co_scale', 'doubling gives ' + (r + 2), q); }
   }
   if (Object.keys(seen).length !== 5) fails.push('mx_claims never gives some options');
