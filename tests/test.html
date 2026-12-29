@@ -6,6 +6,9 @@
 <script src="../js/pics.js"></script>
 <script src="../js/uni.js"></script>
 <script src="../js/uni-a.js"></script>
+<script src="../js/uni-a2.js"></script>
+<script src="../js/uni-b.js"></script>
+<script src="../js/uni-b2.js"></script>
 <script src="../js/uni-linear.js"></script>
 <script src="../js/market.js"></script>
 <script src="../js/plan.js"></script>
@@ -51,6 +54,8 @@ for (const id in SK) {
 SECTIONS.forEach(([n, ids]) => ids.forEach(id => SK[id] || fails.push('section ' + n + ' missing ' + id)));
 SPEED.forEach(id => SK[id] || fails.push('speed missing ' + id));
 UNITS.concat(UNI).forEach(u => CUR.skillsOf(u.id).length || fails.push('unit ' + u.id + ' has no skills'));
+// a uni topic that reuses a main unit's id would replace its lesson
+{ const ids = UNITS.concat(UNI).map(u => u.id), twice = ids.filter((x, i) => ids.indexOf(x) !== i); if (twice.length) fails.push('unit id used twice: ' + twice); }
 // lessons: every unit has pages, every check marks its own answer right, and simulations agree
 let checks = 0;
 UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik' }]).forEach(u => {
@@ -349,6 +354,48 @@ UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id:
     let q = make('rk_in'); const z = q.vs.map(v => v.some(x => x) && q.A.every(r => r.reduce((t, x, j) => t + x * v[j], 0) === 0)); if (z.filter(Boolean).length !== 1 || !z[q.ans]) fail('rk_in', 'not exactly one null vector', q);
     q = make('rk_col'); const full = T(q.A), R = rk(full), okc = q.sets.map(s => s.length === R && rk(s) === R && rk(s.concat(full)) === R); if (okc.filter(Boolean).length !== 1 || !okc[q.ans]) fail('rk_col', 'not exactly one basis', q);
     q = make('lg_par'); if (q.ratio && (Math.abs(q.ratio(2, 1.3, .7) - q.ratio(5, 1.3, .7)) > 1e-9 ? 1 : 0) !== q.ans) fail('lg_par', 'link', q);
+  }
+  // Cramer in terms of a: solve at three values of a. Maps: test the two promises on a grid of points.
+  for (let i = 0; i < 500; i++) {
+    let q = make('sy_par'); const hit = q.fs.map(f => [.37, 1.9, -2.3].every(a => { const [[p, b], [c, d]] = q.A(a), [e, h] = q.b, y = (h - c / p * e) / (d - c / p * b), x = (e - b * y) / p; return Math.abs((q.w ? y : x) - f(a)) < 1e-6; }));
+    if (hit.filter(Boolean).length !== 1 || !hit[q.ans]) fail('sy_par', 'not exactly one right formula', q);
+    const shown = q.options[q.ans].replace(/−/g, '-').replace(/(\d)a/g, '$1*a'); if (Math.abs(new Function('a', 'return ' + shown)(1.9) - q.fs[q.ans](1.9)) > 1e-9) fail('sy_par', 'shown formula ' + shown, q);
+    q = make('lm_test'); const P = [[0, 0], [1, 0], [0, 1], [2, 1], [-1, 3], [-2, -1]], same = (a, b) => a.every((v, j) => Math.abs(v - b[j]) < 1e-9), [z0, z1] = q.f(0, 0);
+    const lin = P.every(u => P.every(v => same(q.f(u[0] + v[0], u[1] + v[1]), q.f(...u).map((x, j) => x + q.f(...v)[j])) && [-1, 2, .5].every(c => same(q.f(c * u[0], c * u[1]), q.f(...u).map(x => c * x)))));
+    if ((z0 || z1 ? 0 : lin ? 2 : 1) !== q.ans) fail('lm_test', 'brute force disagrees', q);
+    q = make('lm_ker'); if (q.M && (rk(q.M) === 2 ? 0 : 1) !== q.ans) fail('lm_ker', 'rank is ' + rk(q.M), q);
+    q = make('lm_see'); const [M, name] = q.see, at = (x, y) => [M[0][0] * x + M[0][1] * y, M[1][0] * x + M[1][1] * y] + '';
+    const want = { 'Flips it across the x-axis': '3,-1', 'Flips it across the y-axis': '-3,1', 'Quarter turn left': '-1,3', 'Quarter turn right': '1,-3', 'Half turn': '-3,-1', 'Swaps x and y': '1,3', 'Flattens it onto the x-axis': '3,0', 'Flattens it onto the y-axis': '0,1', 'Doubles every length': '6,2', 'Stretches it sideways only': '6,1', 'Stretches it upwards only': '3,2' }[name];
+    if (at(3, 1) !== want) fail('lm_see', name + ' sends (3, 1) to ' + at(3, 1), q);
+  }
+  // Direction and bend by stepping along the curve; revenue and deals by doing them.
+  for (let i = 0; i < 500; i++) {
+    let q = make('op_sign'); const [a, b, c] = [-.01, 0, .01].map(d => q.f(q.at + d)); if ((c < a ? 2 : 0) + (a + c < 2 * b ? 1 : 0) !== q.ans) fail('op_sign', 'curve disagrees', q);
+    q = make('el_rev'); if (q.e) { const p = q.up ? 1.0001 : .9999, d = p * p ** q.e - 1; if ((Math.abs(d) < 1e-9 ? 2 : d > 0 ? 0 : 1) !== q.ans) fail('el_rev', 'revenue moves by ' + d, q); }
+    q = make('pv_npv'); if (q.npv) { const [K, x, n, r] = q.npv; let owed = K; for (let y = 0; y < n; y++) owed = owed * (1 + r / 100) - x; if ((owed < 0 ? 0 : 1) !== q.ans) fail('pv_npv', 'left owing ' + owed, q); }
+  }
+  // Inverses undo the function, contours stay at their height, slopes match a walk along the curve: exactly one option each time.
+  const one = (id, q, works) => { const r = q.fs.map(works); if (r.filter(Boolean).length !== 1 || !r[q.ans]) fail(id, 'not exactly one right option', q); }, same = (a, b) => Math.abs(a - b) < 1e-4 * Math.max(1, Math.abs(b));
+  for (let i = 0; i < 500; i++) {
+    let q = make('lg_inv'); one('lg_inv', q, o => q.ys.every(([x, y]) => same(o(y), x)));
+    q = make('co_level'); one('co_level', q, o => [.7, 1.1, 1.6].every(x => same(q.f(x, o(x)), q.c)));
+    q = make('im_form'); one('im_form', q, o => [[.7, 1.2], [1.6, .8], [1.3, 1.9]].every(([x, y]) => same(o(x, y), q.slope(x, y))));
+    q = make('al_cancel'); one('al_cancel', q, o => [.37, 7.7, 9.3].every(x => same(o(x), q.f(x))));
+    q = make('al_ineq'); one('al_ineq', q, o => { for (let x = -12.05; x < 12; x += .1) if (o(x) !== q.holds(x)) return false; return true; });
+    q = make('al_disc'); if (q.abc) { const [a, b, c] = q.abc, low = c - b * b / (4 * a); if ((Math.abs(low) < 1e-9 ? 1 : low < 0 ? 2 : 0) !== q.ans) fail('al_disc', 'lowest point is ' + low, q); }
+    // bends by the chord test: midpoints above the curve, below it, or a bit of both
+    const bend = pairs => { let up = 0, dn = 0; pairs.forEach(([l, c]) => { if (l > c + 1e-9) up = 1; if (l < c - 1e-9) dn = 1; }); return up && dn ? 2 : up ? 0 : 1; }, rnd = (a, b) => a + (b - a) * Math.random();
+    if (i < 200) { q = make('cx_type'); let w = bend(Array.from({ length: 300 }, () => { const a = rnd(...q.dom), b = a + (rnd(...q.dom) - a) * .3; return [(q.f1(a) + q.f1(b)) / 2, q.f1((a + b) / 2)]; })); if (w !== q.ans) fail('cx_type', 'chords say ' + w, q);
+      q = make('cx_two'); w = bend(Array.from({ length: 2000 }, () => { const [a, b, c, d] = [0, 0, 0, 0].map(() => rnd(-5, 5)); return [(q.f2(a, b) + q.f2(c, d)) / 2, q.f2((a + c) / 2, (b + d) / 2)]; })); if (w !== q.ans) fail('cx_two', 'chords say ' + w, q); }
+    q = make('cx_high'); { const [f, a] = q.near, l = f(a - .5), r = f(a + .5); if ((l > 0 && r > 0 ? 1 : l < 0 && r < 0 ? 0 : 2) !== q.ans) fail('cx_high', 'nearby values disagree', q); }
+    q = make('in_ends'); { const [A, b] = q.sys, a = rk(A), w = rk(A.map((v, j) => [...v, b[j]])); if ((a === 3 ? 0 : w > a ? 1 : 2) !== q.ans) fail('in_ends', 'ranks ' + a + ' and ' + w, q); }
+    q = make('in_order'); { const R = () => [[1.3 + Math.random(), Math.random()], [Math.random() - .7, 2.2 + Math.random()]], [A, B, C] = [R(), R(), R()], ok = q.eq[1].map(f => { const [l, r] = q.eq[0](f(A, B, C), A, B, C); return l.every((w, j) => w.every((v, k) => Math.abs(v - r[j][k]) < 1e-7)); }); if (ok.filter(Boolean).length !== 1 || !ok[q.ans]) fail('in_order', 'real matrices disagree', q); }
+    q = make('it_conv'); if (q.tail) { const [f, b] = q.tail, piece = n => { const a = b ** n, h = (b ** (n + 1) - a) / 200; let s = 0; for (let j = 0; j < 200; j++) s += f(a + (j + .5) * h) * Math.abs(h); return s; }; if ((piece(21) / piece(20) < .999 ? 0 : 1) !== q.ans) fail('it_conv', 'pieces shrink by ' + piece(21) / piece(20), q); }
+    q = make('dy_stab'); { const [a, b, x, s] = q.it; let v = x; for (let j = 0; j < 300; j++) v = a * v + b; if ((Math.abs(v - s) < 1e-3 ? 0 : Math.abs(v - s) < 6 && Math.abs(a * v + b - v) > 1 ? 2 : 1) !== q.ans) fail('dy_stab', '300 steps later x is ' + v, q); }
+    q = make('li_kink'); { const [l, r, a] = q.join, e = 1e-5, gap = Math.abs(l(a) - r(a)), d = Math.abs((l(a) - l(a - e)) - (r(a + e) - r(a))) / e; if ((gap > 1e-6 ? 2 : d > 1e-3 ? 1 : 0) !== q.ans) fail('li_kink', 'gap ' + gap + ', slopes differ by ' + d, q); }
+    q = make('iq_kind'); { const [f, x] = q.line, s = f(x + 1) + f(x - 1) - 2 * f(x); if ((s < 0 ? 0 : 1) !== q.ans || Math.abs(f(x + 1) - f(x - 1)) > 1e-6) fail('iq_kind', 'walking along the line disagrees', q); }
+    q = make('iq_state'); if (q.cap) { const [f, c] = q.cap; if ((f(c + .01) > f(c) ? 0 : 1) !== q.ans) fail('iq_state', 'a bit more room disagrees', q); }
+    q = make('co_scale'); if (q.cd) { const [A, a, b] = q.cd, r = A * 6 ** a * 10 ** b / (A * 3 ** a * 5 ** b) - 2; if ((Math.abs(r) < 1e-9 ? 1 : r > 0 ? 0 : 2) !== q.ans) fail('co_scale', 'doubling gives ' + (r + 2), q); }
   }
   if (Object.keys(seen).length !== 5) fails.push('mx_claims never gives some options');
   out.push('uni choices   ok');

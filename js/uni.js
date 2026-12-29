@@ -647,5 +647,5 @@ multiply by B      7 × |B|</pre>
   });
   g.UNI = UNI;
   // Helpers shared with the other module files.
-  g.UNIKIT = { skill, Q, MC, nz, m, br, vec, dot, terms, mul, grid, W, H, svg, txt, ln, curve };
+  g.UNIKIT = { skill, Q, MC, nz, m, br, vec, dot, terms, mul, tr, det, rmat, grid, W, H, svg, txt, ln, curve };
 })(typeof window !== 'undefined' ? window : globalThis);

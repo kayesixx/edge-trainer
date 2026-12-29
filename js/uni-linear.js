@@ -1,5 +1,5 @@
 'use strict';
-// Uni maths, Linear module: vectors, span and subspaces, basis and dimension, rank and null space. Loads after uni.js and adds to its list.
+// Uni maths, Linear module: vectors, span and subspaces, basis and dimension, rank and null space, linear maps. Loads after uni.js and adds to its list.
 (function (g) {
   const { F, ri, pick } = g.U, L = g.LESSONS, { skill, Q, MC, nz, m, br, vec, dot, terms, mul, grid, W, H, svg, txt, ln } = g.UNIKIT;
 
@@ -48,6 +48,18 @@
 <li><b>Finding it:</b> staircase, name the free letters, solve from the bottom up, pull the letters out.</li>
 <li><b>Rank + nullity = number of columns.</b> Check every answer with it.</li>
 <li><b>Column space:</b> every Ax you can get. Basis = the pivot columns of the <b>original</b> A.</li>
+</ul>` },
+    { id: 'lmap', mod: 'Linear', name: 'Linear Maps', tag: 'What a matrix does to a vector',
+      lesson: `
+<ul>
+<li><b>Map T:</b> a rule that turns one vector into another.</li>
+<li><b>Linear:</b> T(u + v) = T(u) + T(v) and T(cu) = cT(u), always.</li>
+<li><b>On sight:</b> every entry is numbers × letters, added up. No lone numbers, powers, products or |x|.</li>
+<li><b>Quick kill:</b> T(0) isn't 0, so it's not linear. Passing that test proves nothing.</li>
+<li><b>Matrix of T:</b> send (1, 0) and (0, 1) through. The results are the <b>columns</b>.</li>
+<li><b>Know it on a basis, know it everywhere:</b> T(au + bv) = aT(u) + bT(v).</li>
+<li><b>T first, then S:</b> the matrix is ST. The first one sits on the right.</li>
+<li><b>Kernel:</b> what gets sent to 0. <b>Image:</b> everything that comes out. Their dimensions add up to the number of inputs.</li>
 </ul>` },
   );
 
@@ -623,8 +635,194 @@ rank   + nullity      = columns</pre>
       steps: [`R has pivots in columns ${piv[0] + 1} and ${piv[1] + 1}`, `So keep those columns of the original A: ${str(good)}`, 'Not the columns of R. They all end in 0, so they span the wrong plane', skip ? `Column 2 is ${m(S[0][1])} × column 1, so it's wasted` : 'Column 3 can be built from the first two, so all three is one too many'] };
   });
 
+  // ================================================================ Linear: linear maps
+  L.lmap = [
+    { t: 'A rule that moves vectors', h: `
+<p>A <b>map</b> takes a vector in and gives a vector out. For example:</p>
+<pre>T(x, y) = (2x − y, x + 3y)</pre>
+<p>Put (3, 1) in:</p>
+<pre>first:   2×3 − 1 = 5
+second:  3 + 3×1 = 6
+
+T(3, 1) = (5, 6)</pre>
+<p>That's all it is: a function, but with a list going in and a list coming out. The lists don't have to be the same length. T(x, y, z) = (x + y, z) takes three numbers and gives two.</p>`,
+      q: Q('Same T. What is the second entry of T(1, 2)?', 7, 'int', 'x + 3y = 1 + 3 × 2 = 7.') },
+    { t: 'What makes it linear', h: `
+<p>Two promises:</p>
+<pre>T(u + v) = T(u) + T(v)
+T(c × u) = c × T(u)</pre>
+<p>In words: <b>add first or map first, same answer. Scale first or map first, same answer.</b></p>
+<p>Think of shares. Hold twice as many and your payoff doubles. Put two portfolios together and the payoffs add. So holdings → payoff is linear.</p>
+<p>Now a call option with a strike of 100, as a function of the share price:</p>
+<pre>price 120  →  pays 20
+price 240  →  pays 140</pre>
+<p>The price doubled, but the payoff didn't double to 40. <b>Not linear.</b></p>`,
+      q: Q('T is linear and T(u) = (3, 1). What is the first entry of T(4u)?', 12, 'int', 'T(4u) = 4T(u) = (12, 4). The first entry is 12.') },
+    { t: 'Spotting one that isn\'t', h: `
+<p>On sight: every entry has to be <b>numbers × letters, added up</b>. These all break it:</p>
+<pre>(x + 1, y)     a lone number
+(x², y)        a power
+(xy, x)        letters multiplied
+(|x|, y)       an absolute value</pre>
+<p><b>Quick test: where does (0, 0) go?</b> A linear map must send it to (0, 0). The first one sends it to (1, 0), so it's out straight away.</p>
+<p><b>The trap:</b> passing that test proves nothing. (x², y) sends (0, 0) to (0, 0), but look:</p>
+<pre>T(1, 0) = (1, 0)
+T(2, 0) = (4, 0)   not (2, 0)</pre>
+<p>To show a map <b>isn't</b> linear, one example like that is enough. To show it <b>is</b>, you need letters: any u, any v, any c.</p>`,
+      q: MC('Which of these is linear?', ['T(x, y) = (x + y, 2)', 'T(x, y) = (3y, x − y)', 'T(x, y) = (x, y²)', 'T(x, y) = (xy, 0)'], 1, 'Only that one is just numbers × letters. The first has a lone 2, the third a power, the last a product.') },
+    { t: 'Its matrix', h: `
+<p>Every linear map between lists of numbers is a matrix. To find it, send in (1, 0), then (0, 1), and write the results as <b>columns</b>.</p>
+<pre>T(x, y) = (2x − y, x + 3y)
+
+T(1, 0) = (2, 1)    column 1
+T(0, 1) = (−1, 3)   column 2
+
+A = | 2  −1 |
+    | 1   3 |</pre>
+<p><b>Why it works:</b> (x, y) is x lots of (1, 0) and y lots of (0, 1). So T(x, y) is x lots of the first result and y lots of the second. That's just Ax mixing the columns.</p>
+<p><b>The trap</b> is writing the results as rows. A check: row 1 of A should be the numbers in the first entry, 2x − y ✓</p>
+<p>Three letters in and two entries out makes a 2 × 3 matrix: one column for each input.</p>`,
+      q: Q('T(x, y) = (4y − x, 5x). What is the top-right entry of its matrix?', 4, 'int', 'T(0, 1) = (4, 0) is column 2, so the top right is 4. The order in the formula doesn\'t matter.') },
+    { t: 'Maps you can see', h: `
+<p>Two columns tell you everything: where the arrow (1, 0) lands, and where (0, 1) lands.</p>
+<pre>| 1   0 |  (0, 1) → (0, −1)
+| 0  −1 |  flip across x-axis
+
+| 0  −1 |  (1, 0) → (0, 1)
+| 1   0 |  (0, 1) → (−1, 0)
+           quarter turn left
+
+| 1  0 |   (0, 1) → (0, 0)
+| 0  0 |   flatten onto x-axis</pre>
+<p>Try them in the picture. Straight lines never bend, and the origin never moves.</p>
+<p><b>The determinant</b> is how much areas grow. Flattening gives 0, because no area is left. A negative one means the picture got flipped over.</p>`,
+      q: Q('A map has columns (3, 0) and (0, 2). A shape has area 5. What is its area afterwards?', 30, 'int', 'The determinant is 3 × 2 = 6, and 5 × 6 = 30.') },
+    { t: 'Two facts tell you the rest', h: `
+<p>T is linear, and all you know is this:</p>
+<pre>T(1, 1)  = (4, 1)
+T(1, −1) = (2, 3)</pre>
+<p>What's T(3, 1)? <b>First build (3, 1)</b> from the two you know:</p>
+<pre>a + b = 3
+a − b = 1   →  a = 2, b = 1
+
+(3, 1) = 2(1, 1) + 1(1, −1)</pre>
+<p><b>Then use the same amounts</b> on the results:</p>
+<pre>T(3, 1) = 2(4, 1) + 1(2, 3)
+        = (10, 5)</pre>
+<p>This works because (1, 1) and (1, −1) are a basis, so they reach everything. <b>Know a linear map on a basis and you know it everywhere.</b></p>`,
+      q: Q('Same T. What is the first entry of T(5, 1)?', 16, 'int', 'a + b = 5 and a − b = 1, so a = 3, b = 2. Then 3(4, 1) + 2(2, 3) = (16, 9).') },
+    { t: 'One after another', h: `
+<p>Do T first, then S. The matrix for the whole thing is <b>ST</b>, with the first one on the <b>right</b>, next to the vector: S(T(x)).</p>
+<pre>T: quarter turn left | 0  −1 |
+                     | 1   0 |
+
+S: flip across x     | 1   0 |
+                     | 0  −1 |</pre>
+<pre>T then S:  ST = |  0  −1 |
+                | −1   0 |
+
+S then T:  TS = | 0  1 |
+                | 1  0 |</pre>
+<p>Different, so order matters. Follow (1, 0) to check the first one: turning gives (0, 1), then flipping gives (0, −1). That's column 1 of ST ✓</p>
+<p>This is <b>why</b> matrices multiply the way they do.</p>`,
+      q: MC('You apply A first, then B, then C. What is the matrix?', ['ABC', 'CBA', 'BCA', 'It doesn\'t matter'], 1, 'The first one goes next to the vector: C(B(Ax)). Reading from the right: A, then B, then C.') },
+    { t: 'What\'s lost, what comes out', h: `
+<p>Two old friends with new names:</p>
+<ul>
+<li><b>Kernel:</b> everything T sends to 0. It's the null space.</li>
+<li><b>Image:</b> everything that can come out. It's the column space, so its dimension is the rank.</li>
+</ul>
+<pre>T(x, y, z) = (x − y, y − z)
+
+kernel:  x = y and y = z
+         → multiples of (1, 1, 1)
+image:   all of ℝ²</pre>
+<p>The dimensions add up to the number of <b>inputs</b>: 1 + 2 = 3 ✓</p>
+<p><b>Can you undo T?</b> If (1, 1, 1) and (0, 0, 0) both go to (0, 0), you can't tell which one you started from. So to undo a map the kernel must be just 0, and the image must be everything. For a square matrix both happen exactly when the determinant isn't 0.</p>`,
+      q: Q('T(x, y) = (x + 2y, 2x + 4y). It sends (k, 1) to (0, 0). What is k?', -2, 'int', 'k + 2 = 0 gives k = −2. The second entry agrees: −4 + 4 = 0.') },
+  ];
+  const memo = f => { let v; return () => v === undefined ? v = f() : v; }, ABC = ['x', 'y', 'z'], WHO = ['first', 'second', 'third'];
+  // A map from its matrix, with the letters in the given order: rule([[2, -1], [1, 3]]) -> "T(x, y) = (2x − y, x + 3y)"
+  const mapOf = (A, ord = () => A[0].map((_, j) => j)) => `T(${ABC.slice(0, A[0].length).join(', ')}) = (${A.map(r => terms(ord().map(j => [r[j], ABC[j]]))).join(', ')})`;
+  const run = (A, v) => A.map(r => dot(r, v)), unit = (n, j) => Array.from({ length: n }, (_, i) => i === j ? 1 : 0), full = (r, c) => { let A; do A = Array.from({ length: r }, () => rnd(c)); while (A.some(w => w.every(x => !x)) || A[0].some((_, j) => A.every(w => !w[j]))); return A; };
+
+  skill('lmap', 'lm_run', 'Put a vector in', () => {
+    const n = ri(2, 3), A = full(2, n), v = Array.from({ length: n }, () => nz(-4, 5)), i = ri(0, 1), out = run(A, v);
+    return { text: `${mapOf(A)}. What is the ${WHO[i]} entry of T${vec(v)}?`, ans: out[i], kind: 'int', wrong: [out[1 - i], 0 - out[i]],
+      steps: [`The ${WHO[i]} entry is ${terms(A[i].map((x, j) => [x, ABC[j]]))}`, `${A[i].map((x, j) => [x, j]).filter(([x]) => x).map(([x, j]) => `${br(x)} × ${br(v[j])}`).join(' + ')} = ${m(out[i])}`],
+      sim: memo(() => v.reduce((s, x, j) => s + x * run(A, unit(n, j))[i], 0)) };
+  });
+  skill('lmap', 'lm_test', 'Is it linear?', () => {
+    const a = nz(-4, 5), b = nz(-4, 5), c = ri(1, 6), T1 = 'T(0, 0) isn\'t (0, 0)';
+    const [ans, body, f, why] = pick(pick([
+      [[0, `(${terms([[1, 'x'], [c, '']])}, ${terms([[b, 'y']])})`, (x, y) => [x + c, b * y], `T(0, 0) = (${c}, 0)`],
+        [0, `(${terms([[a, 'x'], [b, 'y']])}, ${c})`, (x, y) => [a * x + b * y, c], `T(0, 0) = (0, ${c})`],
+        [0, `(${terms([[a, 'y']])}, ${terms([[1, 'x'], [0 - c, '']])})`, (x, y) => [a * y, x - c], `T(0, 0) = (0, ${m(0 - c)})`]],
+      [[1, `(x², ${terms([[b, 'y']])})`, (x, y) => [x * x, b * y], 'T(1, 0) = (1, 0) but T(2, 0) = (4, 0), not (2, 0)'],
+        [1, `(xy, ${terms([[1, 'x'], [b, 'y']])})`, (x, y) => [x * y, x + b * y], `T(1, 1) starts with 1 but T(2, 2) starts with 4, not 2`],
+        [1, `(${terms([[a, 'x']])}, |y|)`, (x, y) => [a * x, Math.abs(y)], 'T(0, 1) = (0, 1), but T(0, −1) = (0, 1) too. It should be (0, −1)'],
+        [1, `(${terms([[a, 'x'], [b, 'y']])}, y³)`, (x, y) => [a * x + b * y, y ** 3], 'T(0, 1) ends in 1 but T(0, 2) ends in 8, not 2'],
+        [1, `(max(x, 0), y)`, (x, y) => [Math.max(x, 0), y], 'T(1, 0) = (1, 0), but T(−1, 0) = (0, 0). It should be (−1, 0)']],
+      [[2, `(${terms([[a, 'x'], [b, 'y']])}, ${terms([[c, 'x']])})`, (x, y) => [a * x + b * y, c * x], 'Every entry is just numbers × letters, added up'],
+        [2, `(${terms([[a, 'y']])}, ${terms([[b, 'x']])})`, (x, y) => [a * y, b * x], 'Swapping the letters round is fine: still numbers × letters'],
+        [2, `(0, ${terms([[a, 'x'], [b, 'y']])})`, (x, y) => [0, a * x + b * y], 'A 0 is fine, because it\'s 0 × x. Any other lone number wouldn\'t be'],
+        [2, `(${terms([[a, 'x']])}, x + y)`, (x, y) => [a * x, x + y], 'Every entry is just numbers × letters, added up']],
+    ]));
+    return { text: `T(x, y) = ${body}. Is T linear?`, options: [`No: ${T1}`, 'No, even though T(0, 0) = (0, 0)', 'Yes'], ans, kind: 'choice', f,
+      steps: [ans ? 'T(0, 0) = (0, 0), so it passes the quick test. Now look at the entries' : 'Quick test first: where does (0, 0) go?', why, ['A linear map always sends 0 to 0, so it isn\'t linear', 'One example like that is enough: not linear', 'So it\'s linear'][ans]] };
+  });
+  skill('lmap', 'lm_mat', 'Find its matrix', () => {
+    const r = ri(2, 3), c = ri(2, 3); let A, i, j; do { A = full(r, c); i = ri(0, r - 1); j = ri(0, c - 1); } while (i === j || !A[i][j]);
+    const ans = A[i][j], e = unit(c, j), out = A.map(w => w[j]), flip = i < c && j < r ? A[j][i] : 0;
+    return { text: `${mapOf(A, () => g.U.shuffle(A[0].map((_, k) => k)))}. What goes in row ${i + 1}, column ${j + 1} of its matrix?`, ans, kind: 'int', wrong: [flip, 0 - ans, A[i][i < c ? i : 0]],
+      steps: [`Column ${j + 1} is where ${vec(e)} goes`, `T${vec(e)} = ${vec(out)}`, `Row ${i + 1} of that column is ${m(ans)}: the number in front of ${ABC[j]} in the ${WHO[i]} entry`], sim: memo(() => run(A, e.map(x => 2 * x))[i] / 2) };
+  });
+  const SEE = [[[[1, 0], [0, -1]], 'Flips it across the x-axis'], [[[-1, 0], [0, 1]], 'Flips it across the y-axis'], [[[0, -1], [1, 0]], 'Quarter turn left'], [[[0, 1], [-1, 0]], 'Quarter turn right'], [[[-1, 0], [0, -1]], 'Half turn'], [[[0, 1], [1, 0]], 'Swaps x and y'], [[[1, 0], [0, 0]], 'Flattens it onto the x-axis'], [[[0, 0], [0, 1]], 'Flattens it onto the y-axis'], [[[2, 0], [0, 2]], 'Doubles every length'], [[[2, 0], [0, 1]], 'Stretches it sideways only'], [[[1, 0], [0, 2]], 'Stretches it upwards only']];
+  skill('lmap', 'lm_see', 'What does it do?', () => {
+    const o = g.U.shuffle(SEE).slice(0, 4), [A, name] = pick(o), c = cols(A, [0, 1]);
+    if (Math.random() < .5) return { text: 'What does this matrix do to the plane?', pre: grid('A', A), options: o.map(x => x[1]), ans: o.findIndex(x => x[0] === A), kind: 'choice', see: [A, name],
+      steps: ['Read the columns', `(1, 0) goes to ${vec(c[0])} and (0, 1) goes to ${vec(c[1])}`, name] };
+    return { text: `Which map does this: "${name}"?`, options: o.map(x => `T(x, y) = (${x[0].map(r => terms([[r[0], 'x'], [r[1], 'y']])).join(', ')})`), ans: o.findIndex(x => x[0] === A), kind: 'choice', see: [A, name],
+      steps: ['Follow the two arrows', `(1, 0) should go to ${vec(c[0])} and (0, 1) to ${vec(c[1])}`, `So T(x, y) = (${A.map(r => terms([[r[0], 'x'], [r[1], 'y']])).join(', ')})`] };
+  });
+  skill('lmap', 'lm_two', 'Two facts, then any vector', () => {
+    const [u, v] = pick([[[1, 1], [1, -1]], [[1, 0], [1, 1]], [[1, 2], [0, 1]], [[1, 1], [0, 1]], [[2, 1], [1, 1]], [[1, 2], [1, 1]], [[1, 0], [2, 1]]]), a = nz(-2, 3), b = nz(-2, 3), w = mix(a, u, b, v); let p, q, i, ans;
+    do { p = [ri(-4, 5), ri(-4, 5)]; q = [ri(-4, 5), ri(-4, 5)]; i = ri(0, 1); ans = a * p[i] + b * q[i]; } while (!p[i] || !q[i]);
+    return { text: `T is linear, T${vec(u)} = ${vec(p)} and T${vec(v)} = ${vec(q)}. What is the ${WHO[i]} entry of T${vec(w)}?`, ans, kind: 'int', wrong: [a * p[1 - i] + b * q[1 - i], p[i] + q[i], b * p[i] + a * q[i]],
+      steps: [`Build ${vec(w)} first: ${br(a)} × ${vec(u)} + ${br(b)} × ${vec(v)}`, `Same amounts on the results: ${br(a)} × ${vec(p)} + ${br(b)} × ${vec(q)}`, `The ${WHO[i]} entry: ${br(a * p[i])} + ${br(b * q[i])} = ${m(ans)}`],
+      sim: memo(() => { const D = u[0] * v[1] - v[0] * u[1], e1 = (v[1] * p[i] - u[1] * q[i]) / D, e2 = (u[0] * q[i] - v[0] * p[i]) / D; return e1 * w[0] + e2 * w[1]; }) }; // find where (1, 0) and (0, 1) go, then use the matrix
+  });
+  skill('lmap', 'lm_then', 'One after another', () => {
+    let S, T, P, i, j; do { S = full(2, 2); T = full(2, 2); P = mul(S, T); i = ri(0, 1); j = ri(0, 1); } while (P[i][j] === mul(T, S)[i][j]);
+    const e = unit(2, j), t = run(T, e), ans = P[i][j];
+    return { text: `You do T first, then S. What is in row ${i + 1}, column ${j + 1} of the matrix for the whole thing?`, pre: grid('S', S) + '\n\n' + grid('T', T), ans, kind: 'int', wrong: [mul(T, S)[i][j], S[i][j] * T[i][j]],
+      steps: ['First one on the right: the matrix is ST', `Column ${j + 1} is where ${vec(e)} ends up. T sends it to ${vec(t)}`, `Row ${i + 1} of S on that: ${br(S[i][0])} × ${br(t[0])} + ${br(S[i][1])} × ${br(t[1])} = ${m(ans)}`], sim: memo(() => run(S, run(T, e))[i]) };
+  });
+  skill('lmap', 'lm_ker', 'Kernel and image', () => {
+    const t = ri(0, 2);
+    if (!t) { const a = pick([-3, -2, -1, 1, 2, 3]), k = nz(-5, 5), s = pick([-3, -2, 2, 3]), A = [[a, 0 - a * k], [s * a, 0 - s * a * k]];
+      return { text: `${mapOf(A)}. It sends (k, 1) to (0, 0). What is k?`, ans: k, kind: 'int', wrong: [0 - k, A[0][1]], steps: [`First entry: ${terms([[a, 'k'], [A[0][1], '']])} = 0, so k = ${m(k)}`, `Check the second: ${br(A[1][0])} × ${br(k)} + ${br(A[1][1])} = 0`, `So the kernel is every multiple of (${m(k)}, 1)`], sim: () => 0 - A[1][1] / A[1][0] }; }
+    if (t === 1) { const n = ri(2, 6), r = ri(1, 6), k = ri(1, Math.min(n, r)), X = Math.random() < .5, ans = X ? n - k : k;
+      return { text: `T takes ${n} numbers in and gives ${r} out. Its ${X ? `image has dimension ${k}. What is the dimension of its kernel` : `kernel has dimension ${n - k}. What is the dimension of its image`}?`, ans, kind: 'int', wrong: [X ? Math.abs(r - k) : Math.abs(r - n + k), r, n],
+        steps: ['Kernel + image = number of inputs', `${n} − ${X ? k : n - k} = ${ans}`, `The ${r} outputs don't come into it`],
+        sim: memo(() => { let M; do { const B = Array.from({ length: r }, () => rnd(k)), C = Array.from({ length: k }, () => rnd(n)); M = mul(B, C); } while (rankOf(M) !== k); return X ? n - rankOf(M) : rankOf(M); }) }; }
+    const yes = Math.random() < .5, s = pick([-2, 2, 3]); let A; do { A = full(2, 2); if (!yes) A[1] = A[0].map(x => s * x); } while (yes && A[0][0] * A[1][1] === A[0][1] * A[1][0]);
+    const D = A[0][0] * A[1][1] - A[0][1] * A[1][0];
+    return { text: `${mapOf(A)}. Can you undo it?`, options: ['Yes, every output came from one input', 'No, different inputs give the same output'], ans: yes ? 0 : 1, kind: 'choice', M: A,
+      steps: [`Its determinant is ${br(A[0][0])} × ${br(A[1][1])} − ${br(A[0][1])} × ${br(A[1][0])} = ${m(D)}`, yes ? 'Not 0, so only (0, 0) goes to (0, 0) and nothing gets lost' : `0, because the second entry is ${m(s)} × the first. A whole line goes to (0, 0)`] };
+  });
+
   // ================================================================ pictures
   Object.assign(g.PIC.PICS, {
+    lmap: {
+      'Maps you can see': { try: 'Watch the two arrows. The green one lands on column 1 and the orange one on column 2. Then try the last one, where the whole square collapses onto a line.',
+        ctl: [{ label: 'The map', opts: ['do nothing', 'flip across the x-axis', 'quarter turn left', 'lean', 'stretch', 'flatten', '(2, 1) and (1, ½)'], val: 0 }],
+        draw: ([k]) => { const A = [[[1, 0], [0, 1]], [[1, 0], [0, -1]], [[0, -1], [1, 0]], [[1, 1], [0, 1]], [[2, 0], [0, 1.5]], [[1, 0], [0, 0]], [[2, 1], [1, .5]]][k], s = 36, ox = 150, oy = 110, P = (x, y) => [ox + s * (A[0][0] * x + A[0][1] * y), oy - s * (A[1][0] * x + A[1][1] * y)], D = A[0][0] * A[1][1] - A[0][1] * A[1][0], poly = pts => pts.map(p => P(...p).map(v => v.toFixed(1)).join(',')).join(' ');
+          const c = [A.map(r => r[0]), A.map(r => r[1])], e = [P(1, 0), P(0, 1)], ghost = `<rect x="${ox}" y="${oy - s}" width="${s}" height="${s}" fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+          const flat = D ? 0 : 3; // when both arrows share a line, move them apart so you can see both
+          return [svg(ln(10, oy, W - 10, oy, 'var(--line)', 1) + ln(ox, 6, ox, H - 6, 'var(--line)', 1) + ghost + `<polygon points="${poly([[0, 0], [1, 0], [1, 1], [0, 1]])}" fill="var(--acc)" fill-opacity=".25" stroke="var(--acc)" stroke-width="1"/>` + ln(ox, oy + flat, e[0][0], e[0][1] + flat, 'var(--acc)', 5) + ln(ox, oy - flat, e[1][0], e[1][1] - flat, 'var(--hot)', 5) + `<circle cx="${ox}" cy="${oy}" r="4" fill="var(--txt)"/>`, 'The unit square before (dashed) and after the map'),
+            `${vec(c[0])} and ${vec(c[1])}`, `Those are the columns. The determinant is ${m(D)}: ${!D ? 'the square has no area left, and you can\'t undo it.' : D < 0 ? 'same area, but flipped over.' : D === 1 ? 'same area as before.' : `${D} times the area.`}`]; } },
+    },
     vec: {
       'Perpendicular means zero': { try: 'Drag to 90°. The dot product hits exactly 0. Keep going and it turns negative.',
         ctl: [{ label: 'Angle between them', min: 0, max: 180, val: 40, unit: '°' }],
