@@ -350,6 +350,19 @@ UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id:
     q = make('rk_col'); const full = T(q.A), R = rk(full), okc = q.sets.map(s => s.length === R && rk(s) === R && rk(s.concat(full)) === R); if (okc.filter(Boolean).length !== 1 || !okc[q.ans]) fail('rk_col', 'not exactly one basis', q);
     q = make('lg_par'); if (q.ratio && (Math.abs(q.ratio(2, 1.3, .7) - q.ratio(5, 1.3, .7)) > 1e-9 ? 1 : 0) !== q.ans) fail('lg_par', 'link', q);
   }
+  // Cramer in terms of a: solve at three values of a. Maps: test the two promises on a grid of points.
+  for (let i = 0; i < 500; i++) {
+    let q = make('sy_par'); const hit = q.fs.map(f => [.37, 1.9, -2.3].every(a => { const [[p, b], [c, d]] = q.A(a), [e, h] = q.b, y = (h - c / p * e) / (d - c / p * b), x = (e - b * y) / p; return Math.abs((q.w ? y : x) - f(a)) < 1e-6; }));
+    if (hit.filter(Boolean).length !== 1 || !hit[q.ans]) fail('sy_par', 'not exactly one right formula', q);
+    const shown = q.options[q.ans].replace(/−/g, '-').replace(/(\d)a/g, '$1*a'); if (Math.abs(new Function('a', 'return ' + shown)(1.9) - q.fs[q.ans](1.9)) > 1e-9) fail('sy_par', 'shown formula ' + shown, q);
+    q = make('lm_test'); const P = [[0, 0], [1, 0], [0, 1], [2, 1], [-1, 3], [-2, -1]], same = (a, b) => a.every((v, j) => Math.abs(v - b[j]) < 1e-9), [z0, z1] = q.f(0, 0);
+    const lin = P.every(u => P.every(v => same(q.f(u[0] + v[0], u[1] + v[1]), q.f(...u).map((x, j) => x + q.f(...v)[j])) && [-1, 2, .5].every(c => same(q.f(c * u[0], c * u[1]), q.f(...u).map(x => c * x)))));
+    if ((z0 || z1 ? 0 : lin ? 2 : 1) !== q.ans) fail('lm_test', 'brute force disagrees', q);
+    q = make('lm_ker'); if (q.M && (rk(q.M) === 2 ? 0 : 1) !== q.ans) fail('lm_ker', 'rank is ' + rk(q.M), q);
+    q = make('lm_see'); const [M, name] = q.see, at = (x, y) => [M[0][0] * x + M[0][1] * y, M[1][0] * x + M[1][1] * y] + '';
+    const want = { 'Flips it across the x-axis': '3,-1', 'Flips it across the y-axis': '-3,1', 'Quarter turn left': '-1,3', 'Quarter turn right': '1,-3', 'Half turn': '-3,-1', 'Swaps x and y': '1,3', 'Flattens it onto the x-axis': '3,0', 'Flattens it onto the y-axis': '0,1', 'Doubles every length': '6,2', 'Stretches it sideways only': '6,1', 'Stretches it upwards only': '3,2' }[name];
+    if (at(3, 1) !== want) fail('lm_see', name + ' sends (3, 1) to ' + at(3, 1), q);
+  }
   if (Object.keys(seen).length !== 5) fails.push('mx_claims never gives some options');
   out.push('uni choices   ok');
 }
