@@ -203,7 +203,7 @@ x = 2:  4  against −1 + 5 = 4  ✓</pre>
   });
 
   // ================================================================ Maths A: contour lines and implicit differentiation
-  put({ id: 'cont', mod: 'Maths A', name: 'Contours and Implicit Slopes', tag: 'Lines of equal height, and how steep they are',
+  put({ id: 'contour', mod: 'Maths A', name: 'Contours and Implicit Slopes', tag: 'Lines of equal height, and how steep they are',
     lesson: `
 <ul>
 <li><b>Contour:</b> every (x, y) where f gives the same number c.</li>
@@ -215,7 +215,7 @@ x = 2:  4  against −1 + 5 = 4  ✓</pre>
 <li><b>Shortcut:</b> dy/dx = −fx/fy. Everything on one side first.</li>
 <li><b>MRS</b> = MUx/MUy, how much y you'd swap for one more x. The slope is minus that.</li>
 </ul>` }, 'partial', 1);
-  L.cont = [
+  L.contour = [
     { t: 'Lines of equal height', h: `
 <p>On a walking map, each brown line joins places at the same height. A function of two letters has a map like that too.</p>
 <p>Take f = xy. Which points have height 12?</p>
@@ -326,8 +326,8 @@ isocost:      −w/r</pre>
     () => { const a = ri(2, 5), b = ri(2, 5), d = ri(1, 5), e = ri(2, 6), c = ri(8, 20); return { y: `${a}e^(${b}y − ${d}) − ${e}x²`, c, f: (x, y) => a * Math.exp(b * y - d) - e * x * x, why: [`e^(${b}y − ${d}) = (${c} + ${e}x²)/${a}`, `ln, then + ${d}, then ÷ ${b}`],
       o: [[`y = (ln((${c} + ${e}x²)/${a}) + ${d})/${b}`, x => (Math.log((c + e * x * x) / a) + d) / b], [`y = (ln((${c} − ${e}x²)/${a}) + ${d})/${b}`, x => (Math.log((c - e * x * x) / a) + d) / b], [`y = ln((${c} + ${e}x²)/${a}) + ${d}/${b}`, x => Math.log((c + e * x * x) / a) + d / b], [`y = (ln((${c} + ${e}x²)/${a}) − ${d})/${b}`, x => (Math.log((c + e * x * x) / a) - d) / b]] }; },
   ];
-  skill('cont', 'co_level', 'Write the contour as y = ...', () => { const t = pick(CON)(); return choose(`f = ${t.y}. What is the contour at height ${t.c}?`, t, { f: t.f, c: t.c }); });
-  skill('cont', 'co_same', 'Stay on the same contour', () => {
+  skill('contour', 'co_level', 'Write the contour as y = ...', () => { const t = pick(CON)(); return choose(`f = ${t.y}. What is the contour at height ${t.c}?`, t, { f: t.f, c: t.c }); });
+  skill('contour', 'co_same', 'Stay on the same contour', () => {
     const t = ri(0, 2);
     if (t === 2) { const [a, b, r] = pick([[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15], [7, 24, 25]]), zero = Math.random() < .5, s = Math.random() < .5, x0 = s ? b : a, y0 = s ? a : b, X = zero ? 0 : y0, ans = zero ? r : x0;
       return { text: `A contour of f = x² + y² goes through (${x0}, ${y0}). It also goes through (${X}, y) with y > 0. What is y?`, ans, kind: 'int', wrong: [r * r, x0 + y0, y0], steps: [`Height: ${x0 * x0} + ${y0 * y0} = ${r * r}`, `y² = ${r * r} − ${X * X} = ${ans * ans}, so y = ${ans}`], sim: () => bisect(y => X * X + y * y - x0 * x0 - y0 * y0, 0, 100) }; }
@@ -336,13 +336,13 @@ isocost:      −w/r</pre>
     let p, x0, y0, X; do { p = ri(1, 3); x0 = ri(1, 5); y0 = ri(2, 9); X = ri(1, 6); } while (X === x0 || x0 ** p * y0 > 300); const c = x0 ** p * y0, ans = F(c, X ** p), s = `x${SUP[p]}y`;
     return { text: `A contour of f = ${s} goes through (${x0}, ${y0}). It also goes through (${X}, y). What is y?`, ans, kind: 'num', wrong: [c, y0 + x0 - X, F(c, X * p + 1)], steps: [`Height: ${x0 ** p} × ${y0} = ${c}`, `${X ** p} × y = ${c}, so y = ${ans}`], sim: () => bisect(y => X ** p * y - c, 0, 1000) };
   });
-  skill('cont', 'co_scale', 'Returns to scale', () => {
+  skill('contour', 'co_scale', 'Returns to scale', () => {
     const a = ri(2, 9), b = Math.random() < .3 ? 10 - a : ri(1, 9), s = a + b, A = ri(2, 20), q = `Q = ${A}K^${a / 10} × L^${b / 10}`, sum = `Add the powers: ${a / 10} + ${b / 10} = ${s / 10}`;
     if (Math.random() < .5) return { text: `${q}. Returns to scale?`, options: ['Increasing', 'Constant', 'Decreasing'], ans: s > 10 ? 0 : s === 10 ? 1 : 2, kind: 'choice', cd: [A, a / 10, b / 10], steps: [sum, `${s > 10 ? 'Above 1: increasing' : s === 10 ? 'Exactly 1: constant' : 'Below 1: decreasing'}. The ${A} in front doesn't matter`] };
     const k = pick([2, 3, 4]), ans = k ** (s / 10);
     return { text: `${q}. You multiply both inputs by ${k}. Output gets multiplied by what? (2 decimals)`, ans, kind: 'num', tol: Math.max(.006, ans * .005), wrong: [k * s / 10, k, A * ans], steps: [sum, s === 10 ? 'So output goes up by exactly as much as the inputs' : `${k}^${s / 10} = ${dec(ans, 2)}`], sim: () => { const f = (K, l) => A * K ** (a / 10) * l ** (b / 10); return f(3 * k, 5 * k) / f(3, 5); } };
   });
-  skill('cont', 'im_poly', 'Slope at a point', () => {
+  skill('contour', 'im_poly', 'Slope at a point', () => {
     let a, b, c, p, q, x, y, fx, fy; do { a = nz(-3, 4); b = ri(-3, 4); c = nz(-3, 4); p = ri(2, 3); q = ri(2, 3); x = nz(-3, 4); y = nz(-3, 4); fx = a * p * x ** (p - 1) + b * y; fy = b * x + c * q * y ** (q - 1); } while (!fx || !fy || Math.abs(fx) > 60 || Math.abs(fy) > 60);
     const f = (u, v) => a * u ** p + b * u * v + c * v ** q, ans = F(-fx, fy), s = terms([[a, 'x' + SUP[p]], [b, 'xy'], [c, 'y' + SUP[q]]]);
     return { text: `${s} = ${m(f(x, y))}. What is dy/dx at (${m(x)}, ${m(y)})?`, ans, kind: 'num', wrong: [F(fx, fy), F(-fy, fx), fy - b * x ? F(-fx, fy - b * x) : 0],
@@ -358,8 +358,8 @@ isocost:      −w/r</pre>
     () => { let p, q; do { p = ri(2, 5); q = ri(2, 5); } while (gcd(p, q) > 1); return { y: `x${SUP[p]}y${SUP[q]} = 9`, f: (x, y) => x ** p * y ** q, why: [`fx = ${p}x${SUP[p - 1]}y${SUP[q]} and fy = ${q}x${SUP[p]}y${SUP[q - 1]}`, 'Put −fx over fy and cancel'],
       o: [[`−${p}y/(${q}x)`, (x, y) => -p * y / (q * x)], [`−${q}y/(${p}x)`, (x, y) => -q * y / (p * x)], [`${p}y/(${q}x)`, (x, y) => p * y / (q * x)], [`−${p}x/(${q}y)`, (x, y) => -p * x / (q * y)]] }; },
   ];
-  skill('cont', 'im_form', 'Which dy/dx is right?', () => { const t = pick(FORM)(); return choose(`${t.y}. What is dy/dx?`, t, { slope: (x, y) => along(t.f, x, y) }); });
-  skill('cont', 'im_explog', 'Slopes with e and ln', () => {
+  skill('contour', 'im_form', 'Which dy/dx is right?', () => { const t = pick(FORM)(); return choose(`${t.y}. What is dy/dx?`, t, { slope: (x, y) => along(t.f, x, y) }); });
+  skill('contour', 'im_explog', 'Slopes with e and ln', () => {
     const t = ri(0, 2), a = ri(1, 5), b = ri(1, 6);
     if (t === 0) { const x = nz(-3, 4), y = ri(1, 5), ans = F(-2 * a * x * y, b);
       return { text: `What is the slope dy/dx of the contour of f = ${terms([[a, 'x²'], [b, 'ln y']]).replace(/(\d)ln/, '$1 ln')} at (${m(x)}, ${y})?`, ans, kind: 'num', wrong: [F(2 * a * x * y, b), F(-2 * a * x, b), F(-b, 2 * a * x * y)], steps: [`fx = ${2 * a}x = ${m(2 * a * x)}`, `fy = ${b}/y${y === 1 ? ` = ${b}` : ` = ${b}/${y}`}`, `−fx/fy = ${m(ans)}`], sim: () => along((u, v) => a * u * u + b * Math.log(v), x, y) }; }
@@ -368,7 +368,7 @@ isocost:      −w/r</pre>
     const y = nz(-4, 5), ans = -(y * y + a);
     return { text: `What is the slope dy/dx of the contour of f = ye^(xy) + ${a === 1 ? '' : a}x at (0, ${m(y)})?`, ans, kind: 'int', wrong: [-ans, -a, -(y + a)], steps: [`fx = y × ye^(xy) + ${a}. At x = 0 the e part is 1, so ${y * y} + ${a} = ${y * y + a}`, 'fy = e^(xy) + xye^(xy). At x = 0 that\'s 1', `−fx/fy = ${m(ans)}`], sim: () => along((u, v) => v * Math.exp(u * v) + a * u, 0, y) };
   });
-  skill('cont', 'im_mrs', 'MRS and isoquants', () => {
+  skill('contour', 'im_mrs', 'MRS and isoquants', () => {
     const a = ri(1, 9), b = ri(1, 9), x = ri(1, 12), y = ri(1, 12), mrs = Math.random() < .6, one = d => d / 10, ans = F(a * y, b * x);
     if (mrs) return { text: `u = x^${one(a)} × y^${one(b)}. What is the MRS (MUx/MUy) at x = ${x}, y = ${y}?`, ans, kind: 'num', wrong: [F(b * y, a * x), F(a * x, b * y), F(b * x, a * y)], steps: [`MRS = (a/b) × (y/x)`, `(${one(a)}/${one(b)}) × (${y}/${x}) = ${ans}`], sim: () => -along((u, v) => u ** one(a) * v ** one(b), x, y) };
     // here x is labour (along the bottom) and y is capital
@@ -538,7 +538,7 @@ q = 72 − 20  = 52  ✓</pre>
         return [svg(ln(X(-3), Y(0), X(9), Y(0), 'var(--line)', 1) + ln(X(0), Y(-2.3), X(0), Y(8.2), 'var(--line)', 1) + `<g stroke-dasharray="4 5">${ln(X(-2.3), Y(-2.3), X(8.2), Y(8.2), 'var(--mut)', 1)}</g>` + curve(t => 2 ** t, -3, 3.02, X, Y, 'var(--acc)') + curve(t => Math.log2(t), .21, 8.8, X, Y, 'var(--hot)') + ln(X(x), Y(v), X(v), Y(x), 'var(--mut)', 1) + dotAt(x, v, 'var(--acc)') + dotAt(v, x, 'var(--hot)') + txt(X(0) - 8, 16, '2ˣ', 'end', 'var(--acc)') + txt(X(9) + 4, Y(3.13) + 4, 'log₂ x', 'start', 'var(--hot)') + txt(X(8.4), 16, 'y = x'), 'The curves 2 to the x and log base 2, mirror images in the line y equals x'),
           `2^${m(x)} = ${dec(v, 2)}`, `And log₂(${dec(v, 2)}) = ${m(x)}. Swap the two coordinates and you're on the other curve, so they mirror each other.`]; } },
   };
-  g.PIC.PICS.cont = {
+  g.PIC.PICS.contour = {
     'What the slope tells you': { try: 'Slide x from 1 to 12 along the same curve. At first you\'d swap loads of y for one more x. By the end, hardly any.',
       ctl: [{ label: 'x', min: 1, max: 12, val: 3, unit: '' }, { label: 'Utility, xy', opts: ['12', '24'], val: 0 }],
       draw: ([x, i]) => { const c = [12, 24][i], y = c / x, s = y / x, X = t => 26 + t * 23, Y = t => H - 22 - t * 12, clip = Math.min(1.6, (13 - y) / s, y / s + 9), a = Math.max(.2, x - Math.max(clip, .12)), b = Math.min(12.8, x + Math.min(2.6, y / s)), high = y > 13, faint = [12, 24][1 - i];

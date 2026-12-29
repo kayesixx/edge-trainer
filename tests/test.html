@@ -53,6 +53,8 @@ for (const id in SK) {
 SECTIONS.forEach(([n, ids]) => ids.forEach(id => SK[id] || fails.push('section ' + n + ' missing ' + id)));
 SPEED.forEach(id => SK[id] || fails.push('speed missing ' + id));
 UNITS.concat(UNI).forEach(u => CUR.skillsOf(u.id).length || fails.push('unit ' + u.id + ' has no skills'));
+// a uni topic that reuses a main unit's id would replace its lesson
+{ const ids = UNITS.concat(UNI).map(u => u.id), twice = ids.filter((x, i) => ids.indexOf(x) !== i); if (twice.length) fails.push('unit id used twice: ' + twice); }
 // lessons: every unit has pages, every check marks its own answer right, and simulations agree
 let checks = 0;
 UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id: 'lik' }]).forEach(u => {
@@ -385,6 +387,8 @@ UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id:
     if (i < 200) { q = make('cx_type'); let w = bend(Array.from({ length: 300 }, () => { const a = rnd(...q.dom), b = a + (rnd(...q.dom) - a) * .3; return [(q.f1(a) + q.f1(b)) / 2, q.f1((a + b) / 2)]; })); if (w !== q.ans) fail('cx_type', 'chords say ' + w, q);
       q = make('cx_two'); w = bend(Array.from({ length: 2000 }, () => { const [a, b, c, d] = [0, 0, 0, 0].map(() => rnd(-5, 5)); return [(q.f2(a, b) + q.f2(c, d)) / 2, q.f2((a + c) / 2, (b + d) / 2)]; })); if (w !== q.ans) fail('cx_two', 'chords say ' + w, q); }
     q = make('cx_high'); { const [f, a] = q.near, l = f(a - .5), r = f(a + .5); if ((l > 0 && r > 0 ? 1 : l < 0 && r < 0 ? 0 : 2) !== q.ans) fail('cx_high', 'nearby values disagree', q); }
+    q = make('iq_kind'); { const [f, x] = q.line, s = f(x + 1) + f(x - 1) - 2 * f(x); if ((s < 0 ? 0 : 1) !== q.ans || Math.abs(f(x + 1) - f(x - 1)) > 1e-6) fail('iq_kind', 'walking along the line disagrees', q); }
+    q = make('iq_state'); if (q.cap) { const [f, c] = q.cap; if ((f(c + .01) > f(c) ? 0 : 1) !== q.ans) fail('iq_state', 'a bit more room disagrees', q); }
     q = make('co_scale'); if (q.cd) { const [A, a, b] = q.cd, r = A * 6 ** a * 10 ** b / (A * 3 ** a * 5 ** b) - 2; if ((Math.abs(r) < 1e-9 ? 1 : r > 0 ? 0 : 2) !== q.ans) fail('co_scale', 'doubling gives ' + (r + 2), q); }
   }
   if (Object.keys(seen).length !== 5) fails.push('mx_claims never gives some options');
