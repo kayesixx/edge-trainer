@@ -53,6 +53,12 @@
   }
 
   // ------------------------------------------------------------ home
+  function unitCard(u, i, num, lock) {
+    const m = mastery(u.id), pass = S.passed[u.id];
+    return `<button class="unit ${lock ? 'locked' : ''} ${pass ? 'passed' : ''}" data-go="${lock ? '' : 'unit:' + i}">
+  <span class="num">${pass ? '✓' : lock ? '🔒' : num}</span>
+  <span class="ut"><b>${esc(u.name)}</b><small>${esc(u.tag)}${pagesOf(u.id) ? ` · lesson ${Math.min(S.les[u.id] || 0, pagesOf(u.id))}/${pagesOf(u.id)}` : ''}${pass ? ` · boss ${pass}/10` : ''}</small><i class="bar"><i style="width:${Math.round(m * 100)}%"></i></i></span></button>`;
+  }
   function home() {
     stopTimer();
     const r = rank(), next = UNITS.findIndex(u => !S.passed[u.id]), dl = daysLeft();
@@ -83,12 +89,9 @@
  <button class="mode" data-go="stats"><b>Stats</b><span>Accuracy by skill, history, backup</span></button>
 </div>
 <h2>The path</h2>
-<div class="path">${UNITS.map((u, i) => {
-      const m = mastery(u.id), lock = !unlocked(i), pass = S.passed[u.id];
-      return `<button class="unit ${lock ? 'locked' : ''} ${pass ? 'passed' : ''}" data-go="${lock ? '' : 'unit:' + i}">
-  <span class="num">${pass ? '✓' : lock ? '🔒' : i + 1}</span>
-  <span class="ut"><b>${esc(u.name)}</b><small>${esc(u.tag)}${pagesOf(u.id) ? ` · lesson ${Math.min(S.les[u.id] || 0, pagesOf(u.id))}/${pagesOf(u.id)}` : ''}${pass ? ` · boss ${pass}/10` : ''}</small><i class="bar"><i style="width:${Math.round(m * 100)}%"></i></i></span></button>`;
-    }).join('')}</div>
+<div class="path">${UNITS.map((u, i) => unitCard(u, i, i + 1, !unlocked(i))).join('')}</div>
+<h2>Uni maths</h2><p class="muted">For your degree. Always open, and kept out of the daily mix and mocks.</p>
+<div class="path">${UNI.map(u => `<h3>${esc(u.mod)}</h3>${unitCard(u, u.id, '•', false)}`).join('')}</div>
 <footer>${S.unlockAll ? '' : '<button class="link" data-act="unlock">Already know some of this? Unlock every unit</button> · '}<button class="link" data-act="howto">How to use this</button>
  · <a class="link" href="https://github.com/kayesixx/edge-trainer" target="_blank" rel="noopener">Source</a></footer>`;
   }
@@ -110,9 +113,9 @@
   // ------------------------------------------------------------ unit
   function unit(i) {
     stopTimer();
-    const u = UNITS[i], pass = S.passed[u.id];
+    const u = uOf(i), pass = S.passed[u.id];
     app.innerHTML = `${back()}
-<div class="kicker">Unit ${i + 1} · ${esc(u.tag)}</div><h2>${esc(u.name)}</h2>
+<div class="kicker">${u.mod ? esc(u.mod) : `Unit ${i + 1}`} · ${esc(u.tag)}</div><h2>${esc(u.name)}</h2>
 ${pagesOf(u.id) ? `<button class="mode main lesbtn" data-go="lesson:${i}"><b>${lesDone(u.id) ? 'Lesson done ✓ · read it again' : (S.les[u.id] ? `Continue the lesson: page ${S.les[u.id] + 1} of ${pagesOf(u.id)}` : 'Start the lesson')}</b><span>${pagesOf(u.id)} short pages, each with a question · about ${lesMins(u.id)} minutes</span><i class="bar"><i style="width:${Math.round(100 * Math.min(1, (S.les[u.id] || 0) / pagesOf(u.id)))}%"></i></i></button>` : ''}
 <details class="lesson cheat" ${pagesOf(u.id) ? '' : 'open'}><summary><b>Cheat sheet</b> <small>the whole unit on one page</small></summary>${u.lesson}</details>
 ${picsOf(u.id).filter(([, p]) => (S.les[u.id] || 0) > p).map(([t, p]) => `<button class="mode picbtn" data-go="pic:${i}-${p}"><b>See it: ${esc(t)}</b><span>A picture you can move · 2 minutes</span></button>`).join('')}
@@ -129,12 +132,13 @@ ${picsOf(u.id).filter(([, p]) => (S.les[u.id] || 0) > p).map(([t, p]) => `<butto
   // ------------------------------------------------------------ step-by-step lesson
   let LZ = null;
   const XL = { ob: { id: 'ob', name: 'Orderbooks' }, iv: { id: 'iv', name: 'Intervals' }, bo: { id: 'bo', name: 'Beat the Odds' }, nl: { id: 'nl', name: 'NumberLogic' }, lik: { id: 'lik', name: 'Likelihood list' } };
-  const uOf = i => typeof i === 'string' ? XL[i] : UNITS[i];
-  const lesBack = i => typeof i === 'string' ? i : 'unit:' + i;
+  // A unit is a number on the main path, or a name: an Optiver lesson (XL) or a Uni maths unit (UNI).
+  const uOf = i => typeof i === 'string' ? XL[i] || UNI.find(u => u.id === i) : UNITS[i];
+  const lesBack = i => XL[i] ? i : 'unit:' + i;
   function lesson(i, p) {
     stopTimer(); Z = null;
     const u = uOf(i), pages = LES[u.id] || [];
-    if (!pages.length) return typeof i === 'string' ? go(i) : unit(i);
+    if (!pages.length) return XL[i] ? go(i) : unit(i);
     if (p === undefined) p = lesDone(u.id) ? 0 : Math.min(S.les[u.id] || 0, pages.length - 1);
     const pg = pages[p], q = pg.q, seen = (S.les[u.id] || 0) > p;
     LZ = { i, p, q, done: false };
@@ -171,7 +175,7 @@ ${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button cl
     if (!LZ.q) { S.les[u.id] = Math.max(S.les[u.id] || 0, LZ.p + 1); save(); }
     if (LZ.p + 1 < pagesOf(u.id)) return lesson(LZ.i, LZ.p + 1);
     const i = LZ.i; LZ = null;
-    if (typeof i === 'string') { go(i); const c = document.querySelector('.card h2'); if (c) c.insertAdjacentHTML('afterend', '<div class="fb good"><b>Lesson complete.</b> ' + (i === 'ob' || i === 'iv' ? 'Now do the untimed Practice until each pattern is instant, then a timed run.' : 'Now do a timed run and read every miss in the review.') + '</div>'); return; }
+    if (XL[i]) { go(i); const c = document.querySelector('.card h2'); if (c) c.insertAdjacentHTML('afterend', '<div class="fb good"><b>Lesson complete.</b> ' + (i === 'ob' || i === 'iv' ? 'Now do the untimed Practice until each pattern is instant, then a timed run.' : 'Now do a timed run and read every miss in the review.') + '</div>'); return; }
     unit(i);
     const top = document.querySelector('.lesbtn');
     if (top) top.insertAdjacentHTML('beforebegin', '<div class="fb good"><b>Lesson complete.</b> Now practise until it feels easy, then take the boss test.</div>');
@@ -241,10 +245,10 @@ ${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button cl
     const right = Z.res.filter(r => r.ok).length, wrong = Z.res.filter(r => !r.ok && !r.skip).length, sec = Math.round((Date.now() - Z.t0) / 1000);
     let head = '';
     if (Z.mode === 'boss') {
-      const u = UNITS[Z.unit], pass = right >= 8, first = pass && !S.passed[u.id];
+      const u = uOf(Z.unit), pass = right >= 8, first = pass && !S.passed[u.id];
       if (pass) S.passed[u.id] = Math.max(S.passed[u.id] || 0, right);
       if (first) S.xp += 100;
-      head = pass ? `<h2 class="good">Boss beaten: ${right}/10</h2><p>${first ? '+100 XP. ' : ''}${Z.unit + 1 < UNITS.length ? `<b>${esc(UNITS[Z.unit + 1].name)}</b> is unlocked.` : 'That was the last unit. Now it\'s mock OAs.'}</p>`
+      head = pass ? `<h2 class="good">Boss beaten: ${right}/10</h2><p>${first ? '+100 XP. ' : ''}${Z.unit + 1 < UNITS.length ? `<b>${esc(UNITS[Z.unit + 1].name)}</b> is unlocked.` : u.mod ? 'That topic is done.' : 'That was the last unit. Now it\'s mock OAs.'}</p>`
         : `<h2 class="bad">${right}/10: you need 8</h2><p>Review the misses below, practise the weak skills, then try again.</p>`;
     } else if (Z.mode === 'speed') {
       const score = right - wrong;
@@ -256,7 +260,7 @@ ${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button cl
     save();
     const miss = Z.res.filter(r => !r.ok);
     app.innerHTML = `${back()}<div class="card result">${head}
-${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${Z.unit}">Back to unit</button>${S.passed[UNITS[Z.unit].id] && Z.unit + 1 < UNITS.length ? `<button class="btn hot" data-go="unit:${Z.unit + 1}">Next unit →</button>` : `<button class="btn hot" data-go="boss:${Z.unit}">Retry boss</button>`}</div>` : `<div class="actions"><button class="btn hot" data-act="again">Go again</button></div>`}
+${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${Z.unit}">Back to unit</button>${S.passed[uOf(Z.unit).id] && Z.unit + 1 < UNITS.length ? `<button class="btn hot" data-go="unit:${Z.unit + 1}">Next unit →</button>` : `<button class="btn hot" data-go="boss:${Z.unit}">Retry boss</button>`}</div>` : `<div class="actions"><button class="btn hot" data-act="again">Go again</button></div>`}
 </div>${review(miss)}`;
     Z.again = Z.restart;
   }
@@ -295,9 +299,9 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
     for (let i = 0; i < ids.length; i++) { x -= w[i]; if (x <= 0) return ids[i]; }
     return ids[ids.length - 1];
   };
-  const startPractice = i => run({ title: UNITS[i].name + ' practice', mode: 'practice', feedback: 'hints', max: 10, pickSkill: weighted(skillsOf(UNITS[i].id)), restart: () => startPractice(i) });
+  const startPractice = i => run({ title: uOf(i).name + ' practice', mode: 'practice', feedback: 'hints', max: 10, pickSkill: weighted(skillsOf(uOf(i).id)), restart: () => startPractice(i) });
   const startDrill = id => run({ title: SK[id].name, mode: 'practice', feedback: 'hints', max: 10, pickSkill: () => id, restart: () => startDrill(id) });
-  const startBoss = i => { const ids = skillsOf(UNITS[i].id); const qs = U.shuffle(Array.from({ length: 10 }, (_, k) => make(ids[k % ids.length]))); run({ title: UNITS[i].name + ' boss', mode: 'boss', unit: i, qs, limit: 600, feedback: null }); };
+  const startBoss = i => { const ids = skillsOf(uOf(i).id); const qs = U.shuffle(Array.from({ length: 10 }, (_, k) => make(ids[k % ids.length]))); run({ title: uOf(i).name + ' boss', mode: 'boss', unit: i, qs, limit: 600, feedback: null }); };
   function startDaily() {
     const ids = UNITS.filter((u, i) => unlocked(i)).flatMap(u => skillsOf(u.id));
     run({ title: 'Daily mix', mode: 'daily', feedback: 'hints', max: 12, pickSkill: weighted(ids), restart: startDaily });
@@ -570,14 +574,14 @@ ${p.tip ? `<small>${esc(p.tip)}</small>` : ''}</div>`;
     const sp = S.speed.map(s => s.score), r = rank(), sigStats = sigSectionStats();
     app.innerHTML = `${back()}<h2>Stats</h2>
 <div class="stats"><div><b>${att}</b><span>questions answered</span></div><div><b>${att ? pct(cor / att) : '—'}</b><span>overall accuracy</span></div>
-<div><b>${Object.keys(S.passed).length}/${UNITS.length}</b><span>bosses beaten</span></div><div><b>${S.xp}</b><span>XP · ${esc(r.name)}</span></div></div>
+<div><b>${UNITS.concat(UNI).filter(u => S.passed[u.id]).length}/${UNITS.length + UNI.length}</b><span>bosses beaten</span></div><div><b>${S.xp}</b><span>XP · ${esc(r.name)}</span></div></div>
 <h3>Weakest skills</h3>${weak.length ? `<div class="skills">${weak.map(id => `<button class="chip" data-go="drill:${id}">${esc(SK[id].name)}<small>${pct(acc(id))}</small></button>`).join('')}</div><p class="muted">Last 10 attempts. Tap one to drill it.</p>` : '<p class="muted">Answer at least 3 questions of a skill to see it here.</p>'}
 <h3>80 in 8</h3>${sp.length ? `${spark(sp)}<p class="muted">Best ${Math.max(...sp)} · last ${sp[sp.length - 1]} · ${sp.length} runs. Aim for 40+, then 60+.</p>` : '<p class="muted">No runs yet.</p>'}
 <h3>Mock OAs</h3>${S.sims.length ? `<table class="sec">${S.sims.slice(-8).reverse().map(m => { const lo = m.per ? m.per.indexOf(Math.min(...m.per)) : -1; return `<tr><td>${niceDate(m.d)}</td><td><b>${m.score}/${m.of}</b></td><td class="muted">${lo >= 0 ? 'weakest: ' + esc(SECTIONS[lo][0]) : ''}</td></tr>`; }).join('')}</table>` : '<p class="muted">No mock OAs yet.</p>'}
 <h3>SIG mocks</h3>${S.sig.length ? `<table class="sec">${S.sig.slice(-8).reverse().map(m => { const low = (m.sections || []).find(x => !x.correct), section = low && SIG.SECTIONS.find(x => x.id === low.id); return `<tr><td>${niceDate(m.d)}</td><td><b>${m.score}/10</b></td><td class="muted">${clock(m.time)} · ${section ? 'weakest: ' + esc(section.name) : ''}</td></tr>`; }).join('')}</table><p class="muted">${sigStats.map(x => `${esc(x.name)} ${x.correct}/${x.total}`).join(' · ')}</p>` : '<p class="muted">No SIG mocks yet.</p>'}
 <h3>Market game</h3>${S.mm.length ? `<table class="sec">${S.mm.slice(-8).reverse().map(m => `<tr><td>${niceDate(m.d)}</td><td><b>${m.pnl >= 0 ? '+' : ''}${m.pnl}</b></td><td class="muted">quote error ${m.err}</td></tr>`).join('')}</table>` : '<p class="muted">No games yet.</p>'}
 <h3>Optiver drills</h3>${S.ob.length || S.iv.length || S.nl.length || S.bo.length || S.lk.length ? `<table class="sec">${S.ob.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Orderbooks ${r.score}/20</b></td><td class="muted">${r.wrong} wrong submits</td></tr>`).join('')}${S.iv.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Intervals ${r.score}%</b></td><td class="muted">${r.miss} missed</td></tr>`).join('')}${S.nl.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td>${r.net === undefined ? `<td><b>NumberLogic ${r.score}/20</b></td><td class="muted">${r.misses} missed</td>` : `<td><b>NumberLogic ${r.net}/26</b></td><td class="muted">${r.right} right · ${r.wrong} wrong · ${r.skipped} skipped</td>`}</tr>`).join('')}${S.bo.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Beat the Odds ${r.score} points</b></td><td class="muted">+${r.correct} · −${r.wrong} · ${r.skipped || 0} skipped · ${r.timeout || 0} timed out</td></tr>`).join('')}${S.lk.slice(-4).reverse().map(r => `<tr><td>${niceDate(r.d)}</td><td><b>Likelihood list ${r.score}/${r.of}</b></td><td class="muted">${r.skipped} skipped</td></tr>`).join('')}</table>` : '<p class="muted">No Optiver drill runs yet.</p>'}
-<h3>By unit</h3>${UNITS.map(u => `<details class="miss"><summary><b>${esc(u.name)}</b> <small>${S.passed[u.id] ? `boss ${S.passed[u.id]}/10 · ` : ''}mastery ${Math.round(mastery(u.id) * 100)}%</small></summary>
+<h3>By unit</h3>${UNITS.concat(UNI).map(u => `<details class="miss"><summary><b>${esc(u.name)}</b> <small>${S.passed[u.id] ? `boss ${S.passed[u.id]}/10 · ` : ''}mastery ${Math.round(mastery(u.id) * 100)}%</small></summary>
 <table class="sec">${skillsOf(u.id).map(id => { const k = S.sk[id]; return `<tr><td>${esc(SK[id].name)}</td><td>${k ? k.a : 0} done</td><td>${k ? pct(k.c / k.a) : '—'} all · ${pct(acc(id))} last 10</td></tr>`; }).join('')}</table></details>`).join('')}
 <h3>Backup</h3><p class="muted">Progress lives in this browser only. Download a backup to move it to another device or keep it safe.</p>
 <div class="actions"><button class="btn" data-act="backup">Download backup</button><label class="btn">Restore from backup<input type="file" id="restore" accept=".json,application/json" hidden></label></div><div id="rmsg"></div>`;
@@ -894,8 +898,8 @@ ${L.res.map((r, j) => {
   // ------------------------------------------------------------ events
   function go(where) {
     if (!where) return;
-    const [v, a] = where.split(':');
-    ({ home, unit: () => unit(+a), lesson: () => lesson(XL[a] ? a : +a), pic: () => lesson(...a.split('-').map(Number)), practice: () => startPractice(+a), drill: () => startDrill(a), boss: () => startBoss(+a), daily: startDaily, speed: startSpeed, sim: startSim, sig: sigIntro, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, lik: likelihoodIntro, plan, stats }[v] || home)();
+    const [v, a] = where.split(':'), key = x => /^\d+$/.test(x) ? +x : x;
+    ({ home, unit: () => unit(key(a)), lesson: () => lesson(key(a)), pic: () => lesson(...a.split('-').map(key)), practice: () => startPractice(key(a)), drill: () => startDrill(a), boss: () => startBoss(key(a)), daily: startDaily, speed: startSpeed, sim: startSim, sig: sigIntro, market: marketIntro, ob: obIntro, iv: ivIntro, nl: nlIntro, bo: boIntro, lik: likelihoodIntro, plan, stats }[v] || home)();
   }
   document.addEventListener('click', e => {
     const t = e.target.closest('button,[data-go]'); if (!t) return;

@@ -229,6 +229,18 @@ f.onload = async () => {
       for (let p = 0; p < 7; p++) { click('[data-act=lshow]'); click('#lfb [data-act=lnext]'); }
       has('Lesson complete', k + ' lesson finished'); has('Lesson done', k + ' lesson marked done'); click('[data-go=home]');
     }
+    for (const k of ['partial', 'hess', 'vec']) {
+      has('Uni maths', k + ' on home'); click(`[data-go="unit:${k}"]`); has('Cheat sheet', k + ' unit'); click(`[data-go="lesson:${k}"]`); has('Page 1 of 7', k + ' lesson opens');
+      let pics = 0;
+      for (let p = 0; p < 7; p++) { if (d.querySelector('.pic svg')) pics++; click('[data-act=lshow]'); click('#lfb [data-act=lnext]'); }
+      if (pics !== 1) throw new Error(k + ' picture');
+      has('Lesson complete', k + ' lesson finished'); click('[data-go^="pic:"]'); has('Try this', k + ' picture reopens'); click('.back');
+      click(`[data-go="practice:${k}"]`); await answerOne(true); click('[data-act=quit]');
+      click(`[data-go="unit:${k}"]`); click(`[data-go="boss:${k}"]`);
+      for (let q = 0; q < 10; q++) await answerOne(false);
+      has('Back to unit', k + ' boss result'); if (d.querySelector('[data-go*="NaN"], [data-go*="undefined"]')) throw new Error(k + ' boss links');
+      click(`[data-go="unit:${k}"]`); has('Cheat sheet', k + ' back to unit'); click('[data-go=home]');
+    }
     click('[data-go=lik]'); click('[data-act=likgo]'); click('[data-likpick="0"]');
     const likNow = w.Date.now.bind(w.Date); w.Date.now = () => likNow() + 91000;
     await waitFor(() => d.body.innerText.includes('Question 2/15'), 'unfinished likelihood ranking to time out');
