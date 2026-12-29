@@ -9,7 +9,9 @@
   const SUP = { 1: '', 2: '²', 3: '³', 4: '⁴', 5: '⁵' }, SUB = { 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 10: '₁₀' };
   const bisect = (f, lo, hi) => { const up = f(hi) > 0; for (let i = 0; i < 80; i++) { const q = (lo + hi) / 2; if ((f(q) > 0) === up) hi = q; else lo = q; } return (lo + hi) / 2; };
   // Slope of the contour through (x, y), found by stepping along it: move x a touch, then find the y that keeps f the same.
-  const along = (f, x, y) => { const c = f(x, y), h = 1e-4, at = X => { let v = y; for (let i = 0; i < 30; i++) v -= (f(X, v) - c) / ((f(X, v + 1e-6) - f(X, v - 1e-6)) / 2e-6); return v; }; return (at(x + h) - at(x - h)) / (2 * h); };
+  // Slope by walking a tiny way along the curve. Where it's steep, walk up instead of across and turn the answer over.
+  const walk = (f, x, y) => { const c = f(x, y), h = 1e-4, at = X => { let v = y; for (let i = 0; i < 30; i++) v -= (f(X, v) - c) / ((f(X, v + 1e-6) - f(X, v - 1e-6)) / 2e-6); return v; }; return (at(x + h) - at(x - h)) / (2 * h); };
+  const along = (f, x, y) => Math.abs(f(x + 1e-5, y) - f(x - 1e-5, y)) > Math.abs(f(x, y + 1e-5) - f(x, y - 1e-5)) ? 1 / walk((v, u) => f(u, v), y, x) : walk(f, x, y);
   // A multiple-choice question whose options carry functions, so the tests can check that only the marked one works.
   const choose = (text, t, extra) => { const o = shuffle(t.o); return Object.assign({ text, options: o.map(x => x[0]), ans: o.indexOf(t.o[0]), kind: 'choice', fs: o.map(x => x[1]), steps: [...t.why, `So it's ${t.o[0][0]}`] }, extra); };
 

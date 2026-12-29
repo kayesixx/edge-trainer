@@ -8,6 +8,7 @@
 <script src="../js/uni-a.js"></script>
 <script src="../js/uni-a2.js"></script>
 <script src="../js/uni-b.js"></script>
+<script src="../js/uni-b2.js"></script>
 <script src="../js/uni-linear.js"></script>
 <script src="../js/market.js"></script>
 <script src="../js/plan.js"></script>
@@ -387,6 +388,9 @@ UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id:
     if (i < 200) { q = make('cx_type'); let w = bend(Array.from({ length: 300 }, () => { const a = rnd(...q.dom), b = a + (rnd(...q.dom) - a) * .3; return [(q.f1(a) + q.f1(b)) / 2, q.f1((a + b) / 2)]; })); if (w !== q.ans) fail('cx_type', 'chords say ' + w, q);
       q = make('cx_two'); w = bend(Array.from({ length: 2000 }, () => { const [a, b, c, d] = [0, 0, 0, 0].map(() => rnd(-5, 5)); return [(q.f2(a, b) + q.f2(c, d)) / 2, q.f2((a + c) / 2, (b + d) / 2)]; })); if (w !== q.ans) fail('cx_two', 'chords say ' + w, q); }
     q = make('cx_high'); { const [f, a] = q.near, l = f(a - .5), r = f(a + .5); if ((l > 0 && r > 0 ? 1 : l < 0 && r < 0 ? 0 : 2) !== q.ans) fail('cx_high', 'nearby values disagree', q); }
+    q = make('in_ends'); { const [A, b] = q.sys, a = rk(A), w = rk(A.map((v, j) => [...v, b[j]])); if ((a === 3 ? 0 : w > a ? 1 : 2) !== q.ans) fail('in_ends', 'ranks ' + a + ' and ' + w, q); }
+    q = make('in_order'); { const R = () => [[1.3 + Math.random(), Math.random()], [Math.random() - .7, 2.2 + Math.random()]], [A, B, C] = [R(), R(), R()], ok = q.eq[1].map(f => { const [l, r] = q.eq[0](f(A, B, C), A, B, C); return l.every((w, j) => w.every((v, k) => Math.abs(v - r[j][k]) < 1e-7)); }); if (ok.filter(Boolean).length !== 1 || !ok[q.ans]) fail('in_order', 'real matrices disagree', q); }
+    q = make('it_conv'); if (q.tail) { const [f, b] = q.tail, piece = n => { const a = b ** n, h = (b ** (n + 1) - a) / 200; let s = 0; for (let j = 0; j < 200; j++) s += f(a + (j + .5) * h) * Math.abs(h); return s; }; if ((piece(21) / piece(20) < .999 ? 0 : 1) !== q.ans) fail('it_conv', 'pieces shrink by ' + piece(21) / piece(20), q); }
     q = make('iq_kind'); { const [f, x] = q.line, s = f(x + 1) + f(x - 1) - 2 * f(x); if ((s < 0 ? 0 : 1) !== q.ans || Math.abs(f(x + 1) - f(x - 1)) > 1e-6) fail('iq_kind', 'walking along the line disagrees', q); }
     q = make('iq_state'); if (q.cap) { const [f, c] = q.cap; if ((f(c + .01) > f(c) ? 0 : 1) !== q.ans) fail('iq_state', 'a bit more room disagrees', q); }
     q = make('co_scale'); if (q.cd) { const [A, a, b] = q.cd, r = A * 6 ** a * 10 ** b / (A * 3 ** a * 5 ** b) - 2; if ((Math.abs(r) < 1e-9 ? 1 : r > 0 ? 0 : 2) !== q.ans) fail('co_scale', 'doubling gives ' + (r + 2), q); }
