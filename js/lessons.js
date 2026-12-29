@@ -283,19 +283,23 @@ ways:   1  2  3  4  5  6  5  4  3  2  1</pre>
     { t: 'Arranging some: order matters', h: `
 <p>Gold, silver and bronze from 10 runners: 10 options for gold, 9 for silver, 8 for bronze.</p>
 <pre>10 × 9 × 8 = 720     written 10P3</pre>
+<p>The small number tells you <b>how many numbers to write</b>, going down from the big one. 7P2 = 7 × 6.</p>
 <p>Stop multiplying after as many slots as you're filling. Use this when <b>order matters</b>: rankings, passwords, seats.</p>`,
       q: Q('How many ways to pick a captain and a vice-captain from 12 players?', 132, 'int', '12 × 11 = 132. The two roles are different, so order matters.') },
     { t: 'Choosing a group: order doesn\'t matter', h: `
 <p>A committee of 3 from 10 people. If order mattered, it'd be 720. But {Ann, Bob, Cat} is the same committee in any of its 3! = 6 orders. So divide:</p>
-<pre>C(10,3) = 720 / 6 = 120       "10 choose 3"
-C(n,k)  = n! / (k! (n−k)!)</pre>
-<p><b>Rule:</b> count as if order mattered, then divide by k! for the orders you don't care about.</p>`,
-      q: Q('C(6,2): how many pairs can you pick from 6 people?', 15, 'int', '6 × 5 / 2 = 15.') },
+<pre>C(10,3) = 10P3 ÷ 3! = 720 ÷ 6 = 120       "10 choose 3"</pre>
+<p><b>Two steps, every time.</b> C(7,3):</p>
+<pre>1. Start at 7, write 3 numbers going down:  7 × 6 × 5 = 210
+2. Divide by 3!:                            210 ÷ 6   = 35</pre>
+<p>Watch step 2: it's 3! = 6, not 3. With a pair, 2! happens to be 2.</p>
+<p><b>Which one?</b> Would swapping two of them change anything? No (teams, pairs, hands of cards): divide. Yes (1st and 2nd place): don't.</p>
+<p>You'll also see it written with full factorials: total! ÷ (picked! × not picked!). For C(6,2) that's 6! ÷ (2! × 4!) = 15. It's the same sum: the 4! cancels, leaving 6 × 5 ÷ 2!. The two bottom numbers always add up to the top one (2 + 4 = 6).</p>`,
+      q: Q('C(6,2): how many pairs can you pick from 6 people?', 15, 'int', 'Two numbers down from 6: 6 × 5 = 30. Divide by 2! = 2, because Sam and Jo is the same pair as Jo and Sam. 15.') },
     { t: 'Computing "choose" fast', h: `
 <ul>
-<li>C(n,1) = n. C(n,2) = n(n−1)/2 (handshakes, pairs).</li>
-<li>C(n,k) = C(n, n−k). Choosing 8 from 10 to keep is the same as choosing 2 to drop: 45.</li>
-<li>C(n,3) = n(n−1)(n−2)/6.</li>
+<li>Same two steps, done in your head. Pairs: C(6,2) = 6 × 5 ÷ 2 = 15. Threes: C(6,3) = 6 × 5 × 4 ÷ 6 = 20.</li>
+<li>If the small number is big, flip it: C(10,8) = C(10,2). Choosing 8 from 10 to keep is the same as choosing 2 to drop: 45.</li>
 </ul>
 <p>Pascal's triangle has these numbers: each is the sum of the two above.</p>
 <pre>        1
@@ -319,10 +323,10 @@ C(n,k)  = n! / (k! (n−k)!)</pre>
     { t: 'Counting gives probability', h: `
 <p>Put counting into the probability rule. Draw 2 cards; P(both aces)?</p>
 <pre>ways to choose 2 aces:  C(4,2)  = 6
-ways to choose any 2:   C(52,2) = 1326
+ways to choose any 2:   C(52,2) = 52 × 51 ÷ 2! = 1326
 P = 6/1326 = 1/221</pre>
-<p>As long as you count the top and bottom the same way (both unordered here), it works.</p>`,
-      q: Q('A bag has 5 red and 5 blue balls. You take 3. P(all red)?', F(1, 12), 'prob', 'C(5,3)/C(10,3) = 10/120 = 1/12.') },
+<p><b>Top:</b> pick from the ones you want (4 aces). <b>Bottom:</b> pick the same number from everything (52 cards). Count both the same way, both without order here.</p>`,
+      q: Q('A bag has 5 red and 5 blue balls. You take 3. P(all red)?', F(1, 12), 'prob', 'Top, 3 from the 5 reds: 5 × 4 × 3 ÷ 3! = 10. Bottom, 3 from all 10 balls: 10 × 9 × 8 ÷ 3! = 120. 10/120 = 1/12.') },
     { t: 'Grid paths', h: `
 <p>Walking from one corner of a grid to the other, 4 steps right and 3 up, how many routes? Every route is 7 moves; you just choose <i>which</i> 3 are "up".</p>
 <pre>C(7,3) = 35</pre>

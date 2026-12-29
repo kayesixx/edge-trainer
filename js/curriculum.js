@@ -394,10 +394,13 @@ mean = np        variance = np(1−p)</pre>
       return { text: `You flip a fair coin ${n} times. What is the probability of at least one head?`, ans, kind: 'prob', wrong: [F(n, 2 ** n), F(1, 2)],
         steps: [`Complement: P(no heads) = (1/2)^${n} = 1/${2 ** n}`, `P = 1 − 1/${2 ** n} = ${ans}`], sim: () => +range(1, n).some(() => Math.random() < 0.5) };
     }
-    const k = ri(0, n), ans = F(C(n, k), 2 ** n);
-    return { text: `You flip a fair coin ${n} times. What is the probability of exactly ${k} head${k === 1 ? '' : 's'}?`, ans, kind: 'prob', wrong: [F(1, 2 ** n), F(1, n + 1)],
-      steps: [`There are 2^${n} = ${2 ** n} equally likely sequences`, `Ways to place ${k} heads among ${n} flips: C(${n},${k}) = ${C(n, k)}`, `P = ${C(n, k)}/${2 ** n} = ${ans}`],
-      sim: () => +(range(1, n).filter(() => Math.random() < 0.5).length === k) };
+    // Only sequences short enough to list by hand: C(n,k) is taught in the next unit (see c_coins).
+    const m = ri(2, 3), k = ri(0, m);
+    const seqs = range(0, 2 ** m - 1).map(i => range(0, m - 1).map(j => (i >> j) & 1 ? 'H' : 'T').join('')).filter(q => q.split('H').length - 1 === k);
+    const ans = F(seqs.length, 2 ** m);
+    return { text: `You flip a fair coin ${m} times. What is the probability of exactly ${k} head${k === 1 ? '' : 's'}?`, ans, kind: 'prob', wrong: [F(1, 2 ** m), F(1, m + 1)],
+      steps: [`There are 2^${m} = ${2 ** m} equally likely sequences`, `List the ones that fit: ${seqs.join(', ')} (${seqs.length})`, `P = ${seqs.length}/${2 ** m} = ${ans}`],
+      sim: () => +(range(1, m).filter(() => Math.random() < 0.5).length === k) };
   });
   skill('prob1', 'p_atleast', '"At least one"', () => {
     const n = ri(2, 4), k = pick([1, 1, 2]), q = F(6 - k, 6), ans = F(1).sub(q.pow(n));
@@ -415,9 +418,15 @@ mean = np        variance = np(1−p)</pre>
   skill('counting', 'c_comb', 'Choosing a group', () => {
     const n = ri(5, 12), k = ri(2, Math.min(5, n - 2));
     return { text: `How many ways can you choose a committee of ${k} from ${n} people?`, ans: C(n, k), kind: 'int', wrong: [P(n, k)],
-      steps: [`Order doesn't matter: C(${n},${k}) = ${range(0, k - 1).map(i => n - i).join('×')} / ${k}!`, `= ${P(n, k)} / ${fact(k)} = ${C(n, k)}`] };
+      steps: [`Swapping two people changes nothing, so order doesn't matter: C(${n},${k})`, `${k} numbers down from ${n}: ${range(0, k - 1).map(i => n - i).join(' × ')} = ${P(n, k)}`, `Divide by ${k}! = ${fact(k)}: ${C(n, k)}`] };
   });
   const WORDS = ['LEVEL', 'BANANA', 'APPLE', 'TOFFEE', 'LETTER', 'BOOK', 'PEPPER', 'STATS', 'DADDY', 'ALPHA', 'COFFEE', 'MISSISSIPPI', 'TRADER', 'OPTION', 'MARKET', 'ARRAY'];
+  skill('counting', 'c_coins', 'Coin flips: exactly k heads', () => {
+    const n = ri(4, 6), k = ri(1, n - 1), ans = F(C(n, k), 2 ** n);
+    return { text: `You flip a fair coin ${n} times. What is the probability of exactly ${k} head${k === 1 ? '' : 's'}?`, ans, kind: 'prob', wrong: [F(1, 2 ** n), F(1, n + 1)],
+      steps: [`There are 2^${n} = ${2 ** n} equally likely sequences`, `Ways to place ${k} heads among ${n} flips: C(${n},${k}) = ${C(n, k)}`, `P = ${C(n, k)}/${2 ** n} = ${ans}`],
+      sim: () => +(range(1, n).filter(() => Math.random() < 0.5).length === k) };
+  });
   skill('counting', 'c_word', 'Letters with repeats', () => {
     const w = pick(WORDS), cnt = {};
     for (const ch of w) cnt[ch] = (cnt[ch] || 0) + 1;
@@ -877,7 +886,7 @@ mean = np        variance = np(1−p)</pre>
     ['Mental maths', ['m_mul', 'm_div', 'm_pct', 'm_dec', 'm_frac2dec', 'm_sq']],
     ['Fractions & odds', ['f_add', 'f_mul', 'f_of', 'f_odds', 'f_cmp']],
     ['Basic probability', ['p_die', 'p_2dice', 'p_cards', 'p_coins', 'p_atleast']],
-    ['Counting', ['c_perm', 'c_comb', 'c_word', 'c_atleast', 'c_grid', 'c_pairs']],
+    ['Counting', ['c_perm', 'c_comb', 'c_coins', 'c_word', 'c_atleast', 'c_grid', 'c_pairs']],
     ['Combining events', ['a_indep', 'a_urn2', 'a_incl', 'a_cards2']],
     ['Conditional probability', ['b_children', 'b_urns', 'b_test', 'b_dice', 'b_coin']],
     ['Expected value', ['e_die', 'e_bet', 'e_reroll', 'e_wait', 'e_max', 'e_lin']],
