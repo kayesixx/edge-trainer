@@ -95,6 +95,7 @@ label.btn{display:inline-block}
 .bo-option{justify-content:flex-start}
 .bo-clock{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin:8px 0}.bo-clock i{display:block;width:100%;height:100%;background:var(--hot);transition:width .25s linear}
 /* pictures inside lessons (js/pics.js) */
+.mx{background:#0a101c;border-radius:8px;padding:10px;overflow-x:auto;font-size:.95rem;line-height:1.45;margin:-6px 0 16px}
 .pic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px 14px;margin-top:10px}
 .pic svg{display:block;width:100%;background:#0a101c;border-radius:8px;margin-top:8px}.pic svg text{font-size:12px}
 .pic .muted{margin:6px 0 0;font-size:.85rem}.pica{margin:12px 0}.pica b{color:var(--acc);font-size:1.5rem}

@@ -229,10 +229,11 @@ f.onload = async () => {
       for (let p = 0; p < 7; p++) { click('[data-act=lshow]'); click('#lfb [data-act=lnext]'); }
       has('Lesson complete', k + ' lesson finished'); has('Lesson done', k + ' lesson marked done'); click('[data-go=home]');
     }
-    for (const k of ['partial', 'hess', 'vec']) {
-      has('Uni maths', k + ' on home'); click(`[data-go="unit:${k}"]`); has('Cheat sheet', k + ' unit'); click(`[data-go="lesson:${k}"]`); has('Page 1 of 7', k + ' lesson opens');
+    for (const k of w.UNI.map(u => u.id)) {
+      const n = w.LESSONS[k].length;
+      has('Uni maths', k + ' on home'); click(`[data-go="unit:${k}"]`); has('Cheat sheet', k + ' unit'); click(`[data-go="lesson:${k}"]`); has(`Page 1 of ${n}`, k + ' lesson opens');
       let pics = 0;
-      for (let p = 0; p < 7; p++) { if (d.querySelector('.pic svg')) pics++; click('[data-act=lshow]'); click('#lfb [data-act=lnext]'); }
+      for (let p = 0; p < n; p++) { if (d.querySelector('.pic svg')) pics++; click('[data-act=lshow]'); click('#lfb [data-act=lnext]'); }
       if (pics !== 1) throw new Error(k + ' picture');
       has('Lesson complete', k + ' lesson finished'); click('[data-go^="pic:"]'); has('Try this', k + ' picture reopens'); click('.back');
       click(`[data-go="practice:${k}"]`); await answerOne(true); click('[data-act=quit]');

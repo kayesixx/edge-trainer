@@ -7,6 +7,7 @@
   const $ = s => document.querySelector(s);
   const app = $('#app');
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const preBox = q => q.pre ? `<pre class="mx">${esc(q.pre)}</pre>` : ''; // lined-up grids and equations under a question
   const KEY = 'edge-trainer-v1';
   const TARGET = { name: 'SIG OA deadline', date: '2027-01-03' };
   const RANKS = [[0, 'Applicant'], [300, 'Spring Weeker'], [900, 'Intern'], [2000, 'Junior Trader'], [4000, 'Trader'], [7000, 'Senior Trader'], [12000, 'Head of Desk']];
@@ -91,7 +92,7 @@
 <h2>The path</h2>
 <div class="path">${UNITS.map((u, i) => unitCard(u, i, i + 1, !unlocked(i))).join('')}</div>
 <h2>Uni maths</h2><p class="muted">For your degree. Always open, and kept out of the daily mix and mocks.</p>
-<div class="path">${UNI.map(u => `<h3>${esc(u.mod)}</h3>${unitCard(u, u.id, '•', false)}`).join('')}</div>
+<div class="path">${UNI.map((u, i) => `${i && UNI[i - 1].mod === u.mod ? '' : `<h3>${esc(u.mod)}</h3>`}${unitCard(u, u.id, '•', false)}`).join('')}</div>
 <footer>${S.unlockAll ? '' : '<button class="link" data-act="unlock">Already know some of this? Unlock every unit</button> · '}<button class="link" data-act="howto">How to use this</button>
  · <a class="link" href="https://github.com/kayesixx/edge-trainer" target="_blank" rel="noopener">Source</a></footer>`;
   }
@@ -146,7 +147,7 @@ ${picsOf(u.id).filter(([, p]) => (S.les[u.id] || 0) > p).map(([t, p]) => `<butto
 <div class="prog"><i style="width:${100 * (p + 1) / pages.length}%"></i></div>
 <article class="lesson page"><h2>${esc(pg.t)}</h2>${pg.h}</article>
 ${PIC.get(u.id, pg.t) ? '<div class="pic"></div>' : ''}
-${q ? `<div class="card check"><div class="kicker">Your turn</div><div class="q">${esc(q.text)}</div>
+${q ? `<div class="card check"><div class="kicker">Your turn</div><div class="q">${esc(q.text)}</div>${preBox(q)}
 ${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button class="opt" data-lpick="${j}"><kbd>${j + 1}</kbd>${esc(o)}</button>`).join('')}</div>`
       : `<form id="lf" autocomplete="off"><input id="lans" inputmode="text" placeholder="${q.kind === 'prob' || q.kind === 'frac' ? 'e.g. 3/8 or 0.375' : 'answer'}"><button class="btn">Check</button></form>`}
 <div class="row"><button class="link" data-act="lshow">Show me the answer</button>${seen ? '<button class="link" data-act="lnext">Skip →</button>' : ''}</div><div id="lfb"></div></div>`
@@ -201,7 +202,7 @@ ${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button cl
 <div class="prog"><i style="width:${100 * Z.i / n}%"></i></div>
 <div class="card">
  ${Z.mode !== 'speed' ? `<div class="kicker">${esc(SK[q.skill].name)}</div>` : ''}
- <div class="q ${Z.mode === 'speed' ? 'big' : ''}">${esc(q.text)}${Z.mode === 'speed' ? ' =' : ''}</div>
+ <div class="q ${Z.mode === 'speed' ? 'big' : ''}">${esc(q.text)}${Z.mode === 'speed' ? ' =' : ''}</div>${preBox(q)}
  ${q.kind === 'choice' ? `<div class="opts">${q.options.map((o, j) => `<button class="opt" data-pick="${j}"><kbd>${j + 1}</kbd>${esc(o)}</button>`).join('')}</div>`
       : `<form id="af" autocomplete="off"><input id="ans" inputmode="text" placeholder="${q.kind === 'prob' ? 'e.g. 3/8 or 0.375' : q.kind === 'money' ? 'e.g. 4.50' : 'answer'}" autofocus>
    <button class="btn">${Z.mode === 'speed' ? '↵' : 'Submit'}</button></form>`}
@@ -269,7 +270,7 @@ ${Z.mode === 'boss' ? `<div class="actions"><button class="btn" data-go="unit:${
     return `<h3>Review your misses</h3>${miss.map(r => {
       const q = r.q, right = q.kind === 'choice' ? q.options[q.ans] : U.fmt(q.ans, q.kind, true);
       const given = r.skip || r.given === '' || r.given == null ? 'skipped' : q.kind === 'choice' && /^\d+$/.test(String(r.given)) ? q.options[r.given] : r.given;
-      return `<details class="miss"><summary>${esc(q.text)}<br><small>you: ${esc(given)} · answer: <b>${esc(right)}</b></small></summary><ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${slipBox(q.pair, r.given)}</details>`;
+      return `<details class="miss"><summary>${esc(q.text)}<br><small>you: ${esc(given)} · answer: <b>${esc(right)}</b></small></summary>${preBox(q)}<ol class="steps">${q.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>${slipBox(q.pair, r.given)}</details>`;
     }).join('')}`;
   }
 

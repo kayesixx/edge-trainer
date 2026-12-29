@@ -1,5 +1,5 @@
 'use strict';
-// Uni maths: Maths A, Maths B and Linear. Same shape as the main path (lesson, picture, drills, boss) but kept
+// Uni maths: Maths A and Maths B (Linear is in uni-linear.js). Same shape as the main path (lesson, picture, drills, boss) but kept
 // separate from it: always open, and never mixed into the daily mix, the mock OAs or the SIG plan.
 // Here sim() recomputes the answer a second way (nudging the function, or plugging back in) for the tests.
 (function (g) {
@@ -20,6 +20,17 @@
   const dxy = (f, x, y) => (f(x + .01, y + .01) - f(x + .01, y - .01) - f(x - .01, y + .01) + f(x - .01, y - .01)) / 4e-4;
 
   const UNI = [
+    { id: 'rules', mod: 'Maths A', name: 'Derivative Rules', tag: 'Product, quotient, chain, e and ln',
+      lesson: `
+<ul>
+<li><b>Power:</b> xⁿ → n × xⁿ⁻¹. Rewrite first: 1/x² is x⁻², and √x is x to the ½.</li>
+<li><b>Product:</b> (fg)' = f'g + fg'. Two things multiplied.</li>
+<li><b>Quotient:</b> (f/g)' = (f'g − fg') ÷ g². Top first, bottom squared.</li>
+<li><b>Chain:</b> one thing inside another. Outside first, then × the derivative of the inside.</li>
+<li><b>e:</b> e^(inside) → inside' × e^(inside)</li>
+<li><b>ln:</b> ln(inside) → inside' ÷ inside</li>
+<li><b>Tangent at a:</b> y = f(a) + f'(a)(x − a)</li>
+</ul>` },
     { id: 'partial', mod: 'Maths A', name: 'Partial Derivatives', tag: 'Move one letter, freeze the other',
       lesson: `
 <ul>
@@ -31,6 +42,19 @@
 <li><b>Marginal product:</b> the partial derivative of output. How much more you get from a bit more K, with L fixed.</li>
 <li><b>Critical point:</b> set fx = 0 and fy = 0 and solve both.</li>
 </ul>` },
+    { id: 'mat', mod: 'Maths A', name: 'Matrices', tag: 'Grids of numbers you can multiply',
+      lesson: `
+<ul>
+<li><b>Order:</b> rows × columns. Rows first, always.</li>
+<li><b>a₂₁:</b> row 2, column 1.</li>
+<li><b>Transpose A':</b> rows become columns. 2 × 3 turns into 3 × 2.</li>
+<li><b>Add:</b> same order only, entry by entry.</li>
+<li><b>Multiply:</b> (m × n)(n × p) = m × p. The middle numbers must match.</li>
+<li><b>Each entry</b> of AB = a row of A · a column of B.</li>
+<li><b>Order matters:</b> AB and BA are usually different. (AB)' = B'A'.</li>
+<li><b>2 × 2 determinant:</b> ad − bc. If it's 0, there's no unique solution.</li>
+<li><b>Shortcuts:</b> |AB| = |A||B|. |kA| = kⁿ|A|. Swap two rows: × −1. Add a multiple of one row to another: no change.</li>
+</ul>` },
     { id: 'hess', mod: 'Maths B', name: 'Max, Min or Saddle', tag: 'What kind of flat spot is it?',
       lesson: `
 <ul>
@@ -41,16 +65,6 @@
 <li><b>D &lt; 0:</b> saddle. No need to look at fxx.</li>
 <li><b>D = 0:</b> the test can't tell you.</li>
 <li><b>Order of work:</b> first partials = 0, solve, second partials, D, decide.</li>
-</ul>` },
-    { id: 'vec', mod: 'Linear', name: 'Vectors', tag: 'Lists of numbers with a direction',
-      lesson: `
-<ul>
-<li><b>Add and scale</b> entry by entry: 2(1, 3) + (4, 0) = (6, 6).</li>
-<li><b>Dot product:</b> multiply matching entries, add up. The answer is one number.</li>
-<li><b>Length</b> = √(u · u). (3, 4) has length 5.</li>
-<li><b>Perpendicular</b> means the dot product is 0.</li>
-<li><b>Angle:</b> cos θ = u · v ÷ (length of u × length of v).</li>
-<li><b>Dependent:</b> one vector can be built from the others. For (a, b) and (c, d), that's when ad − bc = 0.</li>
 </ul>` },
   ];
 
@@ -266,113 +280,332 @@ fxx = 6x,  fyy = 2,  fxy = 0   →   D = 12x</pre>
       steps: [`fxx = 6x, which is ${m(A)} here. fyy = ${m(2 * c)} and fxy = 0`, `D = ${br(A)} × ${br(2 * c)} = ${m(D)}`, decide(D, A)] };
   });
 
-  // ================================================================ Linear: vectors
-  L.vec = [
-    { t: 'A list of numbers', h: `
-<p>A vector is a list of numbers in order. That's it. (3, 1) can be an arrow going 3 right and 1 up, or 3 shares of one company and 1 of another.</p>
-<p>You can do two things with them, both <b>entry by entry</b>:</p>
-<pre>add:    (3, 1) + (2, 4) = (5, 5)
-scale:  2 × (3, 1)      = (6, 2)</pre>
-<p>Everything else in linear algebra is built out of those two moves.</p>`,
-      q: Q('u = (2, 5) and v = (1, −3). What is the second entry of 2u + v?', 7, 'int', '2u = (4, 10). Add v: (5, 7). The second entry is 7.') },
-    { t: 'The dot product', h: `
-<p>Multiply matching entries, then add up. Two vectors go in and <b>one number</b> comes out.</p>
-<pre>(3, 1) · (2, 4) = 3 × 2 + 1 × 4 = 10</pre>
-<p>You already use this. Hold 3 shares at £2 and 1 share at £4, and your portfolio is worth £10. Holdings · prices = value.</p>
-<p>The answer is a number, <b>not</b> a vector. Writing (6, 4) is the usual slip.</p>`,
-      q: Q('You hold (10, 5) shares at prices (4, 6). What is it all worth in £?', 70, 'int', '10 × 4 + 5 × 6 = 40 + 30 = 70.') },
-    { t: 'Length', h: `
-<p>How long is the arrow (3, 4)? It's the long side of a right-angled triangle, so Pythagoras:</p>
-<pre>√(3² + 4²) = √25 = 5</pre>
-<p>With three entries it's the same, just one more square to add:</p>
-<pre>(2, 3, 6):  √(4 + 9 + 36) = √49 = 7</pre>
-<p>Squaring and adding is just the vector dotted with itself, so <b>length = √(u · u)</b>.</p>`,
-      q: Q('What is the length of (1, 4, 8)?', 9, 'int', '1 + 16 + 64 = 81, and √81 = 9.') },
-    { t: 'Perpendicular means zero', h: `
-<p>The dot product also tells you about direction:</p>
+  // ================================================================ Maths A: derivative rules
+  const d1 = (f, x) => (f(x + h) - f(x - h)) / (2 * h);
+  L.rules = [
+    { t: 'Slope at one point', h: `
+<p>f'(x) is the slope of the curve at x: <b>how fast f goes up when x goes up</b>.</p>
+<p>Say f'(2) = 5. Near x = 2, every extra 1 of x adds about 5. So an extra 0.1 adds about 0.5.</p>
+<p>Economists call this <b>marginal</b>. Marginal cost is just the slope of total cost: what one more unit costs you.</p>
+<p>The picture is f = x² at x = 1. Take two points, find the slope between them, then slide them together.</p>`,
+      q: Q("f'(3) = 4. If x goes from 3 to 3.2, about how much does f go up?", F(4, 5), 'num', 'Slope × change in x = 4 × 0.2 = 0.8.') },
+    { t: 'Rewrite it as a power', h: `
+<p>The power rule works on more than x² and x³. You just have to spot the power first.</p>
+<pre>1/x  = x⁻¹
+1/x² = x⁻²
+√x   = x to the ½</pre>
+<p>Then the usual two moves: bring the power down, drop it by one.</p>
+<pre>5/x² = 5x⁻²
+     → 5 × (−2) × x⁻³
+     = −10/x³</pre>
+<pre>√x → ½ × x to the −½
+   = 1/(2√x)</pre>
+<p><b>The trap:</b> dropping −2 by one gives −3, not −1. You go further from zero.</p>`,
+      q: Q("f = 6/x². What is f'(2)?", F(-3, 2), 'num', '6x⁻² → −12x⁻³ = −12/x³. At x = 2: −12/8 = −1.5.', { sim: () => d1(x => 6 / x ** 2, 2) }) },
+    { t: 'Two things multiplied', h: `
+<p>A shop's takings are price × customers. If both are changing, takings change for two reasons. So the rule has two parts:</p>
+<pre>(fg)' = f'g + fg'</pre>
+<p>First one moves while the second waits. Then swap.</p>
+<pre>y  = (x² + 1)(x + 4)
+f  = x² + 1    f' = 2x
+g  = x + 4     g' = 1
+y' = 2x(x + 4) + (x² + 1)</pre>
+<p><b>The trap:</b> multiplying the two derivatives. 2x × 1 is not the answer.</p>`,
+      q: Q("y = (x² + 2)(3x − 1). What is y' at x = 1?", 13, 'int', "f'g + fg' = 2x(3x − 1) + (x² + 2) × 3. At x = 1: 2 × 2 + 3 × 3 = 13.", { sim: () => d1(x => (x * x + 2) * (3 * x - 1), 1) }) },
+    { t: 'One thing over another', h: `
+<p>Nearly the product rule, with a minus sign and something underneath:</p>
+<pre>(f/g)' = (f'g − fg') ÷ g²</pre>
+<pre>y  = x/(x + 3)
+f  = x        f' = 1
+g  = x + 3    g' = 1
+y' = (1(x + 3) − x × 1) ÷ (x + 3)²
+   = 3/(x + 3)²</pre>
+<p><b>Two traps.</b> Start with the <b>top's</b> derivative, because swapping the order flips the sign. And don't forget to square the bottom.</p>`,
+      q: Q("y = (2x + 1)/(x + 1). What is y' at x = 1?", F(1, 4), 'num', 'Top: 2(x + 1) − (2x + 1) × 1 = 4 − 3 = 1. Bottom squared: 2² = 4. So 1/4.', { sim: () => d1(x => (2 * x + 1) / (x + 1), 1) }) },
+    { t: 'One thing inside another', h: `
+<p>y = (x² + 1)³ is a bracket <b>inside</b> a cube. Do the outside, leave the inside alone, then multiply by the derivative of the inside.</p>
+<pre>outside:  3 × (x² + 1)²
+inside:   x² + 1 → 2x
+y' = 3(x² + 1)² × 2x
+   = 6x(x² + 1)²</pre>
+<p>Why multiply? Think of gears. If the inside moves 2x times as fast as x, everything after it is sped up by 2x as well.</p>
+<p>A square root is the same thing with power ½:</p>
+<pre>√(x² + 9) → 2x ÷ (2√(x² + 9))
+          = x/√(x² + 9)</pre>`,
+      q: Q("y = (x² − 2)³. What is y' at x = 2?", 48, 'int', '3(x² − 2)² × 2x. At x = 2 the bracket is 2, so 3 × 4 × 4 = 48.', { sim: () => d1(x => (x * x - 2) ** 3, 2) }) },
+    { t: 'e and ln', h: `
+<p>These are the chain rule with two easy outsides.</p>
+<p><b>e</b> comes back unchanged, times the derivative of the power:</p>
+<pre>e^(4x)  → 4e^(4x)
+e^(x²)  → 2x e^(x²)</pre>
+<p><b>ln</b> turns into a fraction: derivative of the inside, over the inside.</p>
+<pre>ln x        → 1/x
+ln(x² + 5)  → 2x/(x² + 5)</pre>
+<p><b>The trap:</b> writing 1/(x² + 5) and stopping. The 2x on top is the chain rule, and it's the part people lose.</p>
+<p>Handy: e⁰ = 1. If the power is 0 at your point, the e part is just 1.</p>`,
+      q: Q("f = ln(x² + 1). What is f'(3)?", F(3, 5), 'num', '2x/(x² + 1) = 6/10 = 0.6.', { sim: () => d1(x => Math.log(x * x + 1), 3) }) },
+    { t: 'The tangent line', h: `
+<p>The tangent is the straight line that just touches the curve and has the same slope there. You need two numbers: the <b>height</b> and the <b>slope</b>.</p>
+<pre>y = f(a) + f'(a)(x − a)</pre>
+<p>For f = x² + 1 at x = 2:</p>
+<pre>height:  f(2) = 5
+slope:   f' = 2x, so f'(2) = 4
+y = 5 + 4(x − 2)
+  = 4x − 3</pre>
+<p>Check: put x = 2 in and you should get the height back. 8 − 3 = 5. Yes.</p>`,
+      q: Q('The tangent to y = x² + 3x at x = 1 is y = 5x + c. What is c?', -1, 'int', 'The height at x = 1 is 4. 5 × 1 + c = 4, so c = −1.') },
+    { t: 'Which rule do I use?', h: `
+<p>Look at how it's built:</p>
 <ul>
-<li><b>Positive:</b> they point roughly the same way.</li>
-<li><b>Zero:</b> they're at right angles (perpendicular).</li>
-<li><b>Negative:</b> they point roughly opposite ways.</li>
+<li><b>Two x-things multiplied?</b> Product.</li>
+<li><b>One x-thing over another?</b> Quotient.</li>
+<li><b>An x-thing inside something?</b> Chain.</li>
 </ul>
-<pre>(2, 1) · (−1, 2) = −2 + 2 = 0    →  perpendicular</pre>
-<p>So when a question says "perpendicular", write "dot product = 0" straight away and solve.</p>`,
-      q: Q('(2, k) and (6, 3) are perpendicular. What is k?', -4, 'int', '2 × 6 + k × 3 = 0, so 3k = −12 and k = −4.') },
-    { t: 'The angle', h: `
-<p>A big dot product might just mean long arrows. Divide the lengths out and only the direction is left:</p>
-<pre>cos θ = (u · v) ÷ (length of u × length of v)</pre>
-<p>For (3, 4) and (4, 3):</p>
-<pre>dot:      12 + 12 = 24
-lengths:  5 and 5
-cos θ  =  24/25          nearly 1, so nearly the same direction</pre>
-<p>It always lands between −1 and 1. If yours doesn't, you've slipped.</p>`,
-      q: Q('What is cos θ between (3, 4) and (5, 0)?', F(3, 5), 'num', 'Dot product 15. Lengths 5 and 5. 15/25 = 3/5.') },
-    { t: 'Building one from others', h: `
-<p>Can you make (5, 1) out of (1, 1) and (1, −1), just by scaling and adding?</p>
-<pre>a(1, 1) + b(1, −1) = (5, 1)
-first entries:   a + b = 5
-second entries:  a − b = 1
-add them:        2a = 6,  so a = 3 and b = 2</pre>
-<p>Check: (3, 3) + (2, −2) = (5, 1). Yes.</p>
-<p>Everything you can build this way is called the <b>span</b>. These two can build any point on the page, so they span the whole plane.</p>`,
-      q: Q('a(1, 1) + b(1, −1) = (7, 3). What is a?', 5, 'int', 'a + b = 7 and a − b = 3. Adding gives 2a = 10, so a = 5 (and b = 2).') },
-    { t: 'Is one of them wasted?', h: `
-<p>(1, 2) and (3, 6) look like two vectors, but the second is just 3 × the first. They lie on the same line, so the second gives you nothing new. They're <b>dependent</b>.</p>
-<p>If neither can be built from the other, they're <b>independent</b>.</p>
-<p>Quick test for (a, b) and (c, d):</p>
-<pre>ad − bc = 0      →  dependent
-ad − bc not 0    →  independent</pre>
-<pre>(1, 2), (3, 6):  1 × 6 − 2 × 3 = 0    dependent</pre>
-<p>Hold on to this question: <b>how many different directions do I really have?</b> Most of the module is asking it in different ways.</p>`,
-      q: Q('(2, 3) and (4, k) are dependent. What is k?', 6, 'int', '(4, k) must be 2 × (2, 3) = (4, 6). Or 2k − 12 = 0. Either way k = 6.') },
+<p>Sometimes you need two. x e^(3x) is a product, and one half of it needs the chain rule:</p>
+<pre>f = x          f' = 1
+g = e^(3x)     g' = 3e^(3x)
+y' = e^(3x) + 3x e^(3x)
+   = (1 + 3x)e^(3x)</pre>
+<p>When you're shown an answer and asked if it's right, look for the usual slips: inside's derivative missing, bottom not squared, half the product rule missing.</p>`,
+      q: MC('What is the derivative of √(x² + 7)?', ['1/(2√(x² + 7))', 'x/√(x² + 7)', '2x/√(x² + 7)', 'x√(x² + 7)'], 1, 'The root gives 1/(2√(x² + 7)), then × 2x for the inside. The 2s cancel.') },
   ];
-  skill('vec', 've_combo', 'Add and scale', () => {
-    const u = [nz(-5, 6), nz(-5, 6)], v = [nz(-5, 6), nz(-5, 6)], a = ri(2, 4), b = nz(-3, 3), i = ri(0, 1), r = u.map((x, k) => a * x + b * v[k]);
-    return { text: `u = ${vec(u)} and v = ${vec(v)}. What is the ${i ? 'second' : 'first'} entry of ${terms([[a, 'u'], [b, 'v']])}?`, ans: r[i], kind: 'int', wrong: [r[1 - i], a * u[i] - b * v[i]],
-      steps: [`Only the ${i ? 'second' : 'first'} entries matter: ${m(u[i])} and ${m(v[i])}`, `${a} × ${br(u[i])} + ${br(b)} × ${br(v[i])}`, `= ${m(a * u[i])} + ${br(b * v[i])} = ${m(r[i])}`] };
-  });
-  skill('vec', 've_dot', 'Dot product', () => {
-    const n = ri(2, 3), mk = () => Array.from({ length: n }, () => ri(-5, 7)), u = mk(), v = mk(), ans = dot(u, v);
-    return { text: `What is ${vec(u)} · ${vec(v)}?`, ans, kind: 'int', wrong: [u.concat(v).reduce((a, b) => a + b, 0), -ans],
-      steps: [`Multiply matching entries: ${u.map((x, i) => m(x * v[i])).join(', ')}`, `Add them up: ${m(ans)}`] };
-  });
-  const LEN = [[[3, 4], 5], [[5, 12], 13], [[8, 15], 17], [[6, 8], 10], [[1, 2, 2], 3], [[2, 3, 6], 7], [[1, 4, 8], 9], [[4, 4, 7], 9], [[2, 6, 9], 11], [[2, 4, 4], 6]];
-  skill('vec', 've_len', 'Length', () => {
-    const [b, ans] = pick(LEN), v = g.U.shuffle(b).map(x => Math.random() < .3 ? -x : x);
-    return { text: `What is the length of ${vec(v)}?`, ans, kind: 'int', wrong: [b.reduce((s, x) => s + x, 0), ans * ans],
-      steps: [`Square each: ${v.map(x => x * x).join(', ')} (negatives become positive)`, `Add: ${ans * ans}`, `Square root: ${ans}`], sim: () => Math.hypot(...v) };
-  });
-  skill('vec', 've_perp', 'Perpendicular', () => {
-    const c = pick([-3, -2, 2, 3, 4]), k = nz(-6, 6), a = nz(-4, 4), b = -k * c; // u·v = a(−kc) + k(ac) = 0
-    const v = [b, a * c], u = [a, k];
-    return { text: `(${m(u[0])}, k) and ${vec(v)} are perpendicular. What is k?`, ans: k, kind: 'int', wrong: [-k],
-      steps: ['Perpendicular means the dot product is 0', `${br(u[0])} × ${br(v[0])} + k × ${br(v[1])} = 0`, `${terms([[v[1], 'k']])} = ${m(-u[0] * v[0])}, so k = ${m(k)}`], sim: () => -u[0] * v[0] / v[1] };
-  });
-  skill('vec', 've_cos', 'The angle', () => {
-    const T = [[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13], [6, 8, 10], [5, 0, 5], [0, 2, 2], [8, 6, 10]];
-    let p, q; do { p = pick(T); q = pick(T); } while (p === q);
-    const u = [p[0], p[1]], v = [Math.random() < .3 ? -q[0] : q[0], q[1]], d = dot(u, v), ans = F(d, p[2] * q[2]);
-    return { text: `What is cos θ between ${vec(u)} and ${vec(v)}?`, ans, kind: 'num', wrong: [F(d, p[2] + q[2]), F(d, p[2] * p[2] * q[2])],
-      steps: [`Dot product: ${m(d)}`, `Lengths: ${p[2]} and ${q[2]}`, `cos θ = ${m(d)}/${p[2] * q[2]}${String(ans) === `${d}/${p[2] * q[2]}` ? '' : ` = ${m(ans)}`}`], sim: () => Math.cos(Math.atan2(v[1], v[0]) - Math.atan2(u[1], u[0])) };
-  });
-  skill('vec', 've_build', 'Build one from two', () => {
-    let u, v; do { u = [ri(1, 3), nz(-2, 3)]; v = [ri(1, 3), nz(-3, 2)]; } while (u[0] * v[1] === u[1] * v[0]);
-    const a = nz(-3, 5), b = nz(-3, 5), t = [a * u[0] + b * v[0], a * u[1] + b * v[1]];
-    return { text: `a${vec(u)} + b${vec(v)} = ${vec(t)}. What is a?`, ans: a, kind: 'int', wrong: [b, -a],
-      steps: [`First entries: ${terms([[u[0], 'a'], [v[0], 'b']])} = ${m(t[0])}`, `Second entries: ${terms([[u[1], 'a'], [v[1], 'b']])} = ${m(t[1])}`, `Solve the pair: a = ${m(a)}, b = ${m(b)}. Put them back in to check`],
-      sim: () => (t[0] * v[1] - t[1] * v[0]) / (u[0] * v[1] - u[1] * v[0]) };
-  });
-  skill('vec', 've_dep', 'Dependent or not', () => {
-    if (Math.random() < .5) {
-      const u = [nz(-4, 5), nz(-4, 5)], s = pick([-3, -2, 2, 3, 4]), v = u.map(x => x * s);
-      return { text: `${vec(u)} and (${m(v[0])}, k) are dependent. What is k?`, ans: v[1], kind: 'int', wrong: [-v[1], u[1] + v[0] - u[0]],
-        steps: ['Dependent means one is a multiple of the other', `${m(v[0])} is ${m(s)} × ${br(u[0])}`, `So k = ${m(s)} × ${br(u[1])} = ${m(v[1])}`], sim: () => u[1] * v[0] / u[0] };
+  skill('rules', 'ru_pow', 'Rewrite as a power', () => {
+    if (Math.random() < .4) {
+      const r = ri(1, 6), k = 2 * ri(1, 8), ans = F(k, 2 * r);
+      return { text: `f = ${k}√x. What is f'(${r * r})?`, ans, kind: 'num', wrong: [F(k * r, 2), F(k, r), F(k * r)],
+        steps: ['√x is x to the ½, which becomes 1/(2√x)', `f' = ${k}/(2√x) = ${k / 2}/√x`, `√${r * r} = ${r}, so ${k / 2}/${r}${String(ans) === `${k / 2}/${r}` ? '' : ' = ' + ans}`], sim: () => d1(x => k * Math.sqrt(x), r * r) };
     }
-    const dep = Math.random() < .5, u = [nz(-4, 4), nz(-4, 4)], s = pick([-2, 2, 3]), v = u.map(x => x * s);
-    if (!dep) v[1] += pick([-2, -1, 1, 2]);
-    const D = u[0] * v[1] - u[1] * v[0];
-    return { text: `Are ${vec(u)} and ${vec(v)} independent?`, options: ['Yes, independent', 'No, dependent'], ans: D ? 0 : 1, kind: 'choice',
-      steps: [`ad − bc = ${br(u[0])} × ${br(v[1])} − ${br(u[1])} × ${br(v[0])} = ${m(D)}`, D ? 'Not 0, so they\'re independent' : `It's 0, so they're dependent: the second is ${m(s)} × the first`] };
+    const n = ri(1, 3), k = ri(1, 9), x = pick([1, 2, -1, -2]), ans = F(-n * k, x ** (n + 1));
+    const den = p => p > 1 ? 'x' + ['', '', '²', '³', '⁴'][p] : 'x', neg = ['', '⁻¹', '⁻²', '⁻³', '⁻⁴'];
+    return { text: `f = ${k}/${den(n)}. What is f'(${m(x)})?`, ans, kind: 'num', wrong: [F(n * k, x ** (n + 1)), F(-n * k, x ** (n - 1))],
+      steps: [`Rewrite: ${k > 1 ? k : ''}x${neg[n]}`, `Power down, drop it by one: −${n * k > 1 ? n * k : ''}x${neg[n + 1]} = −${n * k}/${den(n + 1)}`, `At x = ${m(x)}: ${m(ans)}`], sim: () => d1(u => k / u ** n, x) };
+  });
+  skill('rules', 'ru_prod', 'Product rule', () => {
+    const a = nz(-5, 6), b = ri(2, 5), c = nz(-6, 6), x = nz(-2, 3), f = x * x + a, G = b * x + c, ans = 2 * x * G + f * b;
+    return { text: `y = (${terms([[1, 'x²'], [a, '']])})(${terms([[b, 'x'], [c, '']])}). What is y' at x = ${m(x)}?`, ans, kind: 'int', wrong: [2 * x * b, 2 * x * G - f * b, 2 * x * G],
+      steps: [`f' = 2x and g' = ${b}`, `f'g + fg' = 2x(${terms([[b, 'x'], [c, '']])}) + ${b}(${terms([[1, 'x²'], [a, '']])})`, `At x = ${m(x)}: ${br(2 * x)} × ${br(G)} + ${b} × ${br(f)} = ${m(ans)}`], sim: () => d1(u => (u * u + a) * (b * u + c), x) };
+  });
+  skill('rules', 'ru_quot', 'Quotient rule', () => {
+    let a, b, c, d, x, g0, sq, top, f0, f1;
+    do { sq = Math.random() < .4; a = ri(1, 4); b = nz(-5, 6); c = ri(1, 3); d = nz(-4, 5); x = nz(-2, 3); g0 = c * x + d;
+      f0 = sq ? a * x * x + b : a * x + b; f1 = sq ? 2 * a * x : a; top = f1 * g0 - f0 * c; } while (!g0 || Math.abs(g0) > 5 || !top);
+    const ans = F(top, g0 * g0), num = terms([[a, sq ? 'x²' : 'x'], [b, '']]), bot = terms([[c, 'x'], [d, '']]);
+    return { text: `y = (${num})/(${bot}). What is y' at x = ${m(x)}?`, ans, kind: 'num', wrong: [F(-top, g0 * g0), F(top, g0), F(f1, c)],
+      steps: [`f' = ${sq ? 2 * a + 'x' : a} and g' = ${c}`, `Top: f'g − fg' = ${br(f1)} × ${br(g0)} − ${br(f0)} × ${c} = ${m(top)}`, `Bottom squared: ${br(g0)}² = ${g0 * g0}. So ${m(top)}/${g0 * g0}${String(ans) === `${top}/${g0 * g0}` ? '' : ' = ' + m(ans)}`],
+      sim: () => d1(u => (sq ? a * u * u + b : a * u + b) / (c * u + d), x) };
+  });
+  const TRI = [[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13], [12, 5, 13]];
+  skill('rules', 'ru_chain', 'Chain rule', () => {
+    if (Math.random() < .4) {
+      const [x, k, r] = pick(TRI), ans = F(x, r);
+      return { text: `y = √(x² + ${k * k}). What is y' at x = ${x}?`, ans, kind: 'num', wrong: [F(1, 2 * r), F(2 * x, r)],
+        steps: [`Outside: 1/(2√(x² + ${k * k})). Inside: 2x`, `Multiply: x/√(x² + ${k * k})`, `The root is √${r * r} = ${r}, so ${x}/${r}${ans.d === r ? '' : ' = ' + ans}`], sim: () => d1(u => Math.sqrt(u * u + k * k), x) };
+    }
+    let a, x, inn; do { a = nz(-6, 5); x = nz(-2, 3); inn = x * x + a; } while (Math.abs(inn) > 5);
+    const n = ri(2, 4), ans = n * inn ** (n - 1) * 2 * x, sup = ['', '', '²', '³', '⁴'], s = terms([[1, 'x²'], [a, '']]);
+    return { text: `y = (${s})${sup[n]}. What is y' at x = ${m(x)}?`, ans, kind: 'int', wrong: [n * inn ** (n - 1), 2 * x * inn ** (n - 1)],
+      steps: [`Outside: ${n}(${s})${sup[n - 1]}`, `× the derivative of the inside, 2x = ${m(2 * x)}`, `The bracket is ${m(inn)}, so ${n} × ${br(inn)}${sup[n - 1]} × ${br(2 * x)} = ${m(ans)}`], sim: () => d1(u => (u * u + a) ** n, x) };
+  });
+  skill('rules', 'ru_explog', 'e and ln', () => {
+    if (Math.random() < .5) {
+      const a = ri(1, 3), b = ri(1, 9), x = nz(-3, 4), D = a * x * x + b, ans = F(2 * a * x, D), s = terms([[a, 'x²'], [b, '']]);
+      return { text: `f = ln(${s}). What is f'(${m(x)})?`, ans, kind: 'num', wrong: [F(1, D), F(2 * a, D)],
+        steps: ['Derivative of the inside, over the inside', `f' = ${2 * a}x/(${s})`, `At x = ${m(x)}: ${m(2 * a * x)}/${D}${String(ans) === `${2 * a * x}/${D}` ? '' : ' = ' + m(ans)}`], sim: () => d1(u => Math.log(a * u * u + b), x) };
+    }
+    const a = ri(1, 3), r = nz(-4, 4), ans = a * r, s = terms([[a, 'x²'], [-a * r, 'x']]);
+    return { text: `f = e^(${s}). What is f'(${m(r)})?`, ans, kind: 'int', wrong: [1, 2 * a * r],
+      steps: [`f' = (${terms([[2 * a, 'x'], [-a * r, '']])}) × e^(${s})`, `At x = ${m(r)} the power is 0, and e⁰ = 1`, `So it's just ${br(2 * a * r)} − ${br(a * r)} = ${m(ans)}`], sim: () => d1(u => Math.exp(a * u * u - a * r * u), r) };
+  });
+  skill('rules', 'ru_tan', 'Tangent line', () => {
+    const cube = Math.random() < .35, p = nz(-5, 5), q = nz(-6, 6), a = cube ? pick([-2, -1, 1, 2]) : nz(-3, 4), f = u => (cube ? u ** 3 : u * u) + p * u + q;
+    const y0 = f(a), k = (cube ? 3 * a * a : 2 * a) + p, c = y0 - k * a, askC = Math.random() < .6, ans = askC ? c : k;
+    return { text: `The tangent to y = ${terms([[1, cube ? 'x³' : 'x²'], [p, 'x'], [q, '']])} at x = ${m(a)} is y = mx + c. What is ${askC ? 'c' : 'm'}?`, ans, kind: 'int', wrong: [askC ? y0 : y0, askC ? k : c, -ans],
+      steps: [`Height at x = ${m(a)}: ${m(y0)}`, `Slope: ${terms([[cube ? 3 : 2, cube ? 'x²' : 'x'], [p, '']])} = ${m(k)}, so m = ${m(k)}`, ...(askC ? [`The line goes through (${m(a)}, ${m(y0)}): ${br(k)} × ${br(a)} + c = ${m(y0)}, so c = ${m(c)}`] : [])],
+      sim: () => { const s = d1(f, a); return askC ? f(a) - s * a : s; } };
+  });
+  // Each option carries its own function (fs) so the tests can confirm that exactly one is the true derivative.
+  const SPOT = [
+    a => { const b = ri(1, 9), s = `${a}x² + ${b}`, i = x => a * x * x + b; return { y: `√(${s})`, f: x => Math.sqrt(i(x)), why: `Outside gives 1/(2√(${s})), then × ${2 * a}x for the inside`,
+      o: [[`${a}x/√(${s})`, x => a * x / Math.sqrt(i(x))], [`1/(2√(${s}))`, x => .5 / Math.sqrt(i(x))], [`${2 * a}x/√(${s})`, x => 2 * a * x / Math.sqrt(i(x))], [`${a}x√(${s})`, x => a * x * Math.sqrt(i(x))]] }; },
+    a => { const b = ri(1, 9), s = `(${a}x + ${b})`, i = x => a * x + b; return { y: s + '³', f: x => i(x) ** 3, why: `3${s}², then × ${a} for the inside`,
+      o: [[`${3 * a}${s}²`, x => 3 * a * i(x) ** 2], [`3${s}²`, x => 3 * i(x) ** 2], [`${3 * a}${s}³`, x => 3 * a * i(x) ** 3], [`${3 * a}${s}`, x => 3 * a * i(x)]] }; },
+    a => { const s = `(x + ${a})`, i = x => x + a; return { y: `x/${s}`, f: x => x / i(x), why: `Top: 1 × ${s} − x × 1 = ${a}. Bottom: squared`,
+      o: [[`${a}/${s}²`, x => a / i(x) ** 2], [`${a}/${s}`, x => a / i(x)], [`−${a}/${s}²`, x => -a / i(x) ** 2], [`${a}x/${s}²`, x => a * x / i(x) ** 2]] }; },
+    a => { const e = `e^(${a}x)`, E = x => Math.exp(a * x); return { y: `x${e}`, f: x => x * E(x), why: `Product rule: 1 × ${e} + x × ${a}${e}`,
+      o: [[`(1 + ${a}x)${e}`, x => (1 + a * x) * E(x)], [`(1 + x)${e}`, x => (1 + x) * E(x)], [`${a}${e}`, x => a * E(x)], [`${a}x${e}`, x => a * x * E(x)]] }; },
+    a => ({ y: `x ln(${a}x)`, f: x => x * Math.log(a * x), why: `Product rule: 1 × ln(${a}x) + x × 1/x`,
+      o: [[`ln(${a}x) + 1`, x => Math.log(a * x) + 1], ['1/x', x => 1 / x], [`ln(${a}x)`, x => Math.log(a * x)], [`ln(${a}x) + ${a}`, x => Math.log(a * x) + a]] }),
+  ];
+  skill('rules', 'ru_spot', 'Which one is right?', () => {
+    const q = pick(SPOT)(ri(2, 5)), o = g.U.shuffle(q.o);
+    return { text: `What is the derivative of ${q.y}?`, options: o.map(x => x[0]), ans: o.indexOf(q.o[0]), kind: 'choice', f: q.f, fs: o.map(x => x[1]),
+      steps: [q.why, `That gives ${q.o[0][0]}`] };
+  });
+
+  // ================================================================ Maths A: matrices
+  const mul = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((s, x, k) => s + x * B[k][j], 0)));
+  const tr = A => A[0].map((_, j) => A.map(r => r[j]));
+  const det = M => M.length === 1 ? M[0][0] : M[0].reduce((s, x, j) => s + (j % 2 ? -1 : 1) * x * det(M.slice(1).map(r => r.filter((_, k) => k !== j))), 0);
+  const rmat = (r, c, lo = -4, hi = 5) => Array.from({ length: r }, () => Array.from({ length: c }, () => ri(lo, hi)));
+  const rowv = r => `(${r.map(m).join('  ')})`;
+  // grid('A', [[1, 2], [3, 4]]) -> lined-up rows for the monospaced box
+  const grid = (name, M) => { const w = Math.max(...M.flat().map(x => m(x).length)), lead = name + ' = '; return M.map((r, i) => (i ? ' '.repeat(lead.length) : lead) + '| ' + r.map(x => m(x).padStart(w)).join('  ') + ' |').join('\n'); };
+  const SUB = ['', '₁', '₂', '₃'], NTH = ['first', 'second', 'third'];
+  const sums = (r, c) => r.map((x, k) => `${br(x)} × ${br(c[k])}`).join(' + ');
+  L.mat = [
+    { t: 'Rows first', h: `
+<p>A matrix is a grid of numbers. Say two products are sold in three shops:</p>
+<pre>        hats  bags
+A =  |   4     1  |  shop 1
+     |   2     5  |  shop 2
+     |   0     3  |  shop 3</pre>
+<p>Its <b>order</b> is rows × columns: <b>3 × 2</b>. Rows first, always.</p>
+<p>a₂₁ means row 2, column 1. That's hats in shop 2, which is <b>2</b>.</p>
+<p>Mixing up a₂₁ and a₁₂ is the easiest mistake here. a₁₂ is bags in shop 1, which is 1.</p>`,
+      q: Q('In the grid above, what is a₃₂?', 3, 'int', 'Row 3, column 2: bags in shop 3, which is 3.') },
+    { t: 'Add, scale, flip', h: `
+<p><b>Add</b> entry by entry. Both must be the same order, or the sum doesn't exist.</p>
+<p><b>Scale</b> by multiplying every entry.</p>
+<p><b>Transpose</b>, written A', turns rows into columns:</p>
+<pre>A  = | 1  4  0 |
+     | 2  3  5 |
+
+A' = | 1  2 |
+     | 4  3 |
+     | 0  5 |</pre>
+<p>Row 1 became column 1. The order went from 2 × 3 to 3 × 2.</p>
+<p>For something like A + 2B', go in this order: flip B, double it, then add.</p>`,
+      q: Q('B is the grid below. What is the top-right entry of B\'?', 6, 'int', 'Top right of B\' is row 1, column 2. That\'s row 2, column 1 of B, which is 6.', { pre: grid('B', [[1, 7], [6, 2]]) }) },
+    { t: 'Can you multiply them?', h: `
+<p>Write the two orders side by side:</p>
+<pre>  A        B
+(2 × 3)  (3 × 4)
+     ↑    ↑
+     match? yes</pre>
+<p>If the <b>middle</b> numbers match, AB exists. The <b>outer</b> numbers give its order: 2 × 4.</p>
+<p>Now try BA:</p>
+<pre>  B        A
+(3 × 4)  (2 × 3)
+     4 ≠ 2, doesn't exist</pre>
+<p>So AB can exist when BA doesn't. Do this check before any arithmetic. It's free, and it can kill a wrong claim in seconds.</p>`,
+      q: MC('A is 3 × 2 and B is 2 × 3. What is the order of BA?', ['2 × 2', '3 × 3', '2 × 3', 'It doesn\'t exist'], 0, '(2 × 3)(3 × 2): the middle 3s match, and the outer numbers are 2 and 2.') },
+    { t: 'Row times column', h: `
+<p>Each entry of AB is one <b>row of A</b> dotted with one <b>column of B</b>.</p>
+<pre>A = | 1  3 |     B = | 4  1 |
+    | 2  0 |         | 2  5 |</pre>
+<p>Row 1 of A is (1  3). Column 1 of B is (4  2), reading down.</p>
+<pre>top left:   1×4 + 3×2 = 10
+top right:  1×1 + 3×5 = 16
+low left:   2×4 + 0×2 = 8
+low right:  2×1 + 0×5 = 2</pre>
+<pre>AB = | 10  16 |
+     |  8   2 |</pre>
+<p>Row number from A, column number from B. The picture lights up which ones you need.</p>`,
+      q: Q('Same A and B, but now find BA. What is its top-left entry?', 6, 'int', 'Row 1 of B is (4  1), column 1 of A is (1  2). 4 × 1 + 1 × 2 = 6. In AB it was 10.') },
+    { t: 'Where normal algebra breaks', h: `
+<p><b>AB and BA are usually different.</b> You just saw 10 turn into 6. So never swap the order.</p>
+<p><b>AB = 0 doesn't mean A or B is 0:</b></p>
+<pre>| 1  2 | |  2  −4 | = | 0  0 |
+| 2  4 | | −1   2 |   | 0  0 |</pre>
+<p>That also means you can't cancel. AB = AC doesn't give you B = C.</p>
+<p><b>Flipping a product swaps the order:</b> (AB)' = B'A'. Like socks and shoes: last on, first off.</p>
+<p><b>What still works:</b> A(B + C) = AB + AC, and (AB)C = A(BC). The identity I has 1s down the diagonal and 0s elsewhere, and AI = IA = A.</p>`,
+      q: MC('Which of these is always true (when the products exist)?', ['AB = BA', 'If AB = 0, then A or B is 0', '(AB)\' = B\'A\'', 'If AB = AC, then B = C'], 2, 'Flip a product and the order swaps. The other three are true for numbers but fail for matrices.') },
+    { t: 'The determinant', h: `
+<p>A square matrix has one number attached to it, the <b>determinant</b>, written |A|. For a 2 × 2:</p>
+<pre>| a  b |
+| c  d |  →  ad − bc</pre>
+<pre>| 3  5 |
+| 1  4 |  →  3×4 − 5×1 = 7</pre>
+<p>Why bother? It tells you if a pair of equations has <b>one</b> answer.</p>
+<pre>2x + 3y = 12
+4x + 6y = 24     just double it
+
+2 × 6 − 3 × 4 = 0</pre>
+<p>Determinant 0 means one row is a multiple of the other, so there's <b>no unique solution</b>: either none or endless. Not 0 means exactly one.</p>`,
+      q: Q('What is the determinant?', 14, 'int', '2 × 1 − (−3) × 4 = 2 + 12 = 14. Minus a minus is a plus.', { pre: grid('A', [[2, -3], [4, 1]]) }) },
+    { t: 'Determinant shortcuts', h: `
+<p>Start with |A| = 7 and change something:</p>
+<pre>swap two rows          −7
+flip it (A')            7
+one row × 2            14
+add 5 × row 1 to row 2  7
+multiply by B      7 × |B|</pre>
+<p><b>The trap is 2A.</b> That doubles <b>every</b> row, and each row brings its own × 2.</p>
+<pre>2 × 2:  |2A| = 2² × 7 = 28
+3 × 3:  |2A| = 2³ × 7 = 56</pre>
+<p>So |kA| = kⁿ|A| for an n × n matrix.</p>
+<p>And if everything above or below the diagonal is 0, the determinant is just the diagonal multiplied together.</p>`,
+      q: Q('A is 3 × 3 and |A| = 4. What is |2A|?', 32, 'int', 'Three rows, each doubled: 2³ × 4 = 8 × 4 = 32.') },
+    { t: 'Three claims, which are right?', h: `
+<p>A favourite exam question: here's A, here's B, and three claims about them.</p>
+<pre>A = |  1  2 |   B = | 2  0   1 |
+    |  0  3 |       | 1  4  −2 |
+    | −1  1 |</pre>
+<pre>I   BA  = | 1   5 |
+          | 3  12 |</pre>
+<p><b>1. Order first.</b> BA is (2 × 3)(3 × 2), so 2 × 2. The claim is the right size.</p>
+<p><b>2. One entry at a time.</b> Top left: (2  0  1) · (1  0  −1) = 2 − 1 = 1 ✓. Then 5, 3 and 12 check out too. <b>One wrong entry kills a claim</b>, so stop as soon as you find one.</p>
+<p><b>3. Look for a free one.</b> A'B' is (BA)'. If you've checked BA, just flip it.</p>
+<p>Wrong claims are often the right size with the right numbers and the <b>wrong signs</b>. And all three can be true.</p>`,
+      q: Q('With the BA above, what is the top-right entry of A\'B\'?', 3, 'int', 'A\'B\' = (BA)\'. Flip BA: the top right becomes its bottom left, which is 3.') },
+  ];
+  skill('mat', 'mx_order', 'Does it exist?', () => {
+    const [a, b] = [ri(1, 4), ri(1, 4)], fit = Math.random() < .5, [c, d] = fit ? [b, ri(1, 4)] : [ri(1, 4), ri(1, 4)], e = pick(['AB', 'BA', "A'B", "AB'", "A'B'"]);
+    const dims = { A: [a, b], B: [c, d], "A'": [b, a], "B'": [d, c] }, [p, q] = e.match(/[AB]'?/g), [r, i] = dims[p], [j, s] = dims[q], NO = 'It doesn\'t exist', T = (x, y) => `${x} × ${y}`;
+    const right = i === j ? T(r, s) : NO, o = [...new Set([right, NO, T(r, s), T(s, r), T(i, j), T(r, j)])].slice(0, 4); if (o.length < 3) o.push(T(r + 1, s));
+    const opts = g.U.shuffle(o), flip = [p, q].filter(x => x[1]);
+    return { text: `A is ${T(a, b)} and B is ${T(c, d)}. What is the order of ${e}?`, options: opts, ans: opts.indexOf(right), kind: 'choice', dims: [r, i, j, s],
+      steps: [...flip.map(x => `${x} is ${T(...dims[x])} (flipped)`), `${e} is (${T(r, i)})(${T(j, s)})`, i === j ? `The middle ${i}s match, and the outer numbers give ${T(r, s)}` : `The middle numbers, ${i} and ${j}, don't match, so it doesn't exist`] };
+  });
+  skill('mat', 'mx_entry', 'One entry of a product', () => {
+    const n = ri(2, 3), A = rmat(2, n), B = rmat(n, 2), i = ri(0, 1), j = ri(0, 1), P = mul(A, B), ans = P[i][j], c = B.map(r => r[j]);
+    return { text: `What is the entry in row ${i + 1}, column ${j + 1} of AB?`, pre: grid('A', A) + '\n\n' + grid('B', B), ans, kind: 'int', wrong: [P[j][i], mul(B, A)[i][j]],
+      steps: [`Row ${i + 1} of A: ${rowv(A[i])}`, `Column ${j + 1} of B, reading down: ${rowv(c)}`, `${sums(A[i], c)} = ${m(ans)}`], sim: () => mul(tr(B), tr(A))[j][i] };
+  });
+  skill('mat', 'mx_sum', 'Flip, scale, add', () => {
+    let A, B; do { A = rmat(2, 2); B = rmat(2, 2); } while (B[0][1] === B[1][0]);
+    const k = pick([-2, -1, 2, 3]), i = ri(0, 1), j = 1 - i, ans = A[i][j] + k * B[j][i], e = `A ${k < 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k)}B'`;
+    return { text: `What is the ${i ? 'bottom-left' : 'top-right'} entry of ${e}?`, pre: grid('A', A) + '\n\n' + grid('B', B), ans, kind: 'int', wrong: [A[i][j] + k * B[i][j], A[i][j] - k * B[j][i]],
+      steps: [`Flip B first. The ${i ? 'bottom left' : 'top right'} of B' is the ${i ? 'top right' : 'bottom left'} of B: ${m(B[j][i])}`, `${br(A[i][j])} ${k < 0 ? '−' : '+'} ${Math.abs(k) === 1 ? '' : Math.abs(k) + ' × '}${br(B[j][i])} = ${m(ans)}`],
+      sim: () => tr(tr(A).map((r, x) => r.map((v, y) => v + k * B[x][y])))[i][j] };
+  });
+  skill('mat', 'mx_det', '2 × 2 determinant', () => {
+    const [[a, b], [c, d]] = [[nz(-5, 6), nz(-5, 6)], [nz(-5, 6), nz(-5, 6)]], ans = a * d - b * c;
+    return { text: 'What is the determinant of A?', pre: grid('A', [[a, b], [c, d]]), ans, kind: 'int', wrong: [a * d + b * c, -ans, a * c - b * d],
+      steps: [`ad = ${br(a)} × ${br(d)} = ${m(a * d)}`, `bc = ${br(b)} × ${br(c)} = ${m(b * c)}`, `${m(a * d)} − ${br(b * c)} = ${m(ans)}`], sim: () => a * (d - c / a * b) }; // take c/a lots of row 1 off row 2
+  });
+  skill('mat', 'mx_rules', 'Determinant shortcuts', () => {
+    const n = ri(2, 3), d = nz(-5, 6), k = pick([2, 3, -1, -2]), e = nz(-4, 5), S = n === 2 ? '²' : '³', t = ri(0, 4);
+    const base = x => { const M = rmat(n, n, -3, 3).map((r, i) => r.map((y, j) => j > i ? 0 : j === i ? (i ? 1 : x) : y)); return M; }; // lower triangular, determinant x
+    const A = `A is ${n} × ${n} and |A| = ${m(d)}. `;
+    const [text, ans, wrong, steps, run] = [
+      () => [`${A}What is |${k === -1 ? '−' : m(k)}A|?`, k ** n * d, [k * d, n * k * d], [`Every one of the ${n} rows is multiplied by ${m(k)}`, `${br(k)}${S} × ${br(d)} = ${m(k ** n * d)}`], () => base(d).map(r => r.map(x => k * x))],
+      () => [`${A}B is the same size and |B| = ${m(e)}. What is |AB|?`, d * e, [d + e, -d * e], ['The determinant of a product is the product of the determinants', `${br(d)} × ${br(e)} = ${m(d * e)}`], () => mul(base(d), base(e))],
+      () => [`${A}Swap two rows, then multiply one row by ${m(k)}. What is the determinant now?`, 0 - k * d, [k * d, -(k ** n) * d], ['Swapping two rows: × −1', `One row × ${m(k)}: the determinant × ${m(k)}, just once`, `−1 × ${br(k)} × ${br(d)} = ${m(0 - k * d)}`], () => { const M = base(d); [M[0], M[1]] = [M[1], M[0]]; M[0] = M[0].map(x => k * x); return M; }],
+      () => [`${A}Add ${Math.abs(k) + 1} × row 1 to row 2. What is the determinant now?`, d, [(Math.abs(k) + 1) * d, d + Math.abs(k) + 1], ['Adding a multiple of one row to another never changes the determinant', `Still ${m(d)}`], () => { const M = base(d); M[1] = M[1].map((x, j) => x + (Math.abs(k) + 1) * M[0][j]); return M; }],
+      () => [`${A}B is the same size and |B| = ${m(e)}. What is |A'B|?`, d * e, [-d * e, d + e], ['Flipping doesn\'t change it: |A\'| = |A|', `${br(d)} × ${br(e)} = ${m(d * e)}`], () => mul(tr(base(d)), base(e))],
+    ][t]();
+    return { text, ans, kind: 'int', wrong, steps, sim: () => det(run()) };
+  });
+  skill('mat', 'mx_zero', 'No unique solution', () => {
+    const c = nz(-4, 5), d = nz(-4, 5), s = pick([-3, -2, 2, 3]), a = s * c, b = s * d, X = Math.random() < .5, ans = X ? a : b, p = ri(1, 9), q = ri(1, 9), kx = X ? '' : terms([[a, 'x']]);
+    const top = X ? `kx${b < 0 ? ' − ' : ' + '}${terms([[Math.abs(b), 'y']])} = ${p}` : `${kx} + ky = ${p}`;
+    return { text: 'For which k is there no unique solution?', pre: `${top}\n${terms([[c, 'x'], [d, 'y']])} = ${q}`, ans, kind: 'int', wrong: [-ans, X ? b : a],
+      steps: ['No unique solution means the determinant is 0', X ? `k × ${br(d)} − ${br(b)} × ${br(c)} = 0` : `${br(a)} × ${br(d)} − k × ${br(c)} = 0`, `k = ${m(ans)}. Then the top row's x and y numbers are ${m(s)} × the bottom row's`],
+      sim: () => { const f = k => X ? k * d - b * c : a * d - k * c; return -f(0) / (f(1) - f(0)); } };
+  });
+  skill('mat', 'mx_claims', 'Which claims are right?', () => {
+    const A = rmat(3, 2), B = rmat(2, 3), AB = mul(A, B), BA = mul(B, A), plus = (X, Y, k) => X.map((r, i) => r.map((x, j) => x + k * Y[i][j]));
+    const all = { AB, BA, "A'B'": mul(tr(A), tr(B)), "A + 2B'": plus(A, tr(B), 2), "A' + B": plus(tr(A), B, 1) };
+    const names = Object.keys(all), chosen = g.U.shuffle(names).slice(0, 3).sort((x, y) => names.indexOf(x) - names.indexOf(y)), R = ['I', 'II', 'III'];
+    const truth = pick([[1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1], [1, 0, 0], [0, 1, 0]]);
+    const cl = chosen.map((e, i) => { const T = all[e]; if (truth[i]) return { e, M: T };
+      let M; if (Math.random() < .5 && T.flat().some(x => x)) M = T.map(r => r.map(x => 0 - x)); else { const a = ri(0, T.length - 1), b = ri(0, T[0].length - 1); M = T.map((r, y) => r.map((x, z) => y === a && z === b ? x + pick([-4, -2, 2, 4]) : x)); }
+      return { e, M }; });
+    const key = truth.join(''), ans = ['110', '101', '011', '111'].indexOf(key), spot = c => { const T = all[c.e]; for (let i = 0; i < T.length; i++) for (let j = 0; j < T[0].length; j++) if (T[i][j] !== c.M[i][j]) return `row ${i + 1}, column ${j + 1} should be ${m(T[i][j])}, not ${m(c.M[i][j])}`; };
+    return { text: 'Which claims are right?', pre: [grid('A', A), grid('B', B), ...cl.map((c, i) => `${R[i]}:\n${grid(c.e, c.M)}`)].join('\n\n'), options: ['I and II only', 'I and III only', 'II and III only', 'I, II and III', 'None of these'], ans: ans < 0 ? 4 : ans, kind: 'choice', A, B, cl,
+      steps: ['The orders all fit, so check one entry at a time and stop at the first wrong one', ...cl.map((c, i) => `${R[i]}, ${c.e}: ${truth[i] ? 'every entry checks out' : 'wrong, ' + spot(c)}`), ...(ans < 0 ? [`Only ${R[truth.indexOf(1)]} is right, and that isn't one of the options, so it's none of these`] : [])] };
   });
 
   // ================================================================ pictures
@@ -382,6 +615,14 @@ ad − bc not 0    →  independent</pre>
   const ln = (x1, y1, x2, y2, c, w = 3) => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
   const curve = (fn, x0, x1, X, Y, c) => `<path d="M${Array.from({ length: 41 }, (_, i) => { const x = x0 + (x1 - x0) * i / 40; return X(x).toFixed(1) + ' ' + Y(fn(x)).toFixed(1); }).join('L')}" fill="none" stroke="${c}" stroke-width="3"/>`;
   Object.assign(g.PIC.PICS, {
+    mat: {
+      'Row times column': { try: 'Step through all four. The row comes from A, the column from B, and where they cross is the entry you\'re filling in.',
+        ctl: [{ label: 'Entry of AB', opts: ['row 1, column 1', 'row 1, column 2', 'row 2, column 1', 'row 2, column 2'], val: 0 }],
+        draw: ([k]) => { const A = [[1, 3], [2, 0]], B = [[4, 1], [2, 5]], P = mul(A, B), i = k >> 1, j = k % 2, c = 34;
+          const box = (x0, M, on, col, name) => M.map((r, y) => r.map((v, x) => `<rect x="${x0 + x * c}" y="${60 + y * c}" width="${c - 3}" height="${c - 3}" rx="6" fill="${on(y, x) ? col : 'var(--card)'}"/><text x="${x0 + x * c + 15.5}" y="${60 + y * c + 21}" text-anchor="middle" style="font-size:16px" fill="${on(y, x) ? '#0a101c' : 'var(--txt)'}">${v}</text>`).join('')).join('') + txt(x0 + c - 1.5, 48, name, 'middle');
+          return [svg(box(18, A, y => y === i, 'var(--acc)', 'A') + box(120, B, (y, x) => x === j, 'var(--hot)', 'B') + txt(212, 98, '=', 'middle', 'var(--txt)') + box(240, P, (y, x) => y === i && x === j, 'var(--txt)', 'AB'), 'Matrices A, B and AB with one row, one column and one entry lit up'),
+            String(P[i][j]), `Row ${i + 1} of A with column ${j + 1} of B: ${A[i][0]} × ${B[0][j]} + ${A[i][1]} × ${B[1][j]} = ${P[i][j]}.`]; } },
+    },
     partial: {
       'Move one, freeze the other': { try: 'Leave x at 3 and change y. The curve gets steeper even though x hasn\'t moved, which is why y is still in the answer 2xy.',
         ctl: [{ label: 'y, frozen at', min: 1, max: 5, val: 4, unit: '' }, { label: 'x', min: 0, max: 4, val: 3, unit: '' }],
@@ -396,13 +637,15 @@ ad − bc not 0    →  independent</pre>
           return [svg(half(20, t => t * t, 'var(--acc)', 'along the x-axis') + half(190, t => k * t * t, 'var(--hot)', 'along y = −x'), 'Two slices through the same flat spot'),
             `D = ${m(D)}`, D > 0 ? 'Up in both slices: a minimum.' : D < 0 ? 'Up one way, down the other: a saddle.' : 'The diagonal is completely flat, so the test can\'t tell.']; } },
     },
-    vec: {
-      'Perpendicular means zero': { try: 'Drag to 90°. The dot product hits exactly 0. Keep going and it turns negative.',
-        ctl: [{ label: 'Angle between them', min: 0, max: 180, val: 40, unit: '°' }],
-        draw: ([d]) => { const r = d * Math.PI / 180, c = d === 90 ? 0 : Math.cos(r), ox = W / 2, oy = 150, s = 48, ex = ox + 2 * s * c, ey = oy - 2 * s * Math.sin(r);
-          return [svg(ln(ox, oy, ox + 3 * s, oy, 'var(--acc)', 4) + ln(ox, oy, ex, ey, 'var(--hot)', 4) + `<circle cx="${ox}" cy="${oy}" r="4" fill="var(--txt)"/>` + txt(ox + 3 * s, oy + 18, 'length 3', 'end') + txt(ex, ey - 8, 'length 2', 'middle'), 'Two arrows from the same point'),
-            m(g.U.dec(6 * c, 1)), `is the dot product: 3 × 2 × cos ${d}°. ${Math.abs(c) < 1e-9 ? 'Zero, so they\'re perpendicular.' : c > 0 ? 'Positive: roughly the same way.' : 'Negative: roughly opposite ways.'}`]; } },
+    rules: {
+      'Slope at one point': { try: 'Shrink the gap. The slope between the two points goes 4, 3, 2.5, 2.1 and settles on 2. That\'s f\'(1).',
+        ctl: [{ label: 'Gap between the points', opts: ['2', '1', '0.5', '0.1', 'touching'], val: 0 }],
+        draw: ([i]) => { const gap = [2, 1, .5, .1, 0][i], s = 2 + gap, X = v => 20 + v / 3.2 * (W - 40), Y = v => H - 24 - v / 10.24 * (H - 40), f = v => v * v, b = 1 + gap, x0 = .5, x1 = Math.min(3.2, b + .7), dot1 = (v, c) => `<circle cx="${X(v).toFixed(1)}" cy="${Y(f(v)).toFixed(1)}" r="6" fill="${c}"/>`;
+          return [svg(ln(20, H - 24, W - 20, H - 24, 'var(--line)', 1) + curve(f, 0, 3.2, X, Y, 'var(--acc)') + ln(X(x0), Y(1 + s * (x0 - 1)), X(x1), Y(1 + s * (x1 - 1)), 'var(--hot)') + (gap ? dot1(b, 'var(--acc)') : '') + dot1(1, 'var(--hot)') + txt(X(1), H - 6, 'x = 1', 'middle'), 'The curve x squared with a line through two of its points'),
+            `slope ${g.U.dec(s, 1)}`, gap ? `From (1, 1) to (${b}, ${g.U.dec(b * b, 2)}): up ${g.U.dec(b * b - 1, 2)}, along ${gap}.` : 'The points have met, and the line is the tangent. The rule agrees: 2x = 2 × 1 = 2.']; } },
     },
   });
   g.UNI = UNI;
+  // Helpers shared with the other module files.
+  g.UNIKIT = { skill, Q, MC, nz, m, br, vec, dot, terms, mul, grid, W, H, svg, txt, ln, curve };
 })(typeof window !== 'undefined' ? window : globalThis);
