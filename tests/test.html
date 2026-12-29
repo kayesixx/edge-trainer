@@ -320,13 +320,26 @@ UNITS.concat(UNI, [{ id: 'ob' }, { id: 'iv' }, { id: 'bo' }, { id: 'nl' }, { id:
   if (omittedIds.size !== originalIds.length) fails.push('SIG mock does not randomly replace every original section');
   out.push(`SIG mock      ok  (${sigSections.length} sections, 500 samples per economics type)`);
 }
+{ // Uni multiple choice: the marked option is the only true derivative, and spans and sets agree with brute force.
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], none = v => v.every(x => !x);
+  const rank = ([a, b, c]) => { const n = cross(a, b); return c && n[0] * c[0] + n[1] * c[1] + n[2] * c[2] ? 3 : !none(n) || (c && !none(cross(a, c))) ? 2 : 1; };
+  for (let i = 0; i < 500; i++) {
+    let q = make('ru_spot'); const right = q.fs.map(o => [.7, 1.3, 2.1].every(x => Math.abs((q.f(x + 1e-5) - q.f(x - 1e-5)) / 2e-5 - o(x)) < 1e-3 * Math.max(1, Math.abs(o(x)))));
+    if (right.filter(Boolean).length !== 1 || !right[q.ans]) fail('ru_spot', 'not exactly one true derivative', q);
+    q = make('sp_shape'); if (rank(q.vs) - 1 !== q.ans) fail('sp_shape', 'rank is ' + rank(q.vs), q);
+    if (i < 100) { q = make('sp_fail'); const P = []; for (let x = -4; x <= 4; x++) for (let y = -24; y <= 24; y++) if (q.inn(x, y)) P.push([x, y]);
+      const got = !q.inn(0, 0) ? 0 : P.some(a => P.some(b => !q.inn(a[0] + b[0], a[1] + b[1]))) ? 1 : P.some(a => [-1, .5, 2].some(c => !q.inn(c * a[0], c * a[1]))) ? 2 : 3;
+      if (got !== q.ans) fail('sp_fail', 'brute force says ' + got, q); }
+  }
+  out.push('uni choices   ok');
+}
 { // Lesson pictures: every one belongs to a real page, and its numbers match brute force or simulation.
   const near = (a, b, tol, what) => { if (!(Math.abs(a - b) <= tol)) fails.push(`picture ${what}: ${a} vs ${b}`); }, PM = PIC.M, R = 40000;
   let n = 0;
   for (const u in PIC.PICS) for (const t in PIC.PICS[u]) { n++;
     if (!(LESSONS[u] || []).some(p => p.t === t)) fails.push(`picture has no lesson page: ${u} / ${t}`);
     const P = PIC.PICS[u][t]; P.ctl.forEach((c, j) => [c.min ?? 0, c.max ?? (c.opts || c.steps).length - 1].forEach(v => { const r = P.draw(P.ctl.map((d, k) => k === j ? v : d.val)); if (/NaN|Infinity|undefined/.test(r.join(' '))) fails.push(`picture ${t} breaks at ${v}`); })); }
-  if (n !== 9) fails.push('expected 9 pictures, got ' + n);
+  if (n !== 6 + UNI.length) fails.push(`expected 6 path pictures and one per uni topic, got ${n}`);
   near(PM.left(1).length, 3, 0, 'even faces'); near(PM.crowd(2, 5).p, 20 / 69, 1e-12, 'Bayes example'); near(PM.crowd(2, 1).p, 20 / 29.8, 1e-12, 'Bayes 1% alarms');
   near(PM.ev(.3), .2, 1e-9, 'EV example'); if (!(PM.ev(.28) < 0 && PM.ev(.29) > 0)) fails.push('EV flips at the wrong chance');
   near(PM.sd(100), 5, 0, 'sd 100'); near(PM.sd(400), 10, 0, 'sd 400');

@@ -91,7 +91,7 @@
 <h2>The path</h2>
 <div class="path">${UNITS.map((u, i) => unitCard(u, i, i + 1, !unlocked(i))).join('')}</div>
 <h2>Uni maths</h2><p class="muted">For your degree. Always open, and kept out of the daily mix and mocks.</p>
-<div class="path">${UNI.map(u => `<h3>${esc(u.mod)}</h3>${unitCard(u, u.id, '•', false)}`).join('')}</div>
+<div class="path">${UNI.map((u, i) => `${i && UNI[i - 1].mod === u.mod ? '' : `<h3>${esc(u.mod)}</h3>`}${unitCard(u, u.id, '•', false)}`).join('')}</div>
 <footer>${S.unlockAll ? '' : '<button class="link" data-act="unlock">Already know some of this? Unlock every unit</button> · '}<button class="link" data-act="howto">How to use this</button>
  · <a class="link" href="https://github.com/kayesixx/edge-trainer" target="_blank" rel="noopener">Source</a></footer>`;
   }
